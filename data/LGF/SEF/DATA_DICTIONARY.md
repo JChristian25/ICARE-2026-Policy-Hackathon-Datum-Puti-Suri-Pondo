@@ -1,17 +1,23 @@
 # LGU SPECIAL EDUCATION FUND (SEF) PANEL (2009–2024)
 ## Official Data Dictionary
 
-| Metadata | Details |
-| :--- | :--- |
-| **Dataset Name** | `lgu_sef_2009_2024` |
-| **Version** | 1.0 |
-| **Date of Publication** | 01 December 2026 |
-| **Publisher** | ICARE 2026 Policy Hackathon — Data Team |
-| **Source Authority** | Bureau of Local Government Finance (BLGF), LGU Integrated Financial Tools (LIFT) System |
-| **Coverage** | Fiscal Years 2009–2024 (16 annual files) |
-| **Unit of Observation** | Local Government Unit (LGU) × Fiscal Year |
-| **Dimensions** | ~53,000 rows × ~25 columns |
-| **License** | Open Data Repository: For use in the ICARE 2026 Policy Hackathon only. Cite source in all outputs. |
+**Dataset Name:** `lgu_sef_2009_2024`
+
+**Version:** 1.0
+
+**Date of Publication:** 01 December 2026
+
+**Publisher:** ICARE 2026 Policy Hackathon — Data Team
+
+**Source Authority:** Bureau of Local Government Finance (BLGF), LGU Integrated Financial Tools (LIFT) System
+
+**Coverage:** Fiscal Years 2009–2024 (16 annual files)
+
+**Unit of Observation:** Local Government Unit (LGU) × Fiscal Year
+
+**Dimensions:** ~53,000 rows × ~25 columns
+
+**License:** Open Data Repository: For use in the ICARE 2026 Policy Hackathon only. Cite source in all outputs.
 
 ---
 
@@ -201,28 +207,43 @@ tidy["utilization"] = tidy["total_spent"] / tidy["rpt_sef"]
 The SEF is directly tied to educational outcomes and property tax efficiency.
 
 ### 12.1 SEF Utilization & Bottleneck Tracker
+
 **Decision problem.** Are LGUs spending the SEF revenue they collect, or is it accumulating as unspent cash while schools lack resources?
+
 **Tool output.** An **SEF Burn Rate Dashboard**. Flags LGUs where `utilization < 0.5` (spent less than half of collections) or `rpt_sef > 0` but `total_spent == 0`.
+
 **Primary user.** DepEd local school boards, DBM, DILG.
 
 ### 12.2 Education Spending Quality Index
+
 **Decision problem.** Is SEF spending skewed toward administrative overhead rather than direct educational delivery (teachers, classrooms)?
+
 **Tool output.** An **Admin Overhead Ratio** (`exp_gen_admin / total_spent`). LGUs in the top quintile of admin overhead are flagged for spending-quality review.
+
 **Primary user.** DepEd, COA, education advocates.
 
 ### 12.3 SEF-to-RPT Compliance Analyzer
+
 **Decision problem.** Is the 1% SEF levy being properly assessed and collected relative to the basic RPT?
+
 **Tool output.** A **SEF Yield Gap** calculation (requires joining with the ARI dataset to compare `rpt_sef` to `rpt_gen_fund`). Flags LGUs where the SEF collection is disproportionately low relative to general RPT.
+
 **Primary user.** BLGF, DOF, local assessors.
 
 ### 12.4 School Infrastructure Readiness
+
 **Decision problem.** Which LGUs are using SEF primarily for capital outlay (building classrooms) vs. operational expenses?
+
 **Tool output.** A **Capital vs. Operations Profile**. By aggregating specific expenditure categories (e.g., "Elementary School" vs. "General Administration"), it classifies LGUs by their spending orientation.
+
 **Primary user.** DepEd, DPWH, NEDA.
 
 ### 12.5 Peer Benchmarking for Local School Boards
+
 **Decision problem.** How does an LGU's SEF spending per school (requires a school count join) compare to its peers?
+
 **Tool output.** A **Peer Comparison Card** using the `lgu_key` and `lgutype` to benchmark SEF collections and utilization against similar LGUs.
+
 **Primary user.** LGU Local School Boards, Regional Development Councils.
 
 ---

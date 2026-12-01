@@ -1,17 +1,23 @@
 # LGU LOCAL DISASTER RISK REDUCTION AND MANAGEMENT FUND (LDRRMF) PANEL (2018–2024)
 ## Official Data Dictionary
 
-| Metadata | Details |
-| :--- | :--- |
-| **Dataset Name** | `lgu_ldrrmf_2018_2024` |
-| **Version** | 1.0 |
-| **Date of Publication** | 01 December 2026 |
-| **Publisher** | ICARE 2026 Policy Hackathon — Data Team |
-| **Source Authority** | Bureau of Local Government Finance (BLGF), LGU Integrated Financial Tools (LIFT) System |
-| **Coverage** | Fiscal Years 2018, 2019, 2020, 2021, 2022, 2024 (6 annual files) |
-| **Unit of Observation** | Local Government Unit (LGU) × Fiscal Year |
-| **Dimensions** | ~9,700 rows × ~15 columns |
-| **License** | Open Data Repository: For use in the ICARE 2026 Policy Hackathon only. Cite source in all outputs. |
+**Dataset Name:** `lgu_ldrrmf_2018_2024`
+
+**Version:** 1.0
+
+**Date of Publication:** 01 December 2026
+
+**Publisher:** ICARE 2026 Policy Hackathon — Data Team
+
+**Source Authority:** Bureau of Local Government Finance (BLGF), LGU Integrated Financial Tools (LIFT) System
+
+**Coverage:** Fiscal Years 2018, 2019, 2020, 2021, 2022, 2024 (6 annual files)
+
+**Unit of Observation:** Local Government Unit (LGU) × Fiscal Year
+
+**Dimensions:** ~9,700 rows × ~15 columns
+
+**License:** Open Data Repository: For use in the ICARE 2026 Policy Hackathon only. Cite source in all outputs.
 
 ---
 
@@ -214,28 +220,43 @@ def resolve_canonical(df):
 Disaster risk financing is a highly relevant policy area. This dataset directly supports the following tools:
 
 ### 12.1 QRF Liquidity & Readiness Tracker
+
 **Decision problem.** Are LGUs maintaining a functional Quick Response Fund to respond to sudden calamities, and are they actually spending it when needed?
+
 **Tool output.** A **Readiness Scorecard**. Flags LGUs where `qrf_share < 0.30` (non-compliant allocation) or `app_30 > 0` but `exp_30 == 0` (frozen QRF). Identifies LGUs whose QRF was fully depleted by mid-year.
+
 **Primary user.** NDRRMC, DILG, DBM, Local Disaster Risk Reduction and Management Offices (LDRRMO).
 
 ### 12.2 Pre-Disaster Investment Audit
+
 **Decision problem.** Are LGUs using the 70% allocation for long-term resilience (infrastructure, early warning systems) or just administrative overhead?
+
 **Tool output.** A **Mitigation Investment Profile**. Compares the utilization rate (`util_70`) against the LGU's actual disaster exposure (requires an external geo-hazard mapping join). Identifies LGUs in high-risk areas that are severely under-spending their 70% allocation.
+
 **Primary user.** DENR-MGB, climate finance watchdogs, NEDA.
 
 ### 12.3 LDRRMF Utilization League Table
+
 **Decision problem.** Which LGUs are systematically failing to utilize their disaster funds, leaving communities vulnerable?
+
 **Tool output.** A regional ranking of LGUs by `util_total`. Highlights the bottom 20% (LGUs that spend less than 30% of their allocated LDRRMF). Serves as a basis for capacity-building interventions for local treasurers.
+
 **Primary user.** DILG regional offices, BLGF, COA.
 
 ### 12.4 Revenue-to-Disaster Fund Compliance
+
 **Decision problem.** Are LGUs actually setting aside the full 5% mandated by RA 10121 relative to their total revenue?
+
 **Tool output.** **Compliance Ratio** = `app_total / Total Regular Revenue` (requires an inner join with the ARI or SRE dataset). Flags LGUs where the ratio falls below 0.05.
+
 **Primary user.** DILG, DBM, Congress, LGU Leagues.
 
 ### 12.5 Calamity-Triggered Spending Analyzer
+
 **Decision problem.** How much did LGUs spend from their QRF during major disaster years (e.g., 2020 Taal Volcano, 2020-2021 COVID-19, 2022 Typhoon Odette)?
+
 **Tool output.** A time-series spike analysis of `exp_30` across 2018–2024. Cross-referenced with a list of Presidential Disaster Declarations. Shows the elasticity of LGU spending to major shocks.
+
 **Primary user.** NDRRMC, NEDA, academic researchers.
 
 ---
