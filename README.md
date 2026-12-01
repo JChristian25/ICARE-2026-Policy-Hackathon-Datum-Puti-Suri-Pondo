@@ -94,4 +94,3 @@ Depending on the datasets you choose to combine, you can build:
 
 **UP-NCPAG / GRIT Labs**  
 For questions regarding the datasets, consolidation pipeline, or hackathon mechanics, please contact the ICARE 2026 Organizing Committee.
-```
