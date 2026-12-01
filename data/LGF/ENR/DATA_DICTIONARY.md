@@ -228,29 +228,29 @@ util["total_used"] = util["Utilization of Collection | Total"]
 Because this dataset is restricted to extractive-industry LGUs, its policy applications are highly specific to **fiscal transparency, decentralization of wealth, and environmental governance.**
 
 ### 12.1 Extractive Revenue Transparency Tracker
-**Decision problem.** Are LGUs hosting mining and quarrying operations actually collecting and disclosing the direct payments mandated by the Local Government Code (LGC) and the Mining Act?
-**Tool output.** A **Disclosure Scorecard** for extractive LGUs, flagging those that report `National Wealth Shares` = 0 despite hosting active mines. Includes a regional heatmap of disclosure compliance.
-**Primary user.** Extractive Industries Transparency Initiative (EITI) Philippines; DENR; Bantay Kita (civil society).
+* **Decision problem:** Are LGUs hosting mining and quarrying operations actually collecting and disclosing the direct payments mandated by the Local Government Code (LGC) and the Mining Act?
+* **Tool output:** A **Disclosure Scorecard** for extractive LGUs, flagging those that report `National Wealth Shares = 0` despite hosting active mines. Includes a regional heatmap of disclosure compliance.
+* **Primary user:** Extractive Industries Transparency Initiative (EITI) Philippines; DENR; Bantay Kita (civil society).
 
 ### 12.2 Wealth Share Utilization Audit
-**Decision problem.** Are LGUs using their national wealth shares to build long-term capital (infrastructure) or just funding salaries?
-**Tool output.** A **Utilization Profile** per LGU. LGUs where `PS / Total Amount Used > 50%` are flagged as "Administratively Dependent" (using mining wealth for payroll rather than development).
-**Primary user.** DILG, DBM, COA, host community advocacy groups.
+* **Decision problem.** Are LGUs using their national wealth shares to build long-term capital (infrastructure) or just funding salaries?
+* **Tool output.** A **Utilization Profile** per LGU. LGUs where `PS / Total Amount Used > 50%` are flagged as "Administratively Dependent" (using mining wealth for payroll rather than development).
+* **Primary user.** DILG, DBM, COA, host community advocacy groups.
 
 ### 12.3 Unspent Extractive Funds Alert
-**Decision problem.** Which LGUs are hoarding their mining revenues instead of spending them on services?
-**Tool output.** An **Underspending Index** calculating `(General Collection + Wealth Share) - Total Amount Used`. A "Red Flag" list of LGUs with high unspent balances, indicating potential bottlenecks in LGU procurement or budgeting.
-**Primary user.** BLGF regional offices, DBM.
+* **Decision problem.** Which LGUs are hoarding their mining revenues instead of spending them on services?
+* **Tool output.** An **Underspending Index** calculating `(General Collection + Wealth Share) - Total Amount Used`. A "Red Flag" list of LGUs with high unspent balances, indicating potential bottlenecks in LGU procurement or budgeting.
+* **Primary user.** BLGF regional offices, DBM.
 
 ### 12.4 Extractive LGU Peer Benchmarking
-**Decision problem.** How does an LGU's revenue from mining compare to its peers with similar income classes or regional profiles?
-**Tool output.** A **Revenue Yield Matrix** comparing the ratio of `Mining Collections` to `Total LGU Revenue` (requires joining with ARI). Identifies LGUs that are over-reliant on extractive revenues.
-**Primary user.** Regional Development Councils (RDCs), LGU Leagues, NEDA.
+* **Decision problem.** How does an LGU's revenue from mining compare to its peers with similar income classes or regional profiles?
+* **Tool output.** A **Revenue Yield Matrix** comparing the ratio of `Mining Collections` to `Total LGU Revenue` (requires joining with ARI). Identifies LGUs that are over-reliant on extractive revenues.
+* **Primary user.** Regional Development Councils (RDCs), LGU Leagues, NEDA.
 
 ### 12.5 Mandanas-Garcia Impact Analysis (Extractive Subset)
-**Decision problem.** Did the 2022 shift to the National Tax Allotment (NTA) change the flow of national wealth shares to extractive LGUs?
-**Tool output.** A pre/post 2022 comparison of `Shares from National Wealth` against `General Collections`. Highlights whether LGUs became more reliant on national transfers versus direct corporate payments.
-**Primary user.** DOF, Congress, Academe.
+* **Decision problem.** Did the 2022 shift to the National Tax Allotment (NTA) change the flow of national wealth shares to extractive LGUs?
+* **Tool output.** A pre/post 2022 comparison of `Shares from National Wealth` against `General Collections`. Highlights whether LGUs became more reliant on national transfers versus direct corporate payments.
+* **Primary user.** DOF, Congress, Academe.
 
 ---
 
