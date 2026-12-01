@@ -22,7 +22,7 @@ This dataset consolidates 5 distinct Bureau of Local Government Finance (BLGF) d
 | **4. SEF** (Special Education Fund) | 2009–2024 | 1% RPT collections for education and breakdown of school-level expenditures. |
 | **5. ENRD** (Environment & Natural Resources Data) | 2018–2022 | Extractive industry payments and national wealth shares for mining/quarrying LGUs. |
 
-👉 *See `docs/` for the official Data Dictionary of each sub-dataset.*
+👉 *See the `docs/` folder for the official Data Dictionary of each sub-dataset.*
 
 ### Dataset 2: [Coming Soon]
 *Status: ⏳ Under Collection / Cleaning*
@@ -40,8 +40,8 @@ Depending on the datasets you choose to combine, you can build:
 *   **Fiscal Autonomy Scorecards:** Classify LGUs by structural dependence on national transfers (Dataset 1).
 *   **Disaster Fund Readiness Trackers:** Flag LGUs with frozen Quick Response Funds (Dataset 1).
 *   **Education Spending Quality Indexes:** Evaluate if local school boards are spending on admin overhead vs. classrooms (Dataset 1).
-*   **Corruption Vulnerability Matrices:** Join fiscal data with infrastructure projects to flag anomalous spending (Dataset 1 + Dataset 2).
-*   **Election-Cycle Fiscal Monitors:** Combine fiscal expenditures with electoral competition metrics (Dataset 1 + Dataset 3).
+*   **Corruption Vulnerability Matrices:** Join fiscal data with infrastructure projects to flag anomalous spending (Dataset 1 + Future Datasets).
+*   **Election-Cycle Fiscal Monitors:** Combine fiscal expenditures with electoral competition metrics (Dataset 1 + Future Datasets).
 
 ---
 
@@ -49,23 +49,21 @@ Depending on the datasets you choose to combine, you can build:
 
 ```text
 ├── data/
-│   ├── LGF/                  # Dataset 1: BLGF Raw Files (SRE, ARI, LDRRMF, SEF, ENR)
-│   └── [Upcoming]/           # Future datasets (COMELEC, DPWH, etc.)
-├── scripts/                  # Python pipelines to inspect, clean, and consolidate data
-│   ├── consolidate_LGF.py    # (and specific scripts for ARI, SEF, etc.)
-│   └── build_tidy_panel.py   # Scripts to merge datasets
-├── output/                   # Consolidated datasets (CSV, Parquet, XLSX)
+│   ├── LGF/                  # Dataset 1: Raw BLGF Excel Files (SRE, ARI, LDRRMF, SEF, ENR)
+│   └── [Upcoming]/           # Future raw datasets (COMELEC, DPWH, etc.)
+├── output/                   # Analysis-ready consolidated datasets (CSV, Parquet, XLSX)
 │   ├── lgu_finance_1992_2024.parquet
+│   ├── lgu_ari_2009_2024.parquet
 │   └── ...
 ├── docs/                     # Official Data Dictionaries & Hackathon Materials
 │   ├── LGF_data_dictionary.md
 │   └── ETHICAL_USE.md
-└── requirements.txt          # Python dependencies
+└── requirements.txt          # Recommended Python dependencies for data analysis
 ```
 
 ## 🚀 Getting Started
 
-1. **Clone the repository and set up the environment:**
+1. **Clone the repository and install the recommended data science libraries:**
    ```bash
    python3 -m venv .venv
    source .venv/bin/activate  # On Windows: .\.venv\Scripts\Activate.ps1
@@ -73,9 +71,10 @@ Depending on the datasets you choose to combine, you can build:
    ```
 
 2. **Load the Data (Recommended):**
-   We strongly recommend using the Parquet files for high-performance analysis in pandas, polars, or DuckDB.
+   We strongly recommend using the Parquet files in the `output/` folder for high-performance analysis in pandas, polars, or DuckDB.
    ```python
    import pandas as pd
+   
    # Load the main SRE panel
    df_sre = pd.read_parquet("output/lgu_finance_1992_2024.parquet")
    ```
@@ -93,4 +92,4 @@ Depending on the datasets you choose to combine, you can build:
 ## 📞 Contact
 
 **UP-NCPAG / GRIT Labs**  
-For questions regarding the datasets, consolidation pipeline, or hackathon mechanics, please contact the ICARE 2026 Organizing Committee.
+For questions regarding the datasets or hackathon mechanics, please contact the ICARE 2026 Organizing Committee.
