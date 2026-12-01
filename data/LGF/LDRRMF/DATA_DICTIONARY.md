@@ -1,23 +1,17 @@
-# LGU LOCAL DISASTER RISK REDUCTION AND MANAGEMENT FUND (LDRRMF) PANEL (2018–2024)
+# LGU LOCAL DISASTER RISK REDUCTION AND MANAGEMENT FUND (LDRRMF) PANEL (2018–2025)
 ## Official Data Dictionary
 
-**Dataset Name:** `lgu_ldrrmf_2018_2024`
-
-**Version:** 1.0
-
-**Date of Publication:** 01 December 2026
-
-**Publisher:** ICARE 2026 Policy Hackathon — Data Team
-
-**Source Authority:** Bureau of Local Government Finance (BLGF), LGU Integrated Financial Tools (LIFT) System
-
-**Coverage:** Fiscal Years 2018, 2019, 2020, 2021, 2022, 2024 (6 annual files)
-
-**Unit of Observation:** Local Government Unit (LGU) × Fiscal Year
-
-**Dimensions:** ~9,700 rows × ~15 columns
-
-**License:** Open Data Repository: For use in the ICARE 2026 Policy Hackathon only. Cite source in all outputs.
+| Metadata | Details |
+| :--- | :--- |
+| **Dataset Name** | `lgu_ldrrmf_2018_2025` |
+| **Version** | 2.0 |
+| **Date of Publication** | 01 December 2026 |
+| **Publisher** | ICARE 2026 Policy Hackathon — Data Team |
+| **Source Authority** | Bureau of Local Government Finance (BLGF), LGU Integrated Financial Tools (LIFT) System |
+| **Coverage** | Fiscal Years 2018–2025 (8 annual files) |
+| **Unit of Observation** | Local Government Unit (LGU) × Fiscal Year |
+| **Dimensions** | 13,150 rows × 16 columns |
+| **License** | Open Data Repository: For use in the ICARE 2026 Policy Hackathon only. Cite source in all outputs. |
 
 ---
 
@@ -25,9 +19,9 @@
 
 | Format | Filename | Recommended Use |
 |---|---|---|
-| Parquet | `lgu_ldrrmf_2018_2024.parquet` | **Primary analytical file** (pandas, polars, DuckDB) |
-| CSV | `lgu_ldrrmf_2018_2024.csv` | Inspection, Excel fallback |
-| Excel | `lgu_ldrrmf_2018_2024.xlsx` | Reporting to non-technical reviewers |
+| Parquet | `lgu_ldrrmf_2018_2025.parquet` | **Primary analytical file** (pandas, polars, DuckDB) |
+| CSV | `lgu_ldrrmf_2018_2025.csv` | Inspection, Excel fallback |
+| Excel | `lgu_ldrrmf_2018_2025.xlsx` | Reporting to non-technical reviewers |
 
 **Source file inventory:**
 ```
@@ -36,9 +30,10 @@ FY2019-LDRRMF-by-LGU.xlsx
 FY2020-LDRRMF-by-LGU.xlsx
 FY2021-LDRRMF-by-LGU.xlsx
 FY2022-LDRRMF-by-LGU.xlsx
+FY2023-LDRRMF-by-LGU.xlsx
 FY2024-LDRRMF-by-LGU.xlsx
+FY2025-LDRRMF-by-LGU.xlsx
 ```
-*(Note: FY2023 is missing entirely from BLGF source publications).*
 
 ---
 
@@ -56,9 +51,9 @@ The dataset tracks the **Budget Appropriation** (the amount programmed/allocated
 
 | Canonical code | Raw column | Data Type | Description |
 |---|---|---|---|
-| `fiscal_year` | `fiscal_year` | Integer | 2018, 2019, 2020, 2021, 2022, 2024 |
+| `fiscal_year` | `fiscal_year` | Integer | 2018–2025 |
 | `source_file` | `source_file` | String | e.g., `FY2021-LDRRMF-by-LGU.xlsx` |
-| `source_sheet` | `source_sheet` | String | `FY2018 LDRRMF`, `By LGU`, `FY2024` |
+| `source_sheet` | `source_sheet` | String | `FY2018 LDRRMF`, `By LGU`, `FY2025` |
 | `source_units` | `source_units` | String | Consistently `PHP` (Raw Nominal Pesos) |
 
 ---
@@ -108,7 +103,7 @@ The dataset has a clean structure with 6 numeric columns, representing the 2-tie
 
 ## 6. UNITS AND SCALING
 
-Source title blocks declare: `"In Php"` (or `"Amounts In Php"` in 2024).
+Source title blocks declare: `"In Php"` (or `"Amounts In Php"`).
 **Interpretation:** Raw nominal pesos. (e.g., Abra's 2018 Total LDRRMF Budget is `53,396,761.03`, meaning PHP 53.4 million). 
 Do **not** multiply by 1,000,000.
 
@@ -123,8 +118,9 @@ Do **not** multiply by 1,000,000.
 | 2020 | ✅ | Column order changed: `LGU TYPE` appears before `REGION`. |
 | 2021 | ✅ | `LGU TYPE` header mislabeled as `LGU CODE`. |
 | 2022 | ✅ | Column order changed: `LGU TYPE` before `REGION`. |
-| **2023** | ❌ | **Missing entirely from BLGF source.** Do not interpolate. |
+| 2023 | ✅ | **Newly added.** Follows the standard layout (`REGION` first). |
 | 2024 | ✅ | Reverted to standard layout (`REGION` first). |
+| 2025 | ✅ | **Newly added.** Follows the standard layout. |
 
 ---
 
@@ -179,8 +175,7 @@ These are critical for analyzing disaster preparedness and fiscal compliance.
 
 | Issue | Description | Required Handling |
 |---|---|---|
-| **Missing 2023** | No file exists for FY2023. | Treat as an unbalanced panel. Do not interpolate. |
-| **Column order drift** | 2020 & 2022 place `LGU TYPE` first. 2024 places `REGION` first. | Handled automatically by the header-flattening pipeline. |
+| **Column order drift** | 2020 & 2022 place `LGU TYPE` first. 2024 & 2025 place `REGION` first. | Handled automatically by the header-flattening pipeline. |
 | **"LGU CODE" mislabel** | 2021 file labels the type column as `LGU CODE`. | Map `LGU CODE` to `lgutype` in the tidy step. |
 | **Zero QRF Spending** | Many LGUs report `exp_30` as 0. | `NaN` is not zero. A reported `0` means allocated but unspent. Retain as `0`. |
 | **Header indexing** | Data starts on row 8 (index 7). | Handled by `MIN_NUMERIC_PER_ROW = 6`. |
@@ -255,7 +250,7 @@ Disaster risk financing is a highly relevant policy area. This dataset directly 
 
 **Decision problem.** How much did LGUs spend from their QRF during major disaster years (e.g., 2020 Taal Volcano, 2020-2021 COVID-19, 2022 Typhoon Odette)?
 
-**Tool output.** A time-series spike analysis of `exp_30` across 2018–2024. Cross-referenced with a list of Presidential Disaster Declarations. Shows the elasticity of LGU spending to major shocks.
+**Tool output.** A time-series spike analysis of `exp_30` across 2018–2025. Cross-referenced with a list of Presidential Disaster Declarations. Shows the elasticity of LGU spending to major shocks.
 
 **Primary user.** NDRRMC, NEDA, academic researchers.
 
@@ -265,13 +260,13 @@ Disaster risk financing is a highly relevant policy area. This dataset directly 
 
 | Item | Detail |
 |---|---|
-| Consolidation script | `scripts/consolidate_LDRRMF.py` (v1) |
-| Input files | `data/LGF/LDRRMF/raw/FY{2018,2019,2020,2021,2022,2024}-LDRRMF-by-LGU.xlsx` |
+| Consolidation script | `scripts/consolidate_LDRRMF.py` (v2) |
+| Input files | `data/LGF/LDRRMF/raw/FY{2018..2025}-LDRRMF-by-LGU.xlsx` |
 | Header detection | Hierarchical merged-cell detection (rows 7–8) |
 | Data-start detection | First row with ≥6 numeric cells after header block |
 | Skipped sheets | `Metadata` |
 | Determinism | Fully deterministic; no random components |
-| Checksums | `Get-FileHash output\lgu_ldrrmf_2018_2024.* -Algorithm MD5` |
+| Checksums | `Get-FileHash output\lgu_ldrrmf_2018_2025.* -Algorithm MD5` |
 
 ---
 
@@ -279,7 +274,7 @@ Disaster risk financing is a highly relevant policy area. This dataset directly 
 
 When using this dataset, cite as:
 
-> ICARE 2026 Policy Hackathon — UP-NCPAG GRIT Labs. (2026). *LGU Local Disaster Risk Reduction and Management Fund (LDRRMF) Panel Dataset, 2018–2024* [lgu_ldrrmf_2018_2024.parquet]. Derived from the Bureau of Local Government Finance (BLGF) LIFT System. https://blgf.gov.ph/lgu-timeseries-data/
+> ICARE 2026 Policy Hackathon — UP-NCPAG GRIT Labs. (2026). *LGU Local Disaster Risk Reduction and Management Fund (LDRRMF) Panel Dataset, 2018–2025* [lgu_ldrrmf_2018_2025.parquet]. Derived from the Bureau of Local Government Finance (BLGF) LIFT System. https://blgf.gov.ph/lgu-fiscal-data/
 
 ---
 
@@ -288,6 +283,7 @@ When using this dataset, cite as:
 | Version | Date | Change |
 |---|---|---|
 | 1.0 | 2026-12-01 | Initial release: 6 annual files (2018–2022, 2024), hierarchical headers parsed, 70/30/QRF splits consolidated. |
+| 2.0 | 2026-12-01 | Added FY2023 and FY2025 files. Updated coverage to 2018–2025. Final dataset is 13,150 rows × 16 columns. |
 
 ---
 

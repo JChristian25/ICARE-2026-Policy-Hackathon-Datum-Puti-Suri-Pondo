@@ -1,23 +1,17 @@
-# LGU SPECIAL EDUCATION FUND (SEF) PANEL (2009–2024)
+# LGU SPECIAL EDUCATION FUND (SEF) PANEL (2009–2025)
 ## Official Data Dictionary
 
-**Dataset Name:** `lgu_sef_2009_2024`
-
-**Version:** 1.0
-
-**Date of Publication:** 01 December 2026
-
-**Publisher:** ICARE 2026 Policy Hackathon — Data Team
-
-**Source Authority:** Bureau of Local Government Finance (BLGF), LGU Integrated Financial Tools (LIFT) System
-
-**Coverage:** Fiscal Years 2009–2024 (16 annual files)
-
-**Unit of Observation:** Local Government Unit (LGU) × Fiscal Year
-
-**Dimensions:** ~53,000 rows × ~25 columns
-
-**License:** Open Data Repository: For use in the ICARE 2026 Policy Hackathon only. Cite source in all outputs.
+| Metadata | Details |
+| :--- | :--- |
+| **Dataset Name** | `lgu_sef_2009_2025` |
+| **Version** | 2.0 |
+| **Date of Publication** | 01 December 2026 |
+| **Publisher** | ICARE 2026 Policy Hackathon — Data Team |
+| **Source Authority** | Bureau of Local Government Finance (BLGF), LGU Integrated Financial Tools (LIFT) System |
+| **Coverage** | Fiscal Years 2009–2025 (17 annual files) |
+| **Unit of Observation** | Local Government Unit (LGU) × Fiscal Year |
+| **Dimensions** | 57,848 rows × 24 columns |
+| **License** | Open Data Repository: For use in the ICARE 2026 Policy Hackathon only. Cite source in all outputs. |
 
 ---
 
@@ -25,9 +19,9 @@
 
 | Format | Filename | Recommended Use |
 |---|---|---|
-| Parquet | `lgu_sef_2009_2024.parquet` | **Primary analytical file** |
-| CSV | `lgu_sef_2009_2024.csv` | Inspection, Excel fallback |
-| Excel | `lgu_sef_2009_2024.xlsx` | Reporting to non-technical reviewers |
+| Parquet | `lgu_sef_2009_2025.parquet` | **Primary analytical file** |
+| CSV | `lgu_sef_2009_2025.csv` | Inspection, Excel fallback |
+| Excel | `lgu_sef_2009_2025.xlsx` | Reporting to non-technical reviewers |
 
 ---
 
@@ -46,8 +40,8 @@ The source BLGF workbooks contain **two separate data sheets** per file: `Income
 
 | Canonical code | Raw column | Data Type | Description |
 |---|---|---|---|
-| `fiscal_year` | `fiscal_year` | Integer | 2009–2024 |
-| `source_file` | `source_file` | String | e.g., `FY2018-SEF-Income-and-Expenditures.xlsx` |
+| `fiscal_year` | `fiscal_year` | Integer | 2009–2025 |
+| `source_file` | `source_file` | String | e.g., `FY2025-SEF-Income-and-Expenditures.xlsx` |
 | `source_sheet` | `source_sheet` | String | `Income` or `Expenditures` |
 | `source_units` | `source_units` | String | Consistently `PHP` (Raw Nominal Pesos) |
 
@@ -107,7 +101,8 @@ Do **not** multiply by 1,000,000.
 | 2009–2019 | ✅ | Consistent structure. File sizes ~210–220 KB. |
 | 2020–2023 | ✅ | File sizes jump to ~326 KB due to broader LGU coverage (more municipalities reporting). Columns are structurally identical. |
 | 2024 | ✅ | ~300 KB. |
-| **Missing** | ❌ | No missing years. Full 2009–2024 coverage. |
+| 2025 | ✅ | **Newly added.** Standard layout. |
+| **Missing** | ❌ | No missing years. Full 2009–2025 coverage. |
 
 ---
 
@@ -177,7 +172,7 @@ exp["total_sef_spending"] = exp[exp_cols].sum(axis=1, skipna=True)
 ```python
 import pandas as pd
 
-df = pd.read_parquet("output/lgu_sef_2009_2024.parquet")
+df = pd.read_parquet("output/lgu_sef_2009_2025.parquet")
 
 # 1. Extract Income
 inc = df[df.source_sheet == "Income"].copy()
@@ -252,13 +247,13 @@ The SEF is directly tied to educational outcomes and property tax efficiency.
 
 | Item | Detail |
 |---|---|
-| Consolidation script | `scripts/consolidate_SEF.py` (v1) |
-| Input files | `data/LGF/SEF/raw/FY{2009..2024}-SEF-Income-and-Expenditures.xlsx` |
+| Consolidation script | `scripts/consolidate_SEF.py` (v2) |
+| Input files | `data/LGF/SEF/raw/FY{2009..2025}-SEF-Income-and-Expenditures.xlsx` |
 | Header detection | Hierarchical, prefixed with sheet name (`Income` or `Expenditures`) |
 | Data-start detection | First row with ≥1 numeric cell after header block |
 | Skipped sheets | `Metadata` |
 | Determinism | Fully deterministic; no random components |
-| Checksums | `Get-FileHash output\lgu_sef_2009_2024.* -Algorithm MD5` |
+| Checksums | `Get-FileHash output\lgu_sef_2009_2025.* -Algorithm MD5` |
 
 ---
 
@@ -266,7 +261,7 @@ The SEF is directly tied to educational outcomes and property tax efficiency.
 
 When using this dataset, cite as:
 
-> ICARE 2026 Policy Hackathon — UP-NCPAG GRIT Labs. (2026). *LGU Special Education Fund (SEF) Panel Dataset, 2009–2024* [lgu_sef_2009_2024.parquet]. Derived from the Bureau of Local Government Finance (BLGF) LIFT System. https://blgf.gov.ph/lgu-timeseries-data/
+> ICARE 2026 Policy Hackathon — UP-NCPAG GRIT Labs. (2026). *LGU Special Education Fund (SEF) Panel Dataset, 2009–2025* [lgu_sef_2009_2025.parquet]. Derived from the Bureau of Local Government Finance (BLGF) LIFT System. https://blgf.gov.ph/lgu-fiscal-data/
 
 ---
 
@@ -275,8 +270,8 @@ When using this dataset, cite as:
 | Version | Date | Change |
 |---|---|---|
 | 1.0 | 2026-12-01 | Initial release: 16 annual files (2009–2024), Income & Expenditures sheets consolidated. |
+| 2.0 | 2026-12-01 | Added FY2025 file. Updated coverage to 2009–2025. Final dataset is 57,848 rows × 24 columns. |
 
 ---
 
 **End of Document.**
-```

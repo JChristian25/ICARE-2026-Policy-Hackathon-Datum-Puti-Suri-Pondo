@@ -1,16 +1,16 @@
-# LGU ENVIRONMENT AND NATURAL RESOURCES DATA (ENRD) PANEL (2018–2022)
+# LGU ENVIRONMENT AND NATURAL RESOURCES DATA (ENRD) PANEL (2018–2023)
 ## Official Data Dictionary
 
 | Metadata | Details |
 | :--- | :--- |
-| **Dataset Name** | `lgu_enr_2018_2022` |
-| **Version** | 1.0 |
+| **Dataset Name** | `lgu_enr_2018_2023` |
+| **Version** | 2.0 |
 | **Date of Publication** | 01 December 2026 |
 | **Publisher** | ICARE 2026 Policy Hackathon — Data Team |
 | **Source Authority** | Bureau of Local Government Finance (BLGF), Environment and Natural Resources Data (ENRD) |
-| **Coverage** | Fiscal Years 2018, 2019, 2020, 2022 (4 annual files) |
+| **Coverage** | Fiscal Years 2018–2023 (6 annual files) |
 | **Unit of Observation** | LGU × Fiscal Year × Reporting Sheet |
-| **Dimensions** | ~1,950 rows × ~25 columns (Sparse matrix) |
+| **Dimensions** | ~3,000 rows × ~25 columns (Sparse matrix) |
 | **License** | Open Data Repository: For use in the ICARE 2026 Policy Hackathon only. Cite source in all outputs. |
 
 ---
@@ -19,13 +19,13 @@
 
 | Format | Filename | Recommended Use |
 |---|---|---|
-| Parquet | `lgu_enr_2018_2022.parquet` | **Primary analytical file** (pandas, polars, DuckDB) |
-| CSV | `lgu_enr_2018_2022.csv` | Inspection, Excel fallback |
-| Excel | `lgu_enr_2018_2022.xlsx` | Reporting to non-technical reviewers |
+| Parquet | `lgu_enr_2018_2023.parquet` | **Primary analytical file** (pandas, polars, DuckDB) |
+| CSV | `lgu_enr_2018_2023.csv` | Inspection, Excel fallback |
+| Excel | `lgu_enr_2018_2023.xlsx` | Reporting to non-technical reviewers |
 
 **Source file inventory:**
 ```
-ENR-FY2018.xlsx, ENR-FY2019.xlsx, ENR-FY2020.xlsx, ENR-FY2022.xlsx
+ENR-FY2018.xlsx, ENR-FY2019.xlsx, ENR-FY2020.xlsx, ENR-FY2021.xlsx, ENR-FY2022.xlsx, ENR-FY2023.xlsx
 ```
 
 ---
@@ -49,8 +49,8 @@ During consolidation, these sheets were stacked vertically. Therefore:
 
 | Canonical code | Raw column | Data Type | Description |
 |---|---|---|---|
-| `fiscal_year` | `fiscal_year` | Integer | 2018, 2019, 2020, 2022 |
-| `source_file` | `source_file` | String | e.g., `ENR-FY2020.xlsx` |
+| `fiscal_year` | `fiscal_year` | Integer | 2018–2023 |
+| `source_file` | `source_file` | String | e.g., `ENR-FY2021.xlsx` |
 | `source_sheet` | `source_sheet` | String | The specific metric sheet (see §5) |
 | `source_units` | `source_units` | String | Consistently `PHP` (Raw Nominal Pesos) |
 
@@ -66,7 +66,7 @@ These columns are shared across all 5 sheets.
 | `province` | `PROVINCE` | String | `"Benguet"`, `"Palawan"` |
 | `lgu` | `LGU NAME` | String | `"Itogon"`, `"Pasig City"` |
 | `lgutype` | `LGU TYPE` | String | `"Province"`, `"City"`, `"Municipality"` |
-| `income_class` | `INCOME CLASS` | String | `"1st"`, `"2nd"` (**2020 and 2022 only**) |
+| `income_class` | `INCOME CLASS` | String | `"1st"`, `"2nd"` (**2020+ only**) |
 
 > **Note on `income_class`:** The 2018 and 2019 files do not contain income class. It was introduced to the report in 2020. This column will be `NaN` for 2018 and 2019 rows.
 
@@ -82,23 +82,23 @@ Here is the breakdown of what exists under each `source_sheet`:
 Local collections derived directly from extractive industries.
 | Metric | Description | Coverage |
 |---|---|---|
-| `GENERAL COLLECTION` / `TOTAL LOCAL COLLECTION` | Total local collection from extractive industries | 2018–2022 |
-| `GENERAL COLLECTION (Advance Payment)` | Advance payments received | **2022 only** |
+| `GENERAL COLLECTION` / `TOTAL LOCAL COLLECTION` | Total local collection from extractive industries | 2018–2023 |
+| `GENERAL COLLECTION (Advance Payment)` | Advance payments received | **2022+ only** |
 
 ### 5.2 `Shares from National Wealth`
 The LGU's mandated statutory share from the national government's extraction revenues.
 | Metric | Description | Coverage |
 |---|---|---|
-| `SHARES FROM NATIONAL WEALTH` / `Amount` | LGU's share from national wealth | 2018–2022 |
+| `SHARES FROM NATIONAL WEALTH` / `Amount` | LGU's share from national wealth | 2018–2023 |
 
 ### 5.3 `Utilization of Collection`
 How the LGU spent the funds collected in §5.1 and §5.2.
 | Metric | Description | Coverage |
 |---|---|---|
-| `PERSONAL SERVICES` / `PS` | Salaries and wages | 2018–2022 |
-| `MAINTENANCE AND OTHER OPERATING EXPENSES` / `MOOE` | Operations | 2018–2022 |
-| `CAPITAL OUTLAY` / `CO` | Capital projects | 2018–2022 |
-| `TOTAL` / `Total Amount Used` | Total utilization | 2018–2022 |
+| `PERSONAL SERVICES` / `PS` | Salaries and wages | 2018–2023 |
+| `MAINTENANCE AND OTHER OPERATING EXPENSES` / `MOOE` | Operations | 2018–2023 |
+| `CAPITAL OUTLAY` / `CO` | Capital projects | 2018–2023 |
+| `TOTAL` / `Total Amount Used` | Total utilization | 2018–2023 |
 
 ### 5.4 `Grants and Donations`
 External funding received by the LGU related to environmental/extractive programs.
@@ -106,13 +106,13 @@ External funding received by the LGU related to environmental/extractive program
 |---|---|---|
 | `AMOUNT OF CASH DONATIONS` | Cash grants | 2018–2020 only |
 | `AMOUNT OF IN KIND DONATIONS` | In-kind grants | 2018–2020 only |
-| `TOTAL AMOUNT OF DONATIONS` / `Amount` | Total donations | 2018–2022 |
+| `TOTAL AMOUNT OF DONATIONS` / `Amount` | Total donations | 2018–2023 |
 
 ### 5.5 `Corporate Programs and Projects`
 Direct costs of corporate projects funded by these collections.
 | Metric | Description | Coverage |
 |---|---|---|
-| `TOTAL COST OF PROJECTS` / `Total Cost of Project` | Cost of projects | 2018–2022 |
+| `TOTAL COST OF PROJECTS` / `Total Cost of Project` | Cost of projects | 2018–2023 |
 
 ---
 
@@ -133,8 +133,9 @@ Source title blocks declare: `"In Php0.00"`.
 | 2018 | ✅ | Standard layout. |
 | 2019 | ✅ | Standard layout. |
 | 2020 | ✅ | Added `INCOME CLASS` column. Contains a hidden concatenated column A (dropped during consolidation). |
-| **2021** | ❌ | **Missing entirely from BLGF source.** Do not interpolate. |
+| 2021 | ✅ | **Newly added.** Follows the 2020 structure (includes Income Class). |
 | 2022 | ✅ | Drops cash/in-kind donation split. Adds "Advance Payment" to General Collections. Region labels updated (e.g., BARMM instead of ARMM). |
+| 2023 | ✅ | **Newly added.** Follows the 2022 structural layout. |
 
 ---
 
@@ -187,10 +188,9 @@ Filter `df[df.source_sheet == "Utilization of Collection"]` first, then calculat
 |---|---|---|
 | **Sparse Matrix** | 5 sheets stacked vertically | Always filter by `source_sheet` before aggregating. |
 | **`NaN` inflation** | A row from one sheet will be `NaN` for all other sheets' columns. | Do not run blanket `dropna()`. It will delete the whole dataset. |
-| **Missing 2021** | No source file exists for FY2021. | Declare an unbalanced panel in any time-series analysis. |
-| **Hidden column A** | 2020 and 2022 files contain a mashed string of Province+LGU in Column A. | Dropped by the pipeline. |
+| **Hidden column A** | 2020, 2021, and 2022 files contain a mashed string of Province+LGU in Column A. | Dropped by the pipeline. |
 | **Inconsistent labels** | "Shares from National Wealth" vs "Share from National Wealth". | The pipeline prefixes columns, so both exist, but map carefully. |
-| **Trailing NOTE rows** | 2018/2019 sheets end with a `NOTE:` text row. | Dropped by the pipeline based on empty `LGU NAME`. |
+| **Trailing NOTE rows** | Some sheets end with a `NOTE:` text row. | Dropped by the pipeline based on empty `LGU NAME`. |
 | **Corporate double counting** | `Corporate Programs and Projects` might overlap with `Utilization`. | Treat as distinct reporting streams unless verified with BLGF. |
 
 ---
@@ -202,7 +202,7 @@ Because the metrics are spread across different sheets, the tidy strategy is to 
 ```python
 import pandas as pd
 
-df = pd.read_parquet("output/lgu_enr_2018_2022.parquet")
+df = pd.read_parquet("output/lgu_enr_2018_2023.parquet")
 
 # 1. Extract the sheets
 gen = df[df.source_sheet.str.contains("General Collection")].copy()
@@ -273,13 +273,13 @@ Because this dataset is restricted to extractive-industry LGUs, its policy appli
 
 | Item | Detail |
 |---|---|
-| Consolidation script | `scripts/consolidate_ENR.py` (v1) |
-| Input files | `data/LGF/ENR/raw/ENR-FY{2018..2022}.xlsx` |
+| Consolidation script | `scripts/consolidate_ENR.py` (v2) |
+| Input files | `data/LGF/ENR/raw/ENR-FY{2018..2023}.xlsx` |
 | Header detection | Hierarchical, prefixed with sheet name |
 | Data-start detection | First row with ≥1 numeric cell after header |
 | Skipped sheets | `Metadata` |
 | Determinism | Fully deterministic; no random components |
-| Checksums | `Get-FileHash output\lgu_enr_2018_2022.* -Algorithm MD5` |
+| Checksums | `Get-FileHash output\lgu_enr_2018_2023.* -Algorithm MD5` |
 
 ---
 
@@ -287,7 +287,7 @@ Because this dataset is restricted to extractive-industry LGUs, its policy appli
 
 When using this dataset, cite as:
 
-> ICARE 2026 Policy Hackathon — UP-NCPAG GRIT Labs. (2026). *LGU Environment and Natural Resources Data (ENRD) Panel Dataset, 2018–2022* [lgu_enr_2018_2022.parquet]. Derived from the Bureau of Local Government Finance (BLGF) ENRD Management Tool. https://blgf.gov.ph/lgu-timeseries-data/
+> ICARE 2026 Policy Hackathon — UP-NCPAG GRIT Labs. (2026). *LGU Environment and Natural Resources Data (ENRD) Panel Dataset, 2018–2023* [lgu_enr_2018_2023.parquet]. Derived from the Bureau of Local Government Finance (BLGF) ENRD Management Tool. https://blgf.gov.ph/lgu-fiscal-data/
 
 ---
 
@@ -296,6 +296,7 @@ When using this dataset, cite as:
 | Version | Date | Change |
 |---|---|---|
 | 1.0 | 2026-12-01 | Initial release: 4 annual files (2018–2020, 2022), sparse matrix consolidation, 5 sub-sheets. |
+| 2.0 | 2026-12-01 | Added FY2021 and FY2023 files. Updated coverage to 2018–2023. Removed "Missing 2021" warnings. |
 
 ---
 
