@@ -27,8 +27,7 @@ All three files are content-equivalent. Parquet is Snappy-compressed and preserv
 
 **Source file inventory** (all `.xlsx`):
 ```
-By-LGU-ARI-and-Dependencies-{2009..2024}.xlsx   (16 files)
-By-LGU-ARI-and-Dependencies-2025Preliminary.xlsx (1 file)
+By-LGU-ARI-and-Dependencies-{2009..2025}.xlsx   (17 files)
 ```
 
 ---
@@ -345,7 +344,7 @@ def resolve_canonical(df):
 
 Because the ARI is income-side-only and pre-computes dependency ratios, its natural tool set centres on **fiscal autonomy and revenue effort**. Combine with SRE (§14 of the SRE dictionary) for expenditure-side tools.
 
-### 14.1 Fiscal Autonomy Scorecard — *core application*
+### 14.1 Fiscal Autonomy Scorecard — 
 
 **Decision problem.** Which LGUs are structurally exposed to national-transfer shocks, and which have built durable local revenue bases?
 **Tool output.** Tiered classification from `lsr_dep` and `nta_dep`: **Self-Reliant** (LSR ≥ 60%) / **Balanced** (30–60%) / **Transfer-Dependent** (10–30%) / **Highly Dependent** (< 10%). 17-year trajectory panel.
@@ -357,7 +356,7 @@ Because the ARI is income-side-only and pre-computes dependency ratios, its natu
 **Tool output.** Pre/post-2022 comparison of `lsr_dep`, `nta_dep`, and `ari` growth. Flag list of LGUs where post-2022 `lsr_dep` *fell* despite the transfer windfall.
 **Primary user.** DOF, DBM, BLGF policy units; Congress; academic researchers.
 
-### 14.3 National Wealth Distribution Tracker *(New for 2025!)*
+### 14.3 National Wealth Distribution Tracker 
 
 **Decision problem.** Are LGUs hosting mining, geothermal, and other extractive operations actually receiving their mandated share from national wealth?
 **Tool output.** A focused dashboard filtering `share_natl_wealth > 0` for 2025. Cross-reference this map against DENR's geographic locations of extractive industries to flag LGUs that are under-reporting. 
@@ -393,8 +392,6 @@ Because the ARI is income-side-only and pre-computes dependency ratios, its natu
 
 | Item | Detail |
 |---|---|
-| Consolidation script | `scripts/consolidate_ARI.py` (v2) |
-| Inspection script | `scripts/inspect_ARI.py` (v2) |
 | Input files | `data/LGF/ARI/raw/By-LGU-ARI-and-Dependencies-{2009..2025}.xlsx` (17 files) |
 | Header detection | Hierarchical — parent rows forward-filled, leaf row literal. Drops "formula rows" (e.g., `e = sum(a,b,c,d)`). |
 | Data-start detection | First row with ≥10 numeric cells after header block |

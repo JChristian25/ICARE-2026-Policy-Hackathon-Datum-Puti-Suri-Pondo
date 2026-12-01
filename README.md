@@ -1,4 +1,5 @@
 # ICARE 2026 POLICY HACKATHON — OPEN DATA REPOSITORY
+
 **Theme:** Decision Support Systems: Transforming Complex Data into Actionable Policy Tools
 
 Welcome to the official open data repository for the **ICARE 2026 Policy Hackathon**. This repository houses curated, cleaned, and consolidated datasets designed to help participants build automated, evidence-based decision-support tools for policymakers.
@@ -10,24 +11,27 @@ Welcome to the official open data repository for the **ICARE 2026 Policy Hackath
 ## 📊 Included Datasets
 
 ### Dataset 1: LGU Fiscal, Disaster, and Education Data (BLGF)
-*Status: ✅ Fully Consolidated and Documented*
 
-This dataset consolidates 5 distinct Bureau of Local Government Finance (BLGF) data streams into analysis-ready panels. All datasets share a common `lgu_key` and `fiscal_year` to allow for robust cross-dataset joins. 
+*Status: ✅ Fully Consolidated and Documented (v2.0)*
 
-| Sub-Dataset | Coverage | Primary Focus |
-| :--- | :--- | :--- |
-| **1. SRE** (Statement of Receipts and Expenditures) | 1992–2024 | Comprehensive LGU revenues, expenditures (by sector), and fund balance. |
-| **2. ARI** (Annual Regular Income) | 2009–2024 | Local revenue effort, NTA/IRA dependency, and fiscal autonomy trajectories. |
-| **3. LDRRMF** (Local Disaster Risk Reduction & Mgmt Fund) | 2018–2024 | 70% Pre-disaster mitigation vs. 30% Quick Response Fund (QRF) utilization. |
-| **4. SEF** (Special Education Fund) | 2009–2024 | 1% RPT collections for education and breakdown of school-level expenditures. |
-| **5. ENRD** (Environment & Natural Resources Data) | 2018–2022 | Extractive industry payments and national wealth shares for mining/quarrying LGUs. |
+This dataset consolidates 5 distinct Bureau of Local Government Finance (BLGF) data streams into analysis-ready panels. All datasets share a normalized composite `lgu_key` (`province_norm::lgu_norm`) and `fiscal_year` to allow for robust cross-dataset joins. *(Note: FY 2025 figures are preliminary and subject to BLGF audit.)*
 
-👉 *See the `docs/` folder for the official Data Dictionary of each sub-dataset.*
+| Sub-Dataset | File Prefix (`output/`) | Coverage | Dimensions | Primary Focus |
+| --- | --- | --- | --- | --- |
+| **1. SRE** (Statement of Receipts & Expenditures) | `lgu_finance_1992_2025` | 1992–2025 | 57,826 × 112 | Comprehensive LGU revenues, expenditures (by sector), and fund balances. |
+| **2. ARI** (Annual Regular Income) | `lgu_ari_2009_2025` | 2009–2025 | 29,107 × 37 | Local revenue effort, IRA/NTA dependency, and 2025 expanded national tax shares. |
+| **3. LDRRMF** (Local Disaster Risk Reduction & Mgmt Fund) | `lgu_ldrrmf_2018_2025` | 2018–2025 | 13,150 × 16 | Appropriations and expenditures across the 70% mitigation fund and 30% Quick Response Fund (QRF). |
+| **4. SEF** (Special Education Fund) | `lgu_sef_2009_2025` | 2009–2025 | 57,848 × 24 | 1% RPT collections for education and school-level/program expenditure breakdowns. |
+| **5. ENRD** (Environment & Natural Resources Data) | `lgu_enr_2018_2023` | 2018–2023 | ~3,000 × ~25 | Extractive industry payments, national wealth shares, and fund utilization for mining/quarrying LGUs. |
+
+👉 *See the `docs/` folder for the official Data Dictionary of each sub-dataset before running any analysis.*
 
 ### Dataset 2: [Coming Soon]
+
 *Status: ⏳ Under Collection / Cleaning*
 
 ### Dataset 3: [Coming Soon]
+
 *Status: ⏳ Under Collection / Cleaning*
 
 ---
@@ -37,11 +41,12 @@ This dataset consolidates 5 distinct Bureau of Local Government Finance (BLGF) d
 The core objective of the ICARE 2026 Hackathon is to move beyond descriptive analysis and build **Decision Support Tools**. Participants are challenged to use these datasets to build concrete artifacts—scorecards, early-warning flags, index rankings, and peer-comparison engines.
 
 Depending on the datasets you choose to combine, you can build:
-*   **Fiscal Autonomy Scorecards:** Classify LGUs by structural dependence on national transfers (Dataset 1).
-*   **Disaster Fund Readiness Trackers:** Flag LGUs with frozen Quick Response Funds (Dataset 1).
-*   **Education Spending Quality Indexes:** Evaluate if local school boards are spending on admin overhead vs. classrooms (Dataset 1).
-*   **Corruption Vulnerability Matrices:** Join fiscal data with infrastructure projects to flag anomalous spending (Dataset 1 + Future Datasets).
-*   **Election-Cycle Fiscal Monitors:** Combine fiscal expenditures with electoral competition metrics (Dataset 1 + Future Datasets).
+
+* **Fiscal Autonomy & Mandanas-Garcia Scorecards:** Classify LGUs by structural dependence on national transfers and evaluate pre/post-2022 NTA shifts (`ARI` + `SRE`).
+* **Disaster Fund Readiness & Compliance Trackers:** Flag LGUs with frozen Quick Response Funds, underutilized mitigation budgets, or below-5% statutory allocations (`LDRRMF` + `ARI`/`SRE`).
+* **Education Spending Quality Indexes:** Evaluate SEF burn rates, administrative overhead ratios, and 1% RPT yield gaps (`SEF` + `ARI`).
+* **Extractive Revenue Transparency & Utilization Audits:** Track national wealth share disclosures and flag unspent or payroll-heavy mining funds (`ENRD` + `ARI`).
+* **Corruption Vulnerability & Election-Cycle Monitors:** Combine fiscal expenditures with infrastructure projects or electoral metrics (`Dataset 1` + `Future Datasets`).
 
 ---
 
@@ -49,51 +54,80 @@ Depending on the datasets you choose to combine, you can build:
 
 ```text
 ├── data/
-│   ├── LGF/                  # Dataset 1: Raw BLGF Excel Files (SRE, ARI, LDRRMF, SEF, ENR)
-│   └── [Upcoming]/           # Future raw datasets (COMELEC, DPWH, etc.)
-├── output/                   # Analysis-ready consolidated datasets (CSV, Parquet, XLSX)
-│   ├── lgu_finance_1992_2024.parquet
-│   ├── lgu_ari_2009_2024.parquet
-│   └── ...
-├── docs/                     # Official Data Dictionaries & Hackathon Materials
-│   ├── LGF_data_dictionary.md
+│   ├── LGF/                      # Dataset 1: Raw BLGF Excel Files (SRE, ARI, LDRRMF, SEF, ENR)
+│   └── [Upcoming]/               # Future raw datasets (COMELEC, DPWH, etc.)
+├── output/                       # Analysis-ready consolidated datasets (Parquet, CSV, XLSX)
+│   ├── lgu_finance_1992_2025.parquet
+│   ├── lgu_ari_2009_2025.parquet
+│   ├── lgu_ldrrmf_2018_2025.parquet
+│   ├── lgu_sef_2009_2025.parquet
+│   └── lgu_enr_2018_2023.parquet
+├── docs/                         # Official Data Dictionaries & Hackathon Materials
+│   ├── DATA_DICTIONARY_SRE.md
+│   ├── DATA_DICTIONARY_ARI.md
+│   ├── DATA_DICTIONARY_LDRRMF.md
+│   ├── DATA_DICTIONARY_SEF.md
+│   ├── DATA_DICTIONARY_ENR.md
 │   └── ETHICAL_USE.md
-└── requirements.txt          # Recommended Python dependencies for data analysis
+└── requirements.txt              # Recommended Python dependencies for data analysis
+
 ```
+
+---
 
 ## 🚀 Getting Started
 
 1. **Clone the repository and install the recommended data science libraries:**
-   ```bash
-   python3 -m venv .venv
-   source .venv/bin/activate  # On Windows: .\.venv\Scripts\Activate.ps1
-   python -m pip install -r requirements.txt
-   ```
+```bash
+python3 -m venv .venv
+source .venv/bin/activate  # On Windows: .\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+
+```
+
 
 2. **Load the Data (Recommended):**
-   We strongly recommend using the Parquet files in the `output/` folder for high-performance analysis in pandas, polars, or DuckDB.
-   ```python
-   import pandas as pd
-   
-   # Load the main SRE panel
-   df_sre = pd.read_parquet("output/lgu_finance_1992_2024.parquet")
-   ```
+Each sub-dataset is distributed in `.parquet`, `.csv`, and `.xlsx` formats in `output/`. Use Parquet for high-performance analysis in pandas, polars, or DuckDB:
+```python
+import pandas as pd
 
-3. **Read the Dictionaries:**
-   Before building tools, please read the specific Data Dictionary in the `docs/` folder to understand known gaps (e.g., missing FY2021 in ENR, missing FY2023 in LDRRMF) and unit scales.
+# Load the main SRE and ARI panels
+df_sre = pd.read_parquet("output/lgu_finance_1992_2025.parquet")
+df_ari = pd.read_parquet("output/lgu_ari_2009_2025.parquet")
 
-## SOURCES
+```
 
-sADASD
+
+3. **Review Critical Data Dictionary Caveats Before Modeling:**
+* **Long/Sparse Stacking (`SEF` & `ENRD`):** Both datasets stack multiple source sheets vertically. Always filter by `source_sheet` (e.g., `Income` vs. `Expenditures` in SEF) before aggregating, and avoid blanket `.dropna()` calls.
+* **Unit Scaling (`ARI` vs. `SRE`):** `ARI` values are stored in raw nominal pesos despite `"In Php Million"` title headers, whereas `SRE` units vary across eras (`source_units`). Always verify scales per the data dictionaries before pooling or joining.
+* **Structural Breaks:** Account for the 2022 IRA-to-NTA transition (Mandanas-Garcia ruling), the 2025 `ARI` taxonomy expansion for "Other Shares from National Tax", and the selective LGU coverage in `ENRD` (mining/quarrying LGUs only).
+
+
+
+---
 
 ## ⚖️ Ethical and Responsible Use
 
-*   All data here is aggregated at the LGU level and represents public sector information.
-*   Interpret results responsibly and avoid making allegations of wrongdoing against specific individuals or LGUs. 
-*   When building predictive or scoring tools (e.g., "Fiscal Stress" or "Corruption Vulnerability"), the **decision rules** (weights, thresholds, baselines) must be transparently published alongside the tool.
-*   Please see `docs/ETHICAL_USE.md` for full guidelines.
+* All data here is aggregated at the LGU level and represents public sector information.
+* Interpret results responsibly and avoid making allegations of wrongdoing against specific individuals or LGUs.
+* When building predictive or scoring tools (e.g., "Fiscal Stress" or "Corruption Vulnerability"), the **decision rules** (weights, thresholds, baselines) must be transparently published alongside the tool.
+* Please see `docs/ETHICAL_USE.md` for full guidelines.
+
+---
+
+## 📚 Sources & Citation
+
+All sub-datasets in Dataset 1 are derived from official publications of the **Bureau of Local Government Finance (BLGF)** via the eSRE, LIFT System, and ENRD Management Tool (`[https://blgf.gov.ph/lgu-fiscal-data/](https://blgf.gov.ph/lgu-fiscal-data/)`).
+
+When using these datasets in hackathon outputs or research, please cite:
+
+> ICARE 2026 Policy Hackathon — UP-NCPAG GRIT Labs. (2026). *[Dataset Name] Panel Dataset* `[filename.parquet]`. Derived from the Bureau of Local Government Finance (BLGF). [https://blgf.gov.ph/lgu-fiscal-data/](https://blgf.gov.ph/lgu-fiscal-data/)
+
+---
 
 ## 📞 Contact
 
-**UP-NCPAG / GRIT Labs**  
+**UP-NCPAG / GRIT Labs**
+
 For questions regarding the datasets or hackathon mechanics, please contact the ICARE 2026 Organizing Committee.
