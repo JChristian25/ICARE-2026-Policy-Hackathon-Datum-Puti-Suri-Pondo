@@ -1,15 +1,17 @@
 # LGU LOCAL DISASTER RISK REDUCTION AND MANAGEMENT FUND (LDRRMF) PANEL (2018–2024)
 ## Official Data Dictionary
 
-**Dataset Name:** `lgu_ldrrmf_2018_2024`
-**Version:** 1.0
-**Date of Publication:** 01 December 2026
-**Publisher:** ICARE 2026 Policy Hackathon — Data Team
-**Source Authority:** Bureau of Local Government Finance (BLGF), LGU Integrated Financial Tools (LIFT) System
-**Coverage:** Fiscal Years 2018, 2019, 2020, 2021, 2022, 2024 (6 annual files)
-**Unit of Observation:** Local Government Unit (LGU) × Fiscal Year
-**Dimensions:** ~9,700 rows × ~15 columns
-**License:** Open Data Repository: For use in the ICARE 2026 Policy Hackathon only. Cite source in all outputs.
+| Metadata | Details |
+| :--- | :--- |
+| **Dataset Name** | `lgu_ldrrmf_2018_2024` |
+| **Version** | 1.0 |
+| **Date of Publication** | 01 December 2026 |
+| **Publisher** | ICARE 2026 Policy Hackathon — Data Team |
+| **Source Authority** | Bureau of Local Government Finance (BLGF), LGU Integrated Financial Tools (LIFT) System |
+| **Coverage** | Fiscal Years 2018, 2019, 2020, 2021, 2022, 2024 (6 annual files) |
+| **Unit of Observation** | Local Government Unit (LGU) × Fiscal Year |
+| **Dimensions** | ~9,700 rows × ~15 columns |
+| **License** | Open Data Repository: For use in the ICARE 2026 Policy Hackathon only. Cite source in all outputs. |
 
 ---
 

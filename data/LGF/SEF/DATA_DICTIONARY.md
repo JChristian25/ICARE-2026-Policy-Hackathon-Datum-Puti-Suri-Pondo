@@ -3,14 +3,14 @@
 
 | Metadata | Details |
 | :--- | :--- |
-| **Dataset Name** | `lgu_ari_2009_2024` |
+| **Dataset Name** | `lgu_sef_2009_2024` |
 | **Version** | 1.0 |
 | **Date of Publication** | 01 December 2026 |
 | **Publisher** | ICARE 2026 Policy Hackathon — Data Team |
-| **Source Authority** | Bureau of Local Government Finance (BLGF), Annual Regular Income (ARI) and Dependencies, by LGU |
+| **Source Authority** | Bureau of Local Government Finance (BLGF), LGU Integrated Financial Tools (LIFT) System |
 | **Coverage** | Fiscal Years 2009–2024 (16 annual files) |
 | **Unit of Observation** | Local Government Unit (LGU) × Fiscal Year |
-| **Dimensions** | 27,391 rows × 43 columns |
+| **Dimensions** | ~53,000 rows × ~25 columns |
 | **License** | Open Data Repository: For use in the ICARE 2026 Policy Hackathon only. Cite source in all outputs. |
 
 ---

@@ -1,15 +1,17 @@
 # LGU FINANCE PANEL DATASET (1992–2024)
 ## Official Data Dictionary
 
-**Dataset Name:** `lgu_finance_1992_2024`
-**Version:** 1.0
-**Date of Publication:** 01 December 2026
-**Publisher:** ICARE 2025 Policy Hackathon — Data Team
-**Source Authority:** Bureau of Local Government Finance (BLGF), Statement of Receipts and Expenditures (SRE), by LGU
-**Coverage:** Fiscal Years 1992–2024 (33 annual files)
-**Unit of Observation:** Local Government Unit (LGU) × Fiscal Year
-**Dimensions:** 56,110 rows × 112 columns
-**License:** Open Data Repository: For use in the ICARE 2026 Policy Hackathon only. Cite source in all outputs.
+| Metadata | Details |
+| :--- | :--- |
+| **Dataset Name** | `lgu_finance_1992_2024` |
+| **Version** | 1.0 |
+| **Date of Publication** | 01 December 2026 |
+| **Publisher** | ICARE 2026 Policy Hackathon — Data Team |
+| **Source Authority** | Bureau of Local Government Finance (BLGF), Statement of Receipts and Expenditures (SRE), by LGU |
+| **Coverage** | Fiscal Years 1992–2024 (33 annual files) |
+| **Unit of Observation** | Local Government Unit (LGU) × Fiscal Year |
+| **Dimensions** | 56,110 rows × 112 columns |
+| **License** | Open Data Repository: For use in the ICARE 2026 Policy Hackathon only. Cite source in all outputs. |
 
 ---
 

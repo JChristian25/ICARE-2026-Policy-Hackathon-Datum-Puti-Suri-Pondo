@@ -1,15 +1,17 @@
 # LGU ENVIRONMENT AND NATURAL RESOURCES DATA (ENRD) PANEL (2018–2022)
 ## Official Data Dictionary
 
-**Dataset Name:** `lgu_enr_2018_2022`
-**Version:** 1.0
-**Date of Publication:** 01 December 2026
-**Publisher:** ICARE 2026 Policy Hackathon — Data Team
-**Source Authority:** Bureau of Local Government Finance (BLGF), Environment and Natural Resources Data (ENRD)
-**Coverage:** Fiscal Years 2018, 2019, 2020, 2022 (4 annual files)
-**Unit of Observation:** LGU × Fiscal Year × Reporting Sheet
-**Dimensions:** ~1,950 rows × ~25 columns (Sparse matrix)
-**License:** Open Data Repository: For use in the ICARE 2026 Policy Hackathon only. Cite source in all outputs.
+| Metadata | Details |
+| :--- | :--- |
+| **Dataset Name** | `lgu_enr_2018_2022` |
+| **Version** | 1.0 |
+| **Date of Publication** | 01 December 2026 |
+| **Publisher** | ICARE 2026 Policy Hackathon — Data Team |
+| **Source Authority** | Bureau of Local Government Finance (BLGF), Environment and Natural Resources Data (ENRD) |
+| **Coverage** | Fiscal Years 2018, 2019, 2020, 2022 (4 annual files) |
+| **Unit of Observation** | LGU × Fiscal Year × Reporting Sheet |
+| **Dimensions** | ~1,950 rows × ~25 columns (Sparse matrix) |
+| **License** | Open Data Repository: For use in the ICARE 2026 Policy Hackathon only. Cite source in all outputs. |
 
 ---
 
