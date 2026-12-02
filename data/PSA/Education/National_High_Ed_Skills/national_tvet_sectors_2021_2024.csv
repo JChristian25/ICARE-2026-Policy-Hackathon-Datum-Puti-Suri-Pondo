@@ -1,0 +1,101 @@
+region,fiscal_year,sector,is_total,tvet_assessed,tvet_certified,tvet_percent_certified
+PHL,2021,Total,1,637659,586372,92.0
+PHL,2022,Total,1,907244,844368,93.1
+PHL,2023,Total,1,1043601,973563,93.3
+PHL,2024,Total,1,1302379,1221030,93.8
+PHL,2021,"Agriculture, Forestry and Fishery",0,63020,59709,94.7
+PHL,2022,"Agriculture, Forestry and Fishery",0,96094,92263,96.0
+PHL,2023,"Agriculture, Forestry and Fishery",0,99590,96107,96.5
+PHL,2024,"Agriculture, Forestry and Fishery",0,120206,115597,96.2
+PHL,2021,Automotive and Land Transportation,0,80279,74229,92.5
+PHL,2022,Automotive and Land Transportation,0,102198,96672,94.6
+PHL,2023,Automotive and Land Transportation,0,104284,99099,95.0
+PHL,2024,Automotive and Land Transportation,0,128579,122881,95.6
+PHL,2021,Chemicals / Plastics / Petrochemicals,0,,,
+PHL,2022,Chemicals / Plastics / Petrochemicals,0,,,
+PHL,2023,Chemicals / Plastics / Petrochemicals,0,,,
+PHL,2024,Chemicals / Plastics / Petrochemicals,0,,,
+PHL,2021,Construction,0,61109,58175,95.2
+PHL,2022,Construction,0,90529,86048,95.1
+PHL,2023,Construction,0,92163,88765,96.3
+PHL,2024,Construction,0,106803,102968,96.4
+PHL,2021,Creative Sector,0,,,
+PHL,2022,Creative Sector,0,32,32,
+PHL,2023,Creative Sector,0,,,
+PHL,2024,Creative Sector,0,27,27,100.0
+PHL,2021,Decorative Crafts,0,,,
+PHL,2022,Decorative Crafts,0,,,
+PHL,2023,Decorative Crafts,0,,,
+PHL,2024,Decorative Crafts,0,,,
+PHL,2021,Electrical and Electronics,0,65365,58156,89.0
+PHL,2022,Electrical and Electronics,0,89869,81033,90.2
+PHL,2023,Electrical and Electronics,0,121344,106314,87.6
+PHL,2024,Electrical and Electronics,0,168590,148465,88.1
+PHL,2021,Footwear and Leathergoods,0,,,
+PHL,2022,Footwear and Leathergoods,0,26,25,
+PHL,2023,Footwear and Leathergoods,0,,,
+PHL,2024,Footwear and Leathergoods,0,,,
+PHL,2021,Furniture and Fixtures,0,39,39,100.0
+PHL,2022,Furniture and Fixtures,0,,,
+PHL,2023,Furniture and Fixtures,0,31,31,100.0
+PHL,2024,Furniture and Fixtures,0,,,
+PHL,2021,Garments,0,10692,9014,84.3
+PHL,2022,Garments,0,10232,8855,86.5
+PHL,2023,Garments,0,10393,8996,86.6
+PHL,2024,Garments,0,12457,10779,86.5
+PHL,2021,"Heating, Ventilation, Airconditioning and Refrigeration",0,3064,2776,90.6
+PHL,2022,"Heating, Ventilation, Airconditioning and Refrigeration",0,5861,5394,92.0
+PHL,2023,"Heating, Ventilation, Airconditioning and Refrigeration",0,5059,4656,92.0
+PHL,2024,"Heating, Ventilation, Airconditioning and Refrigeration",0,7188,6586,91.6
+PHL,2021,Human Health / Health Care,0,30884,29192,94.5
+PHL,2022,Human Health / Health Care,0,61271,58665,95.7
+PHL,2023,Human Health / Health Care,0,70655,66590,94.2
+PHL,2024,Human Health / Health Care,0,85928,83125,96.7
+PHL,2021,Information and Communication Technology,0,1412,908,64.3
+PHL,2022,Information and Communication Technology,0,4052,2996,73.9
+PHL,2023,Information and Communication Technology,0,6020,4072,67.6
+PHL,2024,Information and Communication Technology,0,8168,5943,72.8
+PHL,2021,Logistics,0,,,
+PHL,2022,Logistics,0,10,10,
+PHL,2023,Logistics,0,67,67,100.0
+PHL,2024,Logistics,0,78,72,92.3
+PHL,2021,Maritime,0,12616,12338,97.8
+PHL,2022,Maritime,0,18702,18369,98.2
+PHL,2023,Maritime,0,19172,18960,98.9
+PHL,2024,Maritime,0,19880,19697,99.1
+PHL,2021,Metals and Engineering,0,65251,61738,94.6
+PHL,2022,Metals and Engineering,0,76840,72764,94.7
+PHL,2023,Metals and Engineering,0,80110,75930,94.8
+PHL,2024,Metals and Engineering,0,104277,99622,95.5
+PHL,2021,Processed Food & Beverages,0,7869,7643,97.1
+PHL,2022,Processed Food & Beverages,0,9375,9202,98.2
+PHL,2023,Processed Food & Beverages,0,9178,8861,96.5
+PHL,2024,Processed Food & Beverages,0,8762,8378,95.6
+PHL,2021,Pyrotechnics,0,,,
+PHL,2022,Pyrotechnics,0,,,
+PHL,2023,Pyrotechnics,0,,,
+PHL,2024,Pyrotechnics,0,,,
+PHL,2021,"Social, Community Development and Other Services",0,113755,97341,85.6
+PHL,2022,"Social, Community Development and Other Services",0,128838,110728,85.9
+PHL,2023,"Social, Community Development and Other Services",0,136792,122127,89.3
+PHL,2024,"Social, Community Development and Other Services",0,131976,120152,91.0
+PHL,2021,TVET,0,4805,3407,70.9
+PHL,2022,TVET,0,8196,5952,72.6
+PHL,2023,TVET,0,5761,4155,72.1
+PHL,2024,TVET,0,11491,8213,71.5
+PHL,2021,Tourism (Hotel and Restaurant),0,116787,111060,95.1
+PHL,2022,Tourism (Hotel and Restaurant),0,203476,193803,95.2
+PHL,2023,Tourism (Hotel and Restaurant),0,280502,266458,95.0
+PHL,2024,Tourism (Hotel and Restaurant),0,385436,366081,95.0
+PHL,2021,"Utilities (Water Supply, Sewerage, Waste Management, etc)",0,60,60,100.0
+PHL,2022,"Utilities (Water Supply, Sewerage, Waste Management, etc)",0,344,333,96.8
+PHL,2023,"Utilities (Water Supply, Sewerage, Waste Management, etc)",0,1056,1045,99.0
+PHL,2024,"Utilities (Water Supply, Sewerage, Waste Management, etc)",0,886,859,97.0
+PHL,2021,Visual Arts,0,183,160,87.4
+PHL,2022,Visual Arts,0,402,399,99.3
+PHL,2023,Visual Arts,0,633,603,95.3
+PHL,2024,Visual Arts,0,195,168,86.2
+PHL,2021,Wholesale and Retail Trading,0,469,427,91.0
+PHL,2022,Wholesale and Retail Trading,0,897,825,92.0
+PHL,2023,Wholesale and Retail Trading,0,791,727,91.9
+PHL,2024,Wholesale and Retail Trading,0,1452,1417,97.6
