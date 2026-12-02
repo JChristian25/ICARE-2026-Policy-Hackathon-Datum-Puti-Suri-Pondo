@@ -1,0 +1,276 @@
+region,region_name,domain,source_table,fiscal_year,source_rank,cause_code,cause_name,cases_or_deaths_total,deaths_male,deaths_female,rate_value,rate_unit
+PHL,Philippines,leading_infant_mortality,Table 9.12,2021,1,bacterial_sepsis_of_newborn,Bacterial sepsis of newborn,2193,,,1.6,"per 1,000 live births"
+PHL,Philippines,leading_infant_mortality,Table 9.12,2021,2,respiratory_distress_of_newborn,Respiratory distress of newborn,2053,,,1.5,"per 1,000 live births"
+PHL,Philippines,leading_infant_mortality,Table 9.12,2021,3,remainder_of_perinatal_conditions,Remainder of perinatal conditions,1769,,,1.3,"per 1,000 live births"
+PHL,Philippines,leading_infant_mortality,Table 9.12,2021,4,other_respiratory_conditions_of_newborn,Other respiratory conditions of newborn,1269,,,0.9,"per 1,000 live births"
+PHL,Philippines,leading_infant_mortality,Table 9.12,2021,5,congenital_malformations_of_the_heart,Congenital malformations of the heart,1247,,,0.9,"per 1,000 live births"
+PHL,Philippines,leading_infant_mortality,Table 9.12,2021,6,congenital_pneumonia,Congenital pneumonia,1097,,,0.8,"per 1,000 live births"
+PHL,Philippines,leading_infant_mortality,Table 9.12,2021,7,other_congenital_malformations,Other congenital malformations,1026,,,0.8,"per 1,000 live births"
+PHL,Philippines,leading_infant_mortality,Table 9.12,2021,8,pneumonia,Pneumonia,971,,,0.7,"per 1,000 live births"
+PHL,Philippines,leading_infant_mortality,Table 9.12,2021,9,intrauterine_hypoxia_and_birth_asphyxia,Intrauterine hypoxia and birth asphyxia,793,,,0.6,"per 1,000 live births"
+PHL,Philippines,leading_infant_mortality,Table 9.12,2021,10,diarrhoea_and_gastroenteritis_of_presumed_infectious_origin,Diarrhoea and gastroenteritis of presumed infectious origin,783,,,0.6,"per 1,000 live births"
+PHL,Philippines,leading_infant_mortality,Table 9.12,2022,1,bacterial_sepsis_of_newborn,Bacterial sepsis of newborn,2229,,,1.5,"per 1,000 live births"
+PHL,Philippines,leading_infant_mortality,Table 9.12,2022,2,respiratory_distress_of_newborn,Respiratory distress of newborn,2547,,,1.8,"per 1,000 live births"
+PHL,Philippines,leading_infant_mortality,Table 9.12,2022,3,remainder_of_perinatal_conditions,Remainder of perinatal conditions,1384,,,1.0,"per 1,000 live births"
+PHL,Philippines,leading_infant_mortality,Table 9.12,2022,4,other_respiratory_conditions_of_newborn,Other respiratory conditions of newborn,1327,,,0.9,"per 1,000 live births"
+PHL,Philippines,leading_infant_mortality,Table 9.12,2022,5,congenital_malformations_of_the_heart,Congenital malformations of the heart,1417,,,1.0,"per 1,000 live births"
+PHL,Philippines,leading_infant_mortality,Table 9.12,2022,6,congenital_pneumonia,Congenital pneumonia,1175,,,0.8,"per 1,000 live births"
+PHL,Philippines,leading_infant_mortality,Table 9.12,2022,7,other_congenital_malformations,Other congenital malformations,1131,,,0.8,"per 1,000 live births"
+PHL,Philippines,leading_infant_mortality,Table 9.12,2022,8,pneumonia,Pneumonia,1417,,,1.0,"per 1,000 live births"
+PHL,Philippines,leading_infant_mortality,Table 9.12,2022,9,intrauterine_hypoxia_and_birth_asphyxia,Intrauterine hypoxia and birth asphyxia,707,,,0.5,"per 1,000 live births"
+PHL,Philippines,leading_infant_mortality,Table 9.12,2022,10,diarrhoea_and_gastroenteritis_of_presumed_infectious_origin,Diarrhoea and gastroenteritis of presumed infectious origin,1055,,,0.7,"per 1,000 live births"
+PHL,Philippines,leading_infant_mortality,Table 9.12,2023,1,bacterial_sepsis_of_newborn,Bacterial sepsis of newborn,2241,,,1.5,"per 1,000 live births"
+PHL,Philippines,leading_infant_mortality,Table 9.12,2023,2,respiratory_distress_of_newborn,Respiratory distress of newborn,2877,,,2.0,"per 1,000 live births"
+PHL,Philippines,leading_infant_mortality,Table 9.12,2023,3,remainder_of_perinatal_conditions,Remainder of perinatal conditions,1287,,,0.9,"per 1,000 live births"
+PHL,Philippines,leading_infant_mortality,Table 9.12,2023,4,other_respiratory_conditions_of_newborn,Other respiratory conditions of newborn,1368,,,0.9,"per 1,000 live births"
+PHL,Philippines,leading_infant_mortality,Table 9.12,2023,5,congenital_malformations_of_the_heart,Congenital malformations of the heart,1588,,,1.1,"per 1,000 live births"
+PHL,Philippines,leading_infant_mortality,Table 9.12,2023,6,congenital_pneumonia,Congenital pneumonia,1323,,,0.9,"per 1,000 live births"
+PHL,Philippines,leading_infant_mortality,Table 9.12,2023,7,other_congenital_malformations,Other congenital malformations,1320,,,0.9,"per 1,000 live births"
+PHL,Philippines,leading_infant_mortality,Table 9.12,2023,8,pneumonia,Pneumonia,1890,,,1.3,"per 1,000 live births"
+PHL,Philippines,leading_infant_mortality,Table 9.12,2023,9,intrauterine_hypoxia_and_birth_asphyxia,Intrauterine hypoxia and birth asphyxia,741,,,0.5,"per 1,000 live births"
+PHL,Philippines,leading_infant_mortality,Table 9.12,2023,10,diarrhoea_and_gastroenteritis_of_presumed_infectious_origin,Diarrhoea and gastroenteritis of presumed infectious origin,1110,,,0.8,"per 1,000 live births"
+PHL,Philippines,leading_morbidity,Table 9.13,2021,1,acute_upper_respiratory_infection,Acute upper respiratory infection,598591,,,543.2,"per 100,000 population"
+PHL,Philippines,leading_morbidity,Table 9.13,2021,2,hypertension,Hypertension,376033,,,341.2,"per 100,000 population"
+PHL,Philippines,leading_morbidity,Table 9.13,2021,3,animal_bites,Animal bites,269010,,,244.1,"per 100,000 population"
+PHL,Philippines,leading_morbidity,Table 9.13,2021,4,urinary_tract_infection,Urinary tract infection,139081,,,126.2,"per 100,000 population"
+PHL,Philippines,leading_morbidity,Table 9.13,2021,5,skin_disease,Skin disease,101948,,,92.5,"per 100,000 population"
+PHL,Philippines,leading_morbidity,Table 9.13,2021,6,pneumonia,Pneumonia,75645,,,68.6,"per 100,000 population"
+PHL,Philippines,leading_morbidity,Table 9.13,2021,7,acute_lower_respiratory_tract_infection,Acute Lower Respiratory Tract Infection,74918,,,68.0,"per 100,000 population"
+PHL,Philippines,leading_morbidity,Table 9.13,2021,8,tb_all_forms,TB all forms,70791,,,64.2,"per 100,000 population"
+PHL,Philippines,leading_morbidity,Table 9.13,2021,9,fever_of_unknown_origin,Fever of unknown origin,46534,,,42.2,"per 100,000 population"
+PHL,Philippines,leading_morbidity,Table 9.13,2021,10,diseases_of_the_heart,Diseases of the Heart,46153,,,41.9,"per 100,000 population"
+PHL,Philippines,leading_morbidity,Table 9.13,2021,11,bronchitis,Bronchitis,,,,,"per 100,000 population"
+PHL,Philippines,leading_morbidity,Table 9.13,2022,1,acute_upper_respiratory_infection,Acute upper respiratory infection,3080648,,,2761.1,"per 100,000 population"
+PHL,Philippines,leading_morbidity,Table 9.13,2022,2,hypertension,Hypertension,668871,,,599.5,"per 100,000 population"
+PHL,Philippines,leading_morbidity,Table 9.13,2022,3,animal_bites,Animal bites,503167,,,451.0,"per 100,000 population"
+PHL,Philippines,leading_morbidity,Table 9.13,2022,4,urinary_tract_infection,Urinary tract infection,347855,,,311.8,"per 100,000 population"
+PHL,Philippines,leading_morbidity,Table 9.13,2022,5,skin_disease,Skin disease,211724,,,189.8,"per 100,000 population"
+PHL,Philippines,leading_morbidity,Table 9.13,2022,6,pneumonia,Pneumonia,201798,,,180.9,"per 100,000 population"
+PHL,Philippines,leading_morbidity,Table 9.13,2022,7,acute_lower_respiratory_tract_infection,Acute Lower Respiratory Tract Infection,282092,,,252.8,"per 100,000 population"
+PHL,Philippines,leading_morbidity,Table 9.13,2022,8,tb_all_forms,TB all forms,119558,,,107.2,"per 100,000 population"
+PHL,Philippines,leading_morbidity,Table 9.13,2022,9,fever_of_unknown_origin,Fever of unknown origin,95257,,,85.4,"per 100,000 population"
+PHL,Philippines,leading_morbidity,Table 9.13,2022,10,diseases_of_the_heart,Diseases of the Heart,155147,,,139.1,"per 100,000 population"
+PHL,Philippines,leading_morbidity,Table 9.13,2022,11,bronchitis,Bronchitis,,,,,"per 100,000 population"
+PHL,Philippines,leading_morbidity,Table 9.13,2023,1,acute_upper_respiratory_infection,Acute upper respiratory infection,1897902,,,1700.0,"per 100,000 population"
+PHL,Philippines,leading_morbidity,Table 9.13,2023,2,hypertension,Hypertension,861049,,,771.3,"per 100,000 population"
+PHL,Philippines,leading_morbidity,Table 9.13,2023,3,animal_bites,Animal bites,607031,,,543.8,"per 100,000 population"
+PHL,Philippines,leading_morbidity,Table 9.13,2023,4,urinary_tract_infection,Urinary tract infection,392413,,,351.5,"per 100,000 population"
+PHL,Philippines,leading_morbidity,Table 9.13,2023,5,skin_disease,Skin disease,256897,,,230.1,"per 100,000 population"
+PHL,Philippines,leading_morbidity,Table 9.13,2023,6,pneumonia,Pneumonia,304912,,,273.1,"per 100,000 population"
+PHL,Philippines,leading_morbidity,Table 9.13,2023,7,acute_lower_respiratory_tract_infection,Acute Lower Respiratory Tract Infection,243236,,,217.9,"per 100,000 population"
+PHL,Philippines,leading_morbidity,Table 9.13,2023,8,tb_all_forms,TB all forms,145412,,,130.3,"per 100,000 population"
+PHL,Philippines,leading_morbidity,Table 9.13,2023,9,fever_of_unknown_origin,Fever of unknown origin,86503,,,77.5,"per 100,000 population"
+PHL,Philippines,leading_morbidity,Table 9.13,2023,10,diseases_of_the_heart,Diseases of the Heart,,,,,"per 100,000 population"
+PHL,Philippines,leading_morbidity,Table 9.13,2023,11,bronchitis,Bronchitis,90165,,,80.8,"per 100,000 population"
+PHL,Philippines,leading_mortality,Table 9.7,2021,1,ischaemic_heart_diseases,Ischaemic heart diseases,155775,89485,66290,141.0,"per 100,000 population"
+PHL,Philippines,leading_mortality,Table 9.7,2021,2,cerebrovascular_diseases,Cerebrovascular diseases,85904,48760,37144,78.0,"per 100,000 population"
+PHL,Philippines,leading_mortality,Table 9.7,2021,3,covid_19_virus_identified,COVID-19 Virus identified,79423,42988,36435,72.0,"per 100,000 population"
+PHL,Philippines,leading_mortality,Table 9.7,2021,4,neoplasms,Neoplasms,69541,32096,37445,63.0,"per 100,000 population"
+PHL,Philippines,leading_mortality,Table 9.7,2021,5,diabetes_mellitus,Diabetes mellitus,55636,27442,28194,51.0,"per 100,000 population"
+PHL,Philippines,leading_mortality,Table 9.7,2021,6,hypertensive_diseases,Hypertensive diseases,48647,25897,22750,44.0,"per 100,000 population"
+PHL,Philippines,leading_mortality,Table 9.7,2021,7,pneumonia,Pneumonia,38152,19486,18666,35.0,"per 100,000 population"
+PHL,Philippines,leading_mortality,Table 9.7,2021,8,covid_19_virus_not_identified,COVID-19 Virus not identified,33349,18590,14759,30.0,"per 100,000 population"
+PHL,Philippines,leading_mortality,Table 9.7,2021,9,chronic_lower_respiratory_diseases,Chronic lower respiratory diseases,24976,17580,7396,23.0,"per 100,000 population"
+PHL,Philippines,leading_mortality,Table 9.7,2021,10,remainder_of_diseases_of_the_genitourinary_system,Remainder of diseases of the genitourinary system,23309,14145,9164,21.0,"per 100,000 population"
+PHL,Philippines,leading_mortality,Table 9.7,2021,11,other_heart_diseases,Other heart diseases,,,,,"per 100,000 population"
+PHL,Philippines,leading_mortality,Table 9.7,2021,12,respiratory_tuberculosis,Respiratory tuberculosis,,,,,"per 100,000 population"
+PHL,Philippines,leading_mortality,Table 9.7,2022,1,ischaemic_heart_diseases,Ischaemic heart diseases,124110,72702,51408,111.0,"per 100,000 population"
+PHL,Philippines,leading_mortality,Table 9.7,2022,2,cerebrovascular_diseases,Cerebrovascular diseases,68726,38997,29729,62.0,"per 100,000 population"
+PHL,Philippines,leading_mortality,Table 9.7,2022,3,covid_19_virus_identified,COVID-19 Virus identified,,,,,"per 100,000 population"
+PHL,Philippines,leading_mortality,Table 9.7,2022,4,neoplasms,Neoplasms,69433,31403,38030,62.0,"per 100,000 population"
+PHL,Philippines,leading_mortality,Table 9.7,2022,5,diabetes_mellitus,Diabetes mellitus,42766,21530,21236,38.0,"per 100,000 population"
+PHL,Philippines,leading_mortality,Table 9.7,2022,6,hypertensive_diseases,Hypertensive diseases,38897,20825,18072,35.0,"per 100,000 population"
+PHL,Philippines,leading_mortality,Table 9.7,2022,7,pneumonia,Pneumonia,34101,17423,16678,31.0,"per 100,000 population"
+PHL,Philippines,leading_mortality,Table 9.7,2022,8,covid_19_virus_not_identified,COVID-19 Virus not identified,,,,,"per 100,000 population"
+PHL,Philippines,leading_mortality,Table 9.7,2022,9,chronic_lower_respiratory_diseases,Chronic lower respiratory diseases,22645,15820,6825,20.0,"per 100,000 population"
+PHL,Philippines,leading_mortality,Table 9.7,2022,10,remainder_of_diseases_of_the_genitourinary_system,Remainder of diseases of the genitourinary system,18969,11149,7820,17.0,"per 100,000 population"
+PHL,Philippines,leading_mortality,Table 9.7,2022,11,other_heart_diseases,Other heart diseases,21433,11331,10102,19.0,"per 100,000 population"
+PHL,Philippines,leading_mortality,Table 9.7,2022,12,respiratory_tuberculosis,Respiratory tuberculosis,19245,13641,5604,17.0,"per 100,000 population"
+PHL,Philippines,leading_mortality,Table 9.7,2023,1,ischaemic_heart_diseases,Ischaemic heart diseases,129300,76103,53197,115.0,"per 100,000 population"
+PHL,Philippines,leading_mortality,Table 9.7,2023,2,cerebrovascular_diseases,Cerebrovascular diseases,69722,39709,30013,62.0,"per 100,000 population"
+PHL,Philippines,leading_mortality,Table 9.7,2023,3,covid_19_virus_identified,COVID-19 Virus identified,,,,,"per 100,000 population"
+PHL,Philippines,leading_mortality,Table 9.7,2023,4,neoplasms,Neoplasms,74042,33275,40767,66.0,"per 100,000 population"
+PHL,Philippines,leading_mortality,Table 9.7,2023,5,diabetes_mellitus,Diabetes mellitus,43964,22056,21908,39.0,"per 100,000 population"
+PHL,Philippines,leading_mortality,Table 9.7,2023,6,hypertensive_diseases,Hypertensive diseases,38962,20727,18235,35.0,"per 100,000 population"
+PHL,Philippines,leading_mortality,Table 9.7,2023,7,pneumonia,Pneumonia,44079,22392,21687,39.0,"per 100,000 population"
+PHL,Philippines,leading_mortality,Table 9.7,2023,8,covid_19_virus_not_identified,COVID-19 Virus not identified,,,,,"per 100,000 population"
+PHL,Philippines,leading_mortality,Table 9.7,2023,9,chronic_lower_respiratory_diseases,Chronic lower respiratory diseases,25512,18055,7457,23.0,"per 100,000 population"
+PHL,Philippines,leading_mortality,Table 9.7,2023,10,remainder_of_diseases_of_the_genitourinary_system,Remainder of diseases of the genitourinary system,20320,12431,7889,18.0,"per 100,000 population"
+PHL,Philippines,leading_mortality,Table 9.7,2023,11,other_heart_diseases,Other heart diseases,21337,11483,9854,19.0,"per 100,000 population"
+PHL,Philippines,leading_mortality,Table 9.7,2023,12,respiratory_tuberculosis,Respiratory tuberculosis,22661,15816,6845,20.0,"per 100,000 population"
+PHL,Philippines,notifiable_diseases,Table 9.15,2014,,acute_febrile_illness,Acute Febrile Illness,16453,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2014,,acute_flaccid_paralysis,Acute Flaccid Paralysis,51,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2014,,acute_hemorrhagic_fever,Acute Hemorrhagic Fever,3813,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2014,,acute_lower_respiratory_tract_infection_and_pneumonia,Acute Lower Respiratory Tract Infection and Pneumonia,488415,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2014,,cholera,Cholera,99,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2014,,diarrhea,Diarrhea (Acute watery and bloody),108327,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2014,,diptheria,Diptheria,5,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2014,,filariasis,Filariasis,2,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2014,,leprosy,Leprosy,93,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2014,,leptospirosis,Leptospirosis,388,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2014,,malaria,Malaria,215,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2014,,measles,Measles,14118,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2014,,meningococcal_infection,Meningococcal Infection,5,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2014,,neonatal_tetanus,Neonatal Tetanus,51,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2014,,non_neonatal_tetanus,Non-Neonatal Tetanus,219,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2014,,rabies,Rabies,207,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2014,,red_tide,Red tide,0,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2014,,schistosomiasis,Schistosomiasis,2348,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2014,,typhoid_paratyphoid_fever,Typhoid & Paratyphoid Fever,8106,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2014,,viral_hepatitis,Viral Hepatitis,1571,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2014,,viral_meningitis_and_encephalitis,Viral Meningitis and Encephalitis,278,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2014,,whooping_cough,Whooping Cough,1308,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2015,,acute_febrile_illness,Acute Febrile Illness,55806,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2015,,acute_flaccid_paralysis,Acute Flaccid Paralysis,135,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2015,,acute_hemorrhagic_fever,Acute Hemorrhagic Fever,13330,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2015,,acute_lower_respiratory_tract_infection_and_pneumonia,Acute Lower Respiratory Tract Infection and Pneumonia,540987,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2015,,cholera,Cholera,86,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2015,,diarrhea,Diarrhea (Acute watery and bloody),166501,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2015,,diptheria,Diptheria,1,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2015,,filariasis,Filariasis,271,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2015,,leprosy,Leprosy,225,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2015,,leptospirosis,Leptospirosis,398,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2015,,malaria,Malaria,5208,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2015,,measles,Measles,2526,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2015,,meningococcal_infection,Meningococcal Infection,11,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2015,,neonatal_tetanus,Neonatal Tetanus,34,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2015,,non_neonatal_tetanus,Non-Neonatal Tetanus,404,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2015,,rabies,Rabies,176,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2015,,red_tide,Red tide,271,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2015,,schistosomiasis,Schistosomiasis,1852,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2015,,typhoid_paratyphoid_fever,Typhoid & Paratyphoid Fever,11369,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2015,,viral_hepatitis,Viral Hepatitis,1551,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2015,,viral_meningitis_and_encephalitis,Viral Meningitis and Encephalitis,947,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2015,,whooping_cough,Whooping Cough,688,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2016,,acute_febrile_illness,Acute Febrile Illness,46103,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2016,,acute_flaccid_paralysis,Acute Flaccid Paralysis,139,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2016,,acute_hemorrhagic_fever,Acute Hemorrhagic Fever,40158,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2016,,acute_lower_respiratory_tract_infection_and_pneumonia,Acute Lower Respiratory Tract Infection and Pneumonia,786085,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2016,,cholera,Cholera,136,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2016,,diarrhea,Diarrhea (Acute watery and bloody),174418,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2016,,diptheria,Diptheria,29,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2016,,filariasis,Filariasis,84,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2016,,leprosy,Leprosy,169,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2016,,leptospirosis,Leptospirosis,676,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2016,,malaria,Malaria,314,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2016,,measles,Measles,1952,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2016,,meningococcal_infection,Meningococcal Infection,161,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2016,,neonatal_tetanus,Neonatal Tetanus,71,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2016,,non_neonatal_tetanus,Non-Neonatal Tetanus,343,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2016,,rabies,Rabies,165,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2016,,red_tide,Red tide,,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2016,,schistosomiasis,Schistosomiasis,1528,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2016,,typhoid_paratyphoid_fever,Typhoid & Paratyphoid Fever,13056,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2016,,viral_hepatitis,Viral Hepatitis,1956,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2016,,viral_meningitis_and_encephalitis,Viral Meningitis and Encephalitis,570,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2016,,whooping_cough,Whooping Cough,178,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2017,,acute_febrile_illness,Acute Febrile Illness,55652,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2017,,acute_flaccid_paralysis,Acute Flaccid Paralysis,107,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2017,,acute_hemorrhagic_fever,Acute Hemorrhagic Fever,13344,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2017,,acute_lower_respiratory_tract_infection_and_pneumonia,Acute Lower Respiratory Tract Infection and Pneumonia,495219,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2017,,cholera,Cholera,44,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2017,,diarrhea,Diarrhea (Acute watery and bloody),152093,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2017,,diptheria,Diptheria,36,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2017,,filariasis,Filariasis,74,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2017,,leprosy,Leprosy,213,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2017,,leptospirosis,Leptospirosis,648,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2017,,malaria,Malaria,1589,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2017,,measles,Measles,2175,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2017,,meningococcal_infection,Meningococcal Infection,10,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2017,,neonatal_tetanus,Neonatal Tetanus,46,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2017,,non_neonatal_tetanus,Non-Neonatal Tetanus,236,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2017,,rabies,Rabies,82,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2017,,red_tide,Red tide,0,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2017,,schistosomiasis,Schistosomiasis,1821,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2017,,typhoid_paratyphoid_fever,Typhoid & Paratyphoid Fever,8956,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2017,,viral_hepatitis,Viral Hepatitis,1348,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2017,,viral_meningitis_and_encephalitis,Viral Meningitis and Encephalitis,426,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2017,,whooping_cough,Whooping Cough,96,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2018,,acute_febrile_illness,Acute Febrile Illness,50202,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2018,,acute_flaccid_paralysis,Acute Flaccid Paralysis,93,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2018,,acute_hemorrhagic_fever,Acute Hemorrhagic Fever,65090,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2018,,acute_lower_respiratory_tract_infection_and_pneumonia,Acute Lower Respiratory Tract Infection and Pneumonia,504128,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2018,,cholera,Cholera,25,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2018,,diarrhea,Diarrhea (Acute watery and bloody),164446,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2018,,diptheria,Diptheria,97,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2018,,filariasis,Filariasis,195,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2018,,leprosy,Leprosy,304,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2018,,leptospirosis,Leptospirosis,1348,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2018,,malaria,Malaria,1665,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2018,,measles,Measles,10024,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2018,,meningococcal_infection,Meningococcal Infection,36,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2018,,neonatal_tetanus,Neonatal Tetanus,24,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2018,,non_neonatal_tetanus,Non-Neonatal Tetanus,239,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2018,,rabies,Rabies,150,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2018,,red_tide,Red tide,7,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2018,,schistosomiasis,Schistosomiasis,1240,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2018,,typhoid_paratyphoid_fever,Typhoid & Paratyphoid Fever,7550,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2018,,viral_hepatitis,Viral Hepatitis,1292,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2018,,viral_meningitis_and_encephalitis,Viral Meningitis and Encephalitis,210,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2018,,whooping_cough,Whooping Cough,4383,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2019,,acute_febrile_illness,Acute Febrile Illness,45837,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2019,,acute_flaccid_paralysis,Acute Flaccid Paralysis,300,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2019,,acute_hemorrhagic_fever,Acute Hemorrhagic Fever,38439,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2019,,acute_lower_respiratory_tract_infection_and_pneumonia,Acute Lower Respiratory Tract Infection and Pneumonia,312436,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2019,,cholera,Cholera,60,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2019,,diarrhea,Diarrhea (Acute watery and bloody),203799,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2019,,diptheria,Diptheria,86,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2019,,filariasis,Filariasis,3,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2019,,leprosy,Leprosy,66,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2019,,leptospirosis,Leptospirosis,790,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2019,,malaria,Malaria,97,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2019,,measles,Measles,13460,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2019,,meningococcal_infection,Meningococcal Infection,84,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2019,,neonatal_tetanus,Neonatal Tetanus,8,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2019,,non_neonatal_tetanus,Non-Neonatal Tetanus,722,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2019,,rabies,Rabies,8,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2019,,red_tide,Red tide,,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2019,,schistosomiasis,Schistosomiasis,1218,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2019,,typhoid_paratyphoid_fever,Typhoid & Paratyphoid Fever,3746,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2019,,viral_hepatitis,Viral Hepatitis,1047,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2019,,viral_meningitis_and_encephalitis,Viral Meningitis and Encephalitis,433,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2019,,whooping_cough,Whooping Cough,4372,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2020,,acute_febrile_illness,Acute Febrile Illness,39740,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2020,,acute_flaccid_paralysis,Acute Flaccid Paralysis,1319,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2020,,acute_hemorrhagic_fever,Acute Hemorrhagic Fever,17944,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2020,,acute_lower_respiratory_tract_infection_and_pneumonia,Acute Lower Respiratory Tract Infection and Pneumonia,185044,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2020,,cholera,Cholera,324,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2020,,diarrhea,Diarrhea (Acute watery and bloody),60591,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2020,,diptheria,Diptheria,189,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2020,,filariasis,Filariasis,328,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2020,,leprosy,Leprosy,177,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2020,,leptospirosis,Leptospirosis,182,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2020,,malaria,Malaria,266,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2020,,measles,Measles,6473,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2020,,meningococcal_infection,Meningococcal Infection,50,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2020,,neonatal_tetanus,Neonatal Tetanus,8,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2020,,non_neonatal_tetanus,Non-Neonatal Tetanus,150,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2020,,rabies,Rabies,64,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2020,,red_tide,Red tide,,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2020,,schistosomiasis,Schistosomiasis,925,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2020,,typhoid_paratyphoid_fever,Typhoid & Paratyphoid Fever,2043,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2020,,viral_hepatitis,Viral Hepatitis,3941,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2020,,viral_meningitis_and_encephalitis,Viral Meningitis and Encephalitis,1395,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2020,,whooping_cough,Whooping Cough,3862,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2021,,acute_febrile_illness,Acute Febrile Illness,28967,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2021,,acute_flaccid_paralysis,Acute Flaccid Paralysis,557,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2021,,acute_hemorrhagic_fever,Acute Hemorrhagic Fever,7616,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2021,,acute_lower_respiratory_tract_infection_and_pneumonia,Acute Lower Respiratory Tract Infection and Pneumonia,150924,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2021,,cholera,Cholera,275,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2021,,diarrhea,Diarrhea (Acute watery and bloody),60041,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2021,,diptheria,Diptheria,113,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2021,,filariasis,Filariasis,93,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2021,,leprosy,Leprosy,511,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2021,,leptospirosis,Leptospirosis,213,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2021,,malaria,Malaria,146,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2021,,measles,Measles,639,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2021,,meningococcal_infection,Meningococcal Infection,5,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2021,,neonatal_tetanus,Neonatal Tetanus,25,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2021,,non_neonatal_tetanus,Non-Neonatal Tetanus,277,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2021,,rabies,Rabies,130,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2021,,red_tide,Red tide,,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2021,,schistosomiasis,Schistosomiasis,2019,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2021,,typhoid_paratyphoid_fever,Typhoid & Paratyphoid Fever,1821,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2021,,viral_hepatitis,Viral Hepatitis,1317,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2021,,viral_meningitis_and_encephalitis,Viral Meningitis and Encephalitis,606,,,,count only
+PHL,Philippines,notifiable_diseases,Table 9.15,2021,,whooping_cough,Whooping Cough,3171,,,,count only

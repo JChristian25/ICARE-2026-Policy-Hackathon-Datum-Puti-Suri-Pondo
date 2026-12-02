@@ -1,0 +1,343 @@
+region,region_name,is_national_total,fiscal_year,bhs_count,hosp_count_gov,hosp_count_pvt,hosp_count_total,hosp_beds_gov,hosp_beds_pvt,hosp_beds_total,beds_per_hospital,gov_bed_share,gov_hosp_share
+BARMM,Bangsamoro Autonomous Region in Muslim Mindanao,0,2006,408,,,,,,,,,
+BARMM,Bangsamoro Autonomous Region in Muslim Mindanao,0,2007,397,,,,,,,,,
+BARMM,Bangsamoro Autonomous Region in Muslim Mindanao,0,2008,600,,,,,,,,,
+BARMM,Bangsamoro Autonomous Region in Muslim Mindanao,0,2009,445,,,,,,,,,
+BARMM,Bangsamoro Autonomous Region in Muslim Mindanao,0,2010,623,,,,,,,,,
+BARMM,Bangsamoro Autonomous Region in Muslim Mindanao,0,2011,441,,,,,,,,,
+BARMM,Bangsamoro Autonomous Region in Muslim Mindanao,0,2012,441,,,,,,,,,
+BARMM,Bangsamoro Autonomous Region in Muslim Mindanao,0,2013,451,,,,,,,,,
+BARMM,Bangsamoro Autonomous Region in Muslim Mindanao,0,2014,451,,,,,,,,,
+BARMM,Bangsamoro Autonomous Region in Muslim Mindanao,0,2015,421,,,,,,,,,
+BARMM,Bangsamoro Autonomous Region in Muslim Mindanao,0,2016,683,,,,,,,,,
+BARMM,Bangsamoro Autonomous Region in Muslim Mindanao,0,2017,742,,,,,,,,,
+BARMM,Bangsamoro Autonomous Region in Muslim Mindanao,0,2018,826,,,,,,,,,
+BARMM,Bangsamoro Autonomous Region in Muslim Mindanao,0,2019,679,,,,,,,,,
+BARMM,Bangsamoro Autonomous Region in Muslim Mindanao,0,2020,681,18,6,24,844,175,1019,42.458333333333336,0.8282630029440629,0.75
+BARMM,Bangsamoro Autonomous Region in Muslim Mindanao,0,2021,731,18,6,24,844,175,1019,42.458333333333336,0.8282630029440629,0.75
+BARMM,Bangsamoro Autonomous Region in Muslim Mindanao,0,2022,790,16,10,26,710,308,1018,39.15384615384615,0.6974459724950884,0.6153846153846154
+BARMM,Bangsamoro Autonomous Region in Muslim Mindanao,0,2023,742,16,10,26,994,382,1376,52.92307692307692,0.7223837209302325,0.6153846153846154
+BARMM,Bangsamoro Autonomous Region in Muslim Mindanao,0,2024,,17,9,26,1069,332,1401,53.88461538461539,0.7630264097073519,0.6538461538461539
+CAR,Cordillera Administrative Region,0,2006,564,,,,,,,,,
+CAR,Cordillera Administrative Region,0,2007,580,,,,,,,,,
+CAR,Cordillera Administrative Region,0,2008,599,,,,,,,,,
+CAR,Cordillera Administrative Region,0,2009,612,,,,,,,,,
+CAR,Cordillera Administrative Region,0,2010,639,,,,,,,,,
+CAR,Cordillera Administrative Region,0,2011,651,,,,,,,,,
+CAR,Cordillera Administrative Region,0,2012,704,,,,,,,,,
+CAR,Cordillera Administrative Region,0,2013,706,,,,,,,,,
+CAR,Cordillera Administrative Region,0,2014,647,,,,,,,,,
+CAR,Cordillera Administrative Region,0,2015,639,,,,,,,,,
+CAR,Cordillera Administrative Region,0,2016,690,,,,,,,,,
+CAR,Cordillera Administrative Region,0,2017,674,,,,,,,,,
+CAR,Cordillera Administrative Region,0,2018,706,,,,,,,,,
+CAR,Cordillera Administrative Region,0,2019,749,,,,,,,,,
+CAR,Cordillera Administrative Region,0,2020,800,14,14,28,1440,694,2134,76.21428571428571,0.6747891283973758,0.5
+CAR,Cordillera Administrative Region,0,2021,820,14,14,28,1410,694,2104,75.14285714285714,0.6701520912547528,0.5
+CAR,Cordillera Administrative Region,0,2022,817,14,14,28,1398,708,2106,75.21428571428571,0.6638176638176638,0.5
+CAR,Cordillera Administrative Region,0,2023,1129,14,14,28,984,667,1651,58.964285714285715,0.5960024227740763,0.5
+CAR,Cordillera Administrative Region,0,2024,,16,14,30,1669,688,2357,78.56666666666666,0.7081035214255409,0.5333333333333333
+NCR,National Capital Region,0,2006,20,,,,,,,,,
+NCR,National Capital Region,0,2007,19,,,,,,,,,
+NCR,National Capital Region,0,2008,12,,,,,,,,,
+NCR,National Capital Region,0,2009,449,,,,,,,,,
+NCR,National Capital Region,0,2010,456,,,,,,,,,
+NCR,National Capital Region,0,2011,465,,,,,,,,,
+NCR,National Capital Region,0,2012,467,,,,,,,,,
+NCR,National Capital Region,0,2013,469,,,,,,,,,
+NCR,National Capital Region,0,2014,470,,,,,,,,,
+NCR,National Capital Region,0,2015,477,,,,,,,,,
+NCR,National Capital Region,0,2016,587,,,,,,,,,
+NCR,National Capital Region,0,2017,476,,,,,,,,,
+NCR,National Capital Region,0,2018,474,,,,,,,,,
+NCR,National Capital Region,0,2019,32,,,,,,,,,
+NCR,National Capital Region,0,2020,25,48,112,160,17275,12438,29713,185.70625,0.5813953488372093,0.3
+NCR,National Capital Region,0,2021,35,48,111,159,17275,11789,29064,182.79245283018867,0.5943779245802367,0.3018867924528302
+NCR,National Capital Region,0,2022,34,49,111,160,17208,11807,29015,181.34375,0.5930725486817163,0.30625
+NCR,National Capital Region,0,2023,31,49,108,157,17737,12027,29764,189.5796178343949,0.595921247144201,0.31210191082802546
+NCR,National Capital Region,0,2024,,49,106,155,18374,11829,30203,194.85806451612902,0.6083501638910042,0.3161290322580645
+Region I,Ilocos Region,0,2006,978,,,,,,,,,
+Region I,Ilocos Region,0,2007,1016,,,,,,,,,
+Region I,Ilocos Region,0,2008,992,,,,,,,,,
+Region I,Ilocos Region,0,2009,642,,,,,,,,,
+Region I,Ilocos Region,0,2010,807,,,,,,,,,
+Region I,Ilocos Region,0,2011,1018,,,,,,,,,
+Region I,Ilocos Region,0,2012,1021,,,,,,,,,
+Region I,Ilocos Region,0,2013,1217,,,,,,,,,
+Region I,Ilocos Region,0,2014,3267,,,,,,,,,
+Region I,Ilocos Region,0,2015,1160,,,,,,,,,
+Region I,Ilocos Region,0,2016,1256,,,,,,,,,
+Region I,Ilocos Region,0,2017,1268,,,,,,,,,
+Region I,Ilocos Region,0,2018,1379,,,,,,,,,
+Region I,Ilocos Region,0,2019,1378,,,,,,,,,
+Region I,Ilocos Region,0,2020,1385,34,45,79,2305,2091,4396,55.64556962025316,0.5243403093721565,0.43037974683544306
+Region I,Ilocos Region,0,2021,1438,34,46,80,2305,2105,4410,55.125,0.5226757369614512,0.425
+Region I,Ilocos Region,0,2022,1584,32,45,77,2358,2075,4433,57.57142857142857,0.5319196932100158,0.4155844155844156
+Region I,Ilocos Region,0,2023,1622,35,46,81,2805,2155,4960,61.23456790123457,0.5655241935483871,0.43209876543209874
+Region I,Ilocos Region,0,2024,,36,48,84,2936,2321,5257,62.583333333333336,0.5584934373216663,0.42857142857142855
+Region II,Cagayan Valley,0,2006,939,,,,,,,,,
+Region II,Cagayan Valley,0,2007,724,,,,,,,,,
+Region II,Cagayan Valley,0,2008,1001,,,,,,,,,
+Region II,Cagayan Valley,0,2009,,,,,,,,,,
+Region II,Cagayan Valley,0,2010,1106,,,,,,,,,
+Region II,Cagayan Valley,0,2011,1158,,,,,,,,,
+Region II,Cagayan Valley,0,2012,1131,,,,,,,,,
+Region II,Cagayan Valley,0,2013,1135,,,,,,,,,
+Region II,Cagayan Valley,0,2014,1128,,,,,,,,,
+Region II,Cagayan Valley,0,2015,1240,,,,,,,,,
+Region II,Cagayan Valley,0,2016,1289,,,,,,,,,
+Region II,Cagayan Valley,0,2017,1276,,,,,,,,,
+Region II,Cagayan Valley,0,2018,1289,,,,,,,,,
+Region II,Cagayan Valley,0,2019,1310,,,,,,,,,
+Region II,Cagayan Valley,0,2020,1540,24,40,64,2153,1949,4102,64.09375,0.5248659190638713,0.375
+Region II,Cagayan Valley,0,2021,1715,25,41,66,2274,1950,4224,64.0,0.5383522727272727,0.3787878787878788
+Region II,Cagayan Valley,0,2022,1531,25,41,66,2274,1916,4190,63.484848484848484,0.5427207637231504,0.3787878787878788
+Region II,Cagayan Valley,0,2023,1623,24,42,66,2264,2262,4526,68.57575757575758,0.5002209456473707,0.36363636363636365
+Region II,Cagayan Valley,0,2024,,25,42,67,2270,1821,4091,61.059701492537314,0.5548765582987045,0.373134328358209
+Region III,Central Luzon,0,2006,1866,,,,,,,,,
+Region III,Central Luzon,0,2007,1811,,,,,,,,,
+Region III,Central Luzon,0,2008,1795,,,,,,,,,
+Region III,Central Luzon,0,2009,1773,,,,,,,,,
+Region III,Central Luzon,0,2010,1901,,,,,,,,,
+Region III,Central Luzon,0,2011,1948,,,,,,,,,
+Region III,Central Luzon,0,2012,1907,,,,,,,,,
+Region III,Central Luzon,0,2013,1897,,,,,,,,,
+Region III,Central Luzon,0,2014,1923,,,,,,,,,
+Region III,Central Luzon,0,2015,1969,,,,,,,,,
+Region III,Central Luzon,0,2016,2007,,,,,,,,,
+Region III,Central Luzon,0,2017,2212,,,,,,,,,
+Region III,Central Luzon,0,2018,1916,,,,,,,,,
+Region III,Central Luzon,0,2019,2021,,,,,,,,,
+Region III,Central Luzon,0,2020,2069,50,123,173,3972,6639,10611,61.335260115606935,0.37432852700028274,0.28901734104046245
+Region III,Central Luzon,0,2021,2069,53,122,175,4392,6719,11111,63.49142857142857,0.3952839528395284,0.3028571428571429
+Region III,Central Luzon,0,2022,2231,52,121,173,4763,6481,11244,64.99421965317919,0.4236036997509783,0.30057803468208094
+Region III,Central Luzon,0,2023,2212,58,126,184,5262,6154,11416,62.04347826086956,0.4609320252277505,0.31521739130434784
+Region III,Central Luzon,0,2024,,58,125,183,5718,6232,11950,65.30054644808743,0.4784937238493724,0.31693989071038253
+Region IV-A,CALABARZON,0,2006,2112,,,,,,,,,
+Region IV-A,CALABARZON,0,2007,2156,,,,,,,,,
+Region IV-A,CALABARZON,0,2008,2199,,,,,,,,,
+Region IV-A,CALABARZON,0,2009,2022,,,,,,,,,
+Region IV-A,CALABARZON,0,2010,2086,,,,,,,,,
+Region IV-A,CALABARZON,0,2011,2153,,,,,,,,,
+Region IV-A,CALABARZON,0,2012,2166,,,,,,,,,
+Region IV-A,CALABARZON,0,2013,2568,,,,,,,,,
+Region IV-A,CALABARZON,0,2014,2011,,,,,,,,,
+Region IV-A,CALABARZON,0,2015,2248,,,,,,,,,
+Region IV-A,CALABARZON,0,2016,2248,,,,,,,,,
+Region IV-A,CALABARZON,0,2017,2689,,,,,,,,,
+Region IV-A,CALABARZON,0,2018,2576,,,,,,,,,
+Region IV-A,CALABARZON,0,2019,2576,,,,,,,,,
+Region IV-A,CALABARZON,0,2020,1889,56,172,228,3427,10520,13947,61.171052631578945,0.24571592457159247,0.24561403508771928
+Region IV-A,CALABARZON,0,2021,2698,57,168,225,3545,10087,13632,60.586666666666666,0.260049882629108,0.25333333333333335
+Region IV-A,CALABARZON,0,2022,2811,52,163,215,3390,9817,13207,61.42790697674418,0.25668206254259107,0.24186046511627907
+Region IV-A,CALABARZON,0,2023,2935,56,175,231,3394,10705,14099,61.03463203463203,0.24072629264486842,0.24242424242424243
+Region IV-A,CALABARZON,0,2024,,56,168,224,3520,9865,13385,59.754464285714285,0.2629809488233097,0.25
+Region IV-B,MIMAROPA,0,2006,686,,,,,,,,,
+Region IV-B,MIMAROPA,0,2007,682,,,,,,,,,
+Region IV-B,MIMAROPA,0,2008,689,,,,,,,,,
+Region IV-B,MIMAROPA,0,2009,,,,,,,,,,
+Region IV-B,MIMAROPA,0,2010,763,,,,,,,,,
+Region IV-B,MIMAROPA,0,2011,706,,,,,,,,,
+Region IV-B,MIMAROPA,0,2012,795,,,,,,,,,
+Region IV-B,MIMAROPA,0,2013,782,,,,,,,,,
+Region IV-B,MIMAROPA,0,2014,882,,,,,,,,,
+Region IV-B,MIMAROPA,0,2015,836,,,,,,,,,
+Region IV-B,MIMAROPA,0,2016,835,,,,,,,,,
+Region IV-B,MIMAROPA,0,2017,873,,,,,,,,,
+Region IV-B,MIMAROPA,0,2018,896,,,,,,,,,
+Region IV-B,MIMAROPA,0,2019,896,,,,,,,,,
+Region IV-B,MIMAROPA,0,2020,952,14,14,28,880,716,1596,57.0,0.5513784461152882,0.5
+Region IV-B,MIMAROPA,0,2021,983,16,14,30,972,723,1695,56.5,0.5734513274336284,0.5333333333333333
+Region IV-B,MIMAROPA,0,2022,958,16,11,27,947,641,1588,58.81481481481482,0.5963476070528967,0.5925925925925926
+Region IV-B,MIMAROPA,0,2023,1178,16,15,31,1047,746,1793,57.83870967741935,0.5839375348577802,0.5161290322580645
+Region IV-B,MIMAROPA,0,2024,,16,16,32,1022,846,1868,58.375,0.5471092077087795,0.5
+Region IX,Zamboanga Peninsula,0,2006,642,,,,,,,,,
+Region IX,Zamboanga Peninsula,0,2007,661,,,,,,,,,
+Region IX,Zamboanga Peninsula,0,2008,698,,,,,,,,,
+Region IX,Zamboanga Peninsula,0,2009,,,,,,,,,,
+Region IX,Zamboanga Peninsula,0,2010,681,,,,,,,,,
+Region IX,Zamboanga Peninsula,0,2011,699,,,,,,,,,
+Region IX,Zamboanga Peninsula,0,2012,711,,,,,,,,,
+Region IX,Zamboanga Peninsula,0,2013,651,,,,,,,,,
+Region IX,Zamboanga Peninsula,0,2014,612,,,,,,,,,
+Region IX,Zamboanga Peninsula,0,2015,702,,,,,,,,,
+Region IX,Zamboanga Peninsula,0,2016,679,,,,,,,,,
+Region IX,Zamboanga Peninsula,0,2017,768,,,,,,,,,
+Region IX,Zamboanga Peninsula,0,2018,770,,,,,,,,,
+Region IX,Zamboanga Peninsula,0,2019,768,,,,,,,,,
+Region IX,Zamboanga Peninsula,0,2020,768,10,30,40,1421,1471,2892,72.3,0.49135546334716457,0.25
+Region IX,Zamboanga Peninsula,0,2021,575,12,30,42,1267,1439,2706,64.42857142857143,0.46821877309682186,0.2857142857142857
+Region IX,Zamboanga Peninsula,0,2022,589,12,30,42,1286,1380,2666,63.476190476190474,0.48237059264816207,0.2857142857142857
+Region IX,Zamboanga Peninsula,0,2023,801,12,27,39,1532,1237,2769,71.0,0.5532683279162153,0.3076923076923077
+Region IX,Zamboanga Peninsula,0,2024,,12,28,40,1440,1294,2734,68.35,0.5267008046817849,0.3
+Region V,Bicol Region,0,2006,1115,,,,,,,,,
+Region V,Bicol Region,0,2007,1107,,,,,,,,,
+Region V,Bicol Region,0,2008,1123,,,,,,,,,
+Region V,Bicol Region,0,2009,1103,,,,,,,,,
+Region V,Bicol Region,0,2010,1134,,,,,,,,,
+Region V,Bicol Region,0,2011,1145,,,,,,,,,
+Region V,Bicol Region,0,2012,1134,,,,,,,,,
+Region V,Bicol Region,0,2013,1183,,,,,,,,,
+Region V,Bicol Region,0,2014,1164,,,,,,,,,
+Region V,Bicol Region,0,2015,1158,,,,,,,,,
+Region V,Bicol Region,0,2016,1198,,,,,,,,,
+Region V,Bicol Region,0,2017,1285,,,,,,,,,
+Region V,Bicol Region,0,2018,1435,,,,,,,,,
+Region V,Bicol Region,0,2019,1797,,,,,,,,,
+Region V,Bicol Region,0,2020,1797,22,35,57,1725,1959,3684,64.63157894736842,0.46824104234527686,0.38596491228070173
+Region V,Bicol Region,0,2021,1949,22,32,54,1725,1880,3605,66.75925925925925,0.478502080443828,0.4074074074074074
+Region V,Bicol Region,0,2022,2322,22,33,55,1725,1900,3625,65.9090909090909,0.47586206896551725,0.4
+Region V,Bicol Region,0,2023,2533,22,33,55,2125,1947,4072,74.03636363636363,0.5218565815324165,0.4
+Region V,Bicol Region,0,2024,,22,34,56,2389,1872,4261,76.08928571428571,0.5606665102088711,0.39285714285714285
+Region VI,Western Visayas,0,2006,1604,,,,,,,,,
+Region VI,Western Visayas,0,2007,1623,,,,,,,,,
+Region VI,Western Visayas,0,2008,1685,,,,,,,,,
+Region VI,Western Visayas,0,2009,1732,,,,,,,,,
+Region VI,Western Visayas,0,2010,1776,,,,,,,,,
+Region VI,Western Visayas,0,2011,1766,,,,,,,,,
+Region VI,Western Visayas,0,2012,1790,,,,,,,,,
+Region VI,Western Visayas,0,2013,1776,,,,,,,,,
+Region VI,Western Visayas,0,2014,1942,,,,,,,,,
+Region VI,Western Visayas,0,2015,2059,,,,,,,,,
+Region VI,Western Visayas,0,2016,2050,,,,,,,,,
+Region VI,Western Visayas,0,2017,1979,,,,,,,,,
+Region VI,Western Visayas,0,2018,2038,,,,,,,,,
+Region VI,Western Visayas,0,2019,1992,,,,,,,,,
+Region VI,Western Visayas,0,2020,2055,35,31,66,3177,3453,6630,100.45454545454545,0.47918552036199097,0.5303030303030303
+Region VI,Western Visayas,0,2021,2083,35,30,65,3252,3302,6554,100.83076923076923,0.4961855355508087,0.5384615384615384
+Region VI,Western Visayas,0,2022,2118,35,30,65,3350,3256,6606,101.63076923076923,0.5071147441719649,0.5384615384615384
+Region VI,Western Visayas,0,2023,2166,35,30,65,3395,2893,6288,96.73846153846154,0.5399173027989822,0.5384615384615384
+Region VI,Western Visayas,0,2024,,37,31,68,3520,3048,6568,96.58823529411765,0.535931790499391,0.5441176470588235
+Region VII,Central Visayas,0,2006,1381,,,,,,,,,
+Region VII,Central Visayas,0,2007,1479,,,,,,,,,
+Region VII,Central Visayas,0,2008,1622,,,,,,,,,
+Region VII,Central Visayas,0,2009,,,,,,,,,,
+Region VII,Central Visayas,0,2010,1658,,,,,,,,,
+Region VII,Central Visayas,0,2011,1742,,,,,,,,,
+Region VII,Central Visayas,0,2012,1764,,,,,,,,,
+Region VII,Central Visayas,0,2013,1751,,,,,,,,,
+Region VII,Central Visayas,0,2014,1779,,,,,,,,,
+Region VII,Central Visayas,0,2015,1877,,,,,,,,,
+Region VII,Central Visayas,0,2016,1787,,,,,,,,,
+Region VII,Central Visayas,0,2017,1845,,,,,,,,,
+Region VII,Central Visayas,0,2018,2241,,,,,,,,,
+Region VII,Central Visayas,0,2019,1953,,,,,,,,,
+Region VII,Central Visayas,0,2020,1267,21,38,59,2188,5019,7207,122.15254237288136,0.30359372831968917,0.3559322033898305
+Region VII,Central Visayas,0,2021,1861,22,39,61,2401,5112,7513,123.1639344262295,0.31957939571409555,0.36065573770491804
+Region VII,Central Visayas,0,2022,2346,22,38,60,2701,5037,7738,128.96666666666667,0.3490566037735849,0.36666666666666664
+Region VII,Central Visayas,0,2023,2248,22,34,56,3651,4918,8569,153.01785714285714,0.4260707200373439,0.39285714285714285
+Region VII,Central Visayas,0,2024,,22,34,56,2951,4918,7869,140.51785714285714,0.37501588511882067,0.39285714285714285
+Region VIII,Eastern Visayas,0,2006,813,,,,,,,,,
+Region VIII,Eastern Visayas,0,2007,835,,,,,,,,,
+Region VIII,Eastern Visayas,0,2008,883,,,,,,,,,
+Region VIII,Eastern Visayas,0,2009,,,,,,,,,,
+Region VIII,Eastern Visayas,0,2010,809,,,,,,,,,
+Region VIII,Eastern Visayas,0,2011,819,,,,,,,,,
+Region VIII,Eastern Visayas,0,2012,819,,,,,,,,,
+Region VIII,Eastern Visayas,0,2013,865,,,,,,,,,
+Region VIII,Eastern Visayas,0,2014,865,,,,,,,,,
+Region VIII,Eastern Visayas,0,2015,831,,,,,,,,,
+Region VIII,Eastern Visayas,0,2016,820,,,,,,,,,
+Region VIII,Eastern Visayas,0,2017,831,,,,,,,,,
+Region VIII,Eastern Visayas,0,2018,842,,,,,,,,,
+Region VIII,Eastern Visayas,0,2019,849,,,,,,,,,
+Region VIII,Eastern Visayas,0,2020,836,23,28,51,1885,1515,3400,66.66666666666667,0.5544117647058824,0.45098039215686275
+Region VIII,Eastern Visayas,0,2021,838,23,27,50,1805,1435,3240,64.8,0.5570987654320988,0.46
+Region VIII,Eastern Visayas,0,2022,829,24,28,52,1773,1513,3286,63.19230769230769,0.539561777236762,0.46153846153846156
+Region VIII,Eastern Visayas,0,2023,867,21,27,48,1711,1516,3227,67.22916666666667,0.5302138208862721,0.4375
+Region VIII,Eastern Visayas,0,2024,,21,28,49,1711,1476,3187,65.04081632653062,0.5368685283966113,0.42857142857142855
+Region X,Northern Mindanao,0,2006,949,,,,,,,,,
+Region X,Northern Mindanao,0,2007,948,,,,,,,,,
+Region X,Northern Mindanao,0,2008,1028,,,,,,,,,
+Region X,Northern Mindanao,0,2009,1035,,,,,,,,,
+Region X,Northern Mindanao,0,2010,1026,,,,,,,,,
+Region X,Northern Mindanao,0,2011,1063,,,,,,,,,
+Region X,Northern Mindanao,0,2012,1036,,,,,,,,,
+Region X,Northern Mindanao,0,2013,1085,,,,,,,,,
+Region X,Northern Mindanao,0,2014,1085,,,,,,,,,
+Region X,Northern Mindanao,0,2015,1085,,,,,,,,,
+Region X,Northern Mindanao,0,2016,1115,,,,,,,,,
+Region X,Northern Mindanao,0,2017,1168,,,,,,,,,
+Region X,Northern Mindanao,0,2018,1212,,,,,,,,,
+Region X,Northern Mindanao,0,2019,1212,,,,,,,,,
+Region X,Northern Mindanao,0,2020,1290,22,52,74,2345,3392,5737,77.52702702702703,0.40875021788391147,0.2972972972972973
+Region X,Northern Mindanao,0,2021,1369,22,52,74,2464,3318,5782,78.13513513513513,0.4261501210653753,0.2972972972972973
+Region X,Northern Mindanao,0,2022,1448,22,52,74,2464,3318,5782,78.13513513513513,0.4261501210653753,0.2972972972972973
+Region X,Northern Mindanao,0,2023,1156,23,52,75,3143,2907,6050,80.66666666666667,0.519504132231405,0.30666666666666664
+Region X,Northern Mindanao,0,2024,,23,53,76,3143,2976,6119,80.51315789473684,0.5136460205915999,0.3026315789473684
+Region XI,Davao Region,0,2006,656,,,,,,,,,
+Region XI,Davao Region,0,2007,656,,,,,,,,,
+Region XI,Davao Region,0,2008,703,,,,,,,,,
+Region XI,Davao Region,0,2009,,,,,,,,,,
+Region XI,Davao Region,0,2010,,,,,,,,,,
+Region XI,Davao Region,0,2011,982,,,,,,,,,
+Region XI,Davao Region,0,2012,1053,,,,,,,,,
+Region XI,Davao Region,0,2013,1026,,,,,,,,,
+Region XI,Davao Region,0,2014,1009,,,,,,,,,
+Region XI,Davao Region,0,2015,1023,,,,,,,,,
+Region XI,Davao Region,0,2016,1061,,,,,,,,,
+Region XI,Davao Region,0,2017,1001,,,,,,,,,
+Region XI,Davao Region,0,2018,1115,,,,,,,,,
+Region XI,Davao Region,0,2019,1100,,,,,,,,,
+Region XI,Davao Region,0,2020,1173,12,48,60,2170,4005,6175,102.91666666666667,0.351417004048583,0.2
+Region XI,Davao Region,0,2021,1173,12,47,59,2195,3848,6043,102.42372881355932,0.3632301836836009,0.2033898305084746
+Region XI,Davao Region,0,2022,984,12,48,60,2195,3907,6102,101.7,0.35971812520485086,0.2
+Region XI,Davao Region,0,2023,917,12,50,62,2281,3831,6112,98.58064516129032,0.37320026178010474,0.1935483870967742
+Region XI,Davao Region,0,2024,,13,49,62,2291,3789,6080,98.06451612903226,0.3768092105263158,0.20967741935483872
+Region XII,SOCCSKSARGEN,0,2006,911,,,,,,,,,
+Region XII,SOCCSKSARGEN,0,2007,943,,,,,,,,,
+Region XII,SOCCSKSARGEN,0,2008,957,,,,,,,,,
+Region XII,SOCCSKSARGEN,0,2009,,,,,,,,,,
+Region XII,SOCCSKSARGEN,0,2010,987,,,,,,,,,
+Region XII,SOCCSKSARGEN,0,2011,991,,,,,,,,,
+Region XII,SOCCSKSARGEN,0,2012,1017,,,,,,,,,
+Region XII,SOCCSKSARGEN,0,2013,1019,,,,,,,,,
+Region XII,SOCCSKSARGEN,0,2014,1063,,,,,,,,,
+Region XII,SOCCSKSARGEN,0,2015,1115,,,,,,,,,
+Region XII,SOCCSKSARGEN,0,2016,1119,,,,,,,,,
+Region XII,SOCCSKSARGEN,0,2017,1126,,,,,,,,,
+Region XII,SOCCSKSARGEN,0,2018,1148,,,,,,,,,
+Region XII,SOCCSKSARGEN,0,2019,1148,,,,,,,,,
+Region XII,SOCCSKSARGEN,0,2020,1180,13,57,70,1142,4148,5290,75.57142857142857,0.2158790170132325,0.18571428571428572
+Region XII,SOCCSKSARGEN,0,2021,437,15,59,74,1352,3949,5301,71.63513513513513,0.2550462176947746,0.20270270270270271
+Region XII,SOCCSKSARGEN,0,2022,1132,17,64,81,1453,3959,5412,66.81481481481481,0.26847745750184776,0.20987654320987653
+Region XII,SOCCSKSARGEN,0,2023,1092,17,61,78,1559,3837,5396,69.17948717948718,0.28891771682727946,0.21794871794871795
+Region XII,SOCCSKSARGEN,0,2024,,19,60,79,1569,3829,5398,68.32911392405063,0.2906632085957762,0.24050632911392406
+Region XIII,Caraga,0,2006,547,,,,,,,,,
+Region XIII,Caraga,0,2007,582,,,,,,,,,
+Region XIII,Caraga,0,2008,432,,,,,,,,,
+Region XIII,Caraga,0,2009,,,,,,,,,,
+Region XIII,Caraga,0,2010,845,,,,,,,,,
+Region XIII,Caraga,0,2011,649,,,,,,,,,
+Region XIII,Caraga,0,2012,717,,,,,,,,,
+Region XIII,Caraga,0,2013,,,,,,,,,,
+Region XIII,Caraga,0,2014,750,,,,,,,,,
+Region XIII,Caraga,0,2015,782,,,,,,,,,
+Region XIII,Caraga,0,2016,808,,,,,,,,,
+Region XIII,Caraga,0,2017,683,,,,,,,,,
+Region XIII,Caraga,0,2018,683,,,,,,,,,
+Region XIII,Caraga,0,2019,813,,,,,,,,,
+Region XIII,Caraga,0,2020,956,12,10,22,905,698,1603,72.86363636363636,0.5645664379288834,0.5454545454545454
+Region XIII,Caraga,0,2021,956,12,11,23,955,689,1644,71.47826086956522,0.5809002433090025,0.5217391304347826
+Region XIII,Caraga,0,2022,1090,12,11,23,955,698,1653,71.8695652173913,0.5777374470659408,0.5217391304347826
+Region XIII,Caraga,0,2023,1075,13,12,25,980,750,1730,69.2,0.5664739884393064,0.52
+Region XIII,Caraga,0,2024,,14,11,25,1180,715,1895,75.8,0.6226912928759895,0.56
+PHL,Philippines,1,2006,16191,,,,,,,,,
+PHL,Philippines,1,2007,16219,,,,,,,,,
+PHL,Philippines,1,2008,17018,,,,,,,,,
+PHL,Philippines,1,2009,9813,,,,,,,,,
+PHL,Philippines,1,2010,17297,,,,,,,,,
+PHL,Philippines,1,2011,18396,,,,,,,,,
+PHL,Philippines,1,2012,18673,,,,,,,,,
+PHL,Philippines,1,2013,18581,,,,,,,,,
+PHL,Philippines,1,2014,21048,,,,,,,,,
+PHL,Philippines,1,2015,19622,,,,,,,,,
+PHL,Philippines,1,2016,20232,,,,,,,,,
+PHL,Philippines,1,2017,20896,,,,,,,,,
+PHL,Philippines,1,2018,21546,,,,,,,,,
+PHL,Philippines,1,2019,21273,,,,,,,,,
+PHL,Philippines,1,2020,20663,428,855,1283,49254,60882,110136,85.84255650818395,0.4472107212900414,0.33359314107560406
+PHL,Philippines,1,2021,21730,440,849,1289,50433,59214,109647,85.06361520558572,0.4599578647842622,0.3413498836307215
+PHL,Philippines,1,2022,23614,434,850,1284,50950,58721,109671,85.41355140186916,0.4645713087324817,0.338006230529595
+PHL,Philippines,1,2023,24327,445,862,1307,54864,58934,113798,87.06809487375669,0.4821174361588077,0.3404743687834736
+PHL,Philippines,1,2024,,456,856,1312,56772,57851,114623,87.36509146341463,0.4952932657494569,0.3475609756097561
