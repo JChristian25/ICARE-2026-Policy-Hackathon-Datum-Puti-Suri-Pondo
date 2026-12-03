@@ -1,0 +1,31 @@
+region,pollutant,pollutant_code,fiscal_year,mobile_share_pct,stationary_share_pct,area_share_pct
+NCR,Carbon Monoxide (CO),CO,2009,71.7,1.0,1.6
+NCR,Carbon Monoxide (CO),CO,2013,67.6,4.7,0.1
+NCR,Carbon Monoxide (CO),CO,2015,68.7,19.7,0.3
+NCR,Carbon Monoxide (CO),CO,2018,64.1,4.5,1.9
+NCR,Carbon Monoxide (CO),CO,2021,65.3,4.5,1.7
+NCR,Carbon Monoxide (CO),CO,2024,67.4,2.8,2.4
+NCR,Oxide Nitrogen (NOx),NOx,2009,7.7,13.3,1.6
+NCR,Oxide Nitrogen (NOx),NOx,2013,7.8,17.7,0.2
+NCR,Oxide Nitrogen (NOx),NOx,2015,7.8,63.8,0.4
+NCR,Oxide Nitrogen (NOx),NOx,2018,7.1,6.3,0.1
+NCR,Oxide Nitrogen (NOx),NOx,2021,7.2,6.3,3.3
+NCR,Oxide Nitrogen (NOx),NOx,2024,6.7,5.8,2.8
+NCR,Particulate Matter (PM),PM,2009,2.7,0.0,93.4
+NCR,Particulate Matter (PM),PM,2013,5.4,28.8,98.1
+NCR,Particulate Matter (PM),PM,2015,5.2,4.0,99.3
+NCR,Particulate Matter (PM),PM,2018,5.0,34.3,90.6
+NCR,Particulate Matter (PM),PM,2021,5.9,34.3,89.2
+NCR,Particulate Matter (PM),PM,2024,5.2,33.7,94.4
+NCR,Oxide of Sulfur (SOx),SOx,2009,0.3,85.2,0.1
+NCR,Oxide of Sulfur (SOx),SOx,2013,0.2,48.0,0.0
+NCR,Oxide of Sulfur (SOx),SOx,2015,0.0,10.7,0.0
+NCR,Oxide of Sulfur (SOx),SOx,2018,0.0,54.3,0.0
+NCR,Oxide of Sulfur (SOx),SOx,2021,0.0,54.3,0.0
+NCR,Oxide of Sulfur (SOx),SOx,2024,0.0,57.7,0.0
+NCR,Volatile Organic Compound (VOC),VOC,2009,17.6,0.6,3.3
+NCR,Volatile Organic Compound (VOC),VOC,2013,19.0,0.8,1.6
+NCR,Volatile Organic Compound (VOC),VOC,2015,18.4,1.9,0.1
+NCR,Volatile Organic Compound (VOC),VOC,2018,23.8,0.5,7.5
+NCR,Volatile Organic Compound (VOC),VOC,2021,21.7,0.5,5.8
+NCR,Volatile Organic Compound (VOC),VOC,2024,20.7,0.0,0.4

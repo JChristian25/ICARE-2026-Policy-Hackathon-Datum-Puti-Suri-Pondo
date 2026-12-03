@@ -1,0 +1,89 @@
+product,product_group,hierarchy_level,is_total_row,unit,fiscal_year,production_thousand_cum
+TOTAL,TOTAL,0,1,Thousand Cubic Meters ('000 m³),2015,1317.0
+TOTAL,TOTAL,0,1,Thousand Cubic Meters ('000 m³),2016,1134.0
+TOTAL,TOTAL,0,1,Thousand Cubic Meters ('000 m³),2017,999.0
+TOTAL,TOTAL,0,1,Thousand Cubic Meters ('000 m³),2018,1264.0
+TOTAL,TOTAL,0,1,Thousand Cubic Meters ('000 m³),2019,1272.0
+TOTAL,TOTAL,0,1,Thousand Cubic Meters ('000 m³),2020,1113.0
+TOTAL,TOTAL,0,1,Thousand Cubic Meters ('000 m³),2021,1572.0
+TOTAL,TOTAL,0,1,Thousand Cubic Meters ('000 m³),2022,1397.0
+TOTAL,TOTAL,0,1,Thousand Cubic Meters ('000 m³),2023,1980.0
+TOTAL,TOTAL,0,1,Thousand Cubic Meters ('000 m³),2024,2045.0
+TOTAL,TOTAL,0,1,Thousand Cubic Meters ('000 m³),2025,1467.0
+LOGS,LOGS,1,1,Thousand Cubic Meters ('000 m³),2015,842.0
+LOGS,LOGS,1,1,Thousand Cubic Meters ('000 m³),2016,790.0
+LOGS,LOGS,1,1,Thousand Cubic Meters ('000 m³),2017,733.0
+LOGS,LOGS,1,1,Thousand Cubic Meters ('000 m³),2018,884.0
+LOGS,LOGS,1,1,Thousand Cubic Meters ('000 m³),2019,948.0
+LOGS,LOGS,1,1,Thousand Cubic Meters ('000 m³),2020,832.0
+LOGS,LOGS,1,1,Thousand Cubic Meters ('000 m³),2021,827.0
+LOGS,LOGS,1,1,Thousand Cubic Meters ('000 m³),2022,797.0
+LOGS,LOGS,1,1,Thousand Cubic Meters ('000 m³),2023,634.0
+LOGS,LOGS,1,1,Thousand Cubic Meters ('000 m³),2024,825.0
+LOGS,LOGS,1,1,Thousand Cubic Meters ('000 m³),2025,823.0
+Sawlog/Veneer Log,LOGS,2,0,Thousand Cubic Meters ('000 m³),2015,443.0
+Sawlog/Veneer Log,LOGS,2,0,Thousand Cubic Meters ('000 m³),2016,440.0
+Sawlog/Veneer Log,LOGS,2,0,Thousand Cubic Meters ('000 m³),2017,465.0
+Sawlog/Veneer Log,LOGS,2,0,Thousand Cubic Meters ('000 m³),2018,672.0
+Sawlog/Veneer Log,LOGS,2,0,Thousand Cubic Meters ('000 m³),2019,736.0
+Sawlog/Veneer Log,LOGS,2,0,Thousand Cubic Meters ('000 m³),2020,667.0
+Sawlog/Veneer Log,LOGS,2,0,Thousand Cubic Meters ('000 m³),2021,
+Sawlog/Veneer Log,LOGS,2,0,Thousand Cubic Meters ('000 m³),2022,
+Sawlog/Veneer Log,LOGS,2,0,Thousand Cubic Meters ('000 m³),2023,
+Sawlog/Veneer Log,LOGS,2,0,Thousand Cubic Meters ('000 m³),2024,
+Sawlog/Veneer Log,LOGS,2,0,Thousand Cubic Meters ('000 m³),2025,
+Pulpwood,LOGS,2,0,Thousand Cubic Meters ('000 m³),2015,395.0
+Pulpwood,LOGS,2,0,Thousand Cubic Meters ('000 m³),2016,347.0
+Pulpwood,LOGS,2,0,Thousand Cubic Meters ('000 m³),2017,264.0
+Pulpwood,LOGS,2,0,Thousand Cubic Meters ('000 m³),2018,206.0
+Pulpwood,LOGS,2,0,Thousand Cubic Meters ('000 m³),2019,208.0
+Pulpwood,LOGS,2,0,Thousand Cubic Meters ('000 m³),2020,156.0
+Pulpwood,LOGS,2,0,Thousand Cubic Meters ('000 m³),2021,
+Pulpwood,LOGS,2,0,Thousand Cubic Meters ('000 m³),2022,
+Pulpwood,LOGS,2,0,Thousand Cubic Meters ('000 m³),2023,
+Pulpwood,LOGS,2,0,Thousand Cubic Meters ('000 m³),2024,
+Pulpwood,LOGS,2,0,Thousand Cubic Meters ('000 m³),2025,
+Poles and Piles,LOGS,2,0,Thousand Cubic Meters ('000 m³),2015,4.0
+Poles and Piles,LOGS,2,0,Thousand Cubic Meters ('000 m³),2016,3.0
+Poles and Piles,LOGS,2,0,Thousand Cubic Meters ('000 m³),2017,4.0
+Poles and Piles,LOGS,2,0,Thousand Cubic Meters ('000 m³),2018,6.0
+Poles and Piles,LOGS,2,0,Thousand Cubic Meters ('000 m³),2019,4.0
+Poles and Piles,LOGS,2,0,Thousand Cubic Meters ('000 m³),2020,10.0
+Poles and Piles,LOGS,2,0,Thousand Cubic Meters ('000 m³),2021,
+Poles and Piles,LOGS,2,0,Thousand Cubic Meters ('000 m³),2022,
+Poles and Piles,LOGS,2,0,Thousand Cubic Meters ('000 m³),2023,
+Poles and Piles,LOGS,2,0,Thousand Cubic Meters ('000 m³),2024,
+Poles and Piles,LOGS,2,0,Thousand Cubic Meters ('000 m³),2025,
+FUELWOOD/FIREWOOD,FUELWOOD/FIREWOOD,1,1,Thousand Cubic Meters ('000 m³),2015,475.0
+FUELWOOD/FIREWOOD,FUELWOOD/FIREWOOD,1,1,Thousand Cubic Meters ('000 m³),2016,344.0
+FUELWOOD/FIREWOOD,FUELWOOD/FIREWOOD,1,1,Thousand Cubic Meters ('000 m³),2017,266.0
+FUELWOOD/FIREWOOD,FUELWOOD/FIREWOOD,1,1,Thousand Cubic Meters ('000 m³),2018,380.0
+FUELWOOD/FIREWOOD,FUELWOOD/FIREWOOD,1,1,Thousand Cubic Meters ('000 m³),2019,324.0
+FUELWOOD/FIREWOOD,FUELWOOD/FIREWOOD,1,1,Thousand Cubic Meters ('000 m³),2020,281.0
+FUELWOOD/FIREWOOD,FUELWOOD/FIREWOOD,1,1,Thousand Cubic Meters ('000 m³),2021,745.0
+FUELWOOD/FIREWOOD,FUELWOOD/FIREWOOD,1,1,Thousand Cubic Meters ('000 m³),2022,600.0
+FUELWOOD/FIREWOOD,FUELWOOD/FIREWOOD,1,1,Thousand Cubic Meters ('000 m³),2023,1346.0
+FUELWOOD/FIREWOOD,FUELWOOD/FIREWOOD,1,1,Thousand Cubic Meters ('000 m³),2024,1220.0
+FUELWOOD/FIREWOOD,FUELWOOD/FIREWOOD,1,1,Thousand Cubic Meters ('000 m³),2025,644.0
+Upland,FUELWOOD/FIREWOOD,2,0,Thousand Cubic Meters ('000 m³),2015,49.0
+Upland,FUELWOOD/FIREWOOD,2,0,Thousand Cubic Meters ('000 m³),2016,42.0
+Upland,FUELWOOD/FIREWOOD,2,0,Thousand Cubic Meters ('000 m³),2017,27.0
+Upland,FUELWOOD/FIREWOOD,2,0,Thousand Cubic Meters ('000 m³),2018,32.0
+Upland,FUELWOOD/FIREWOOD,2,0,Thousand Cubic Meters ('000 m³),2019,35.0
+Upland,FUELWOOD/FIREWOOD,2,0,Thousand Cubic Meters ('000 m³),2020,34.0
+Upland,FUELWOOD/FIREWOOD,2,0,Thousand Cubic Meters ('000 m³),2021,39.0
+Upland,FUELWOOD/FIREWOOD,2,0,Thousand Cubic Meters ('000 m³),2022,65.0
+Upland,FUELWOOD/FIREWOOD,2,0,Thousand Cubic Meters ('000 m³),2023,1304.0
+Upland,FUELWOOD/FIREWOOD,2,0,Thousand Cubic Meters ('000 m³),2024,109.0
+Upland,FUELWOOD/FIREWOOD,2,0,Thousand Cubic Meters ('000 m³),2025,107.0
+Charcoal,FUELWOOD/FIREWOOD,2,0,Thousand Cubic Meters ('000 m³),2015,426.0
+Charcoal,FUELWOOD/FIREWOOD,2,0,Thousand Cubic Meters ('000 m³),2016,302.0
+Charcoal,FUELWOOD/FIREWOOD,2,0,Thousand Cubic Meters ('000 m³),2017,239.0
+Charcoal,FUELWOOD/FIREWOOD,2,0,Thousand Cubic Meters ('000 m³),2018,348.0
+Charcoal,FUELWOOD/FIREWOOD,2,0,Thousand Cubic Meters ('000 m³),2019,289.0
+Charcoal,FUELWOOD/FIREWOOD,2,0,Thousand Cubic Meters ('000 m³),2020,247.0
+Charcoal,FUELWOOD/FIREWOOD,2,0,Thousand Cubic Meters ('000 m³),2021,706.0
+Charcoal,FUELWOOD/FIREWOOD,2,0,Thousand Cubic Meters ('000 m³),2022,535.0
+Charcoal,FUELWOOD/FIREWOOD,2,0,Thousand Cubic Meters ('000 m³),2023,42.0
+Charcoal,FUELWOOD/FIREWOOD,2,0,Thousand Cubic Meters ('000 m³),2024,1111.0
+Charcoal,FUELWOOD/FIREWOOD,2,0,Thousand Cubic Meters ('000 m³),2025,537.0
