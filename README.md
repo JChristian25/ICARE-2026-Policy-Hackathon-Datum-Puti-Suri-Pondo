@@ -1,6 +1,6 @@
 # ICARE 2026 POLICY HACKATHON — OPEN DATA REPOSITORY
 
-**Theme:** Debugging the Bureaucracy: Decision Support Systems for Enhancing Public Sector Accountability
+## Debugging the Bureaucracy: Decision Support Systems for Enhancing Public Sector Accountability
 
 Welcome to the official open data repository for the **ICARE 2026 Policy Hackathon**. This repository houses curated, cleaned, and consolidated datasets designed to help participants build automated, evidence-based decision-support tools for policymakers.
 
@@ -108,22 +108,6 @@ Depending on the datasets you choose to combine, you can build:
 │       │   ├── Region_Health_Workers/
 │       │   └── Region_Vital_Mortality/
 │       └── Poverty/                          # Dataset 4: Raw PSA Poverty Statistics (Upcoming)
-├── scripts/                                  # Deterministic inspection and panel consolidation scripts
-├── output/                                   # Analysis-ready consolidated datasets (Parquet, CSV, XLSX)
-│   ├── lgu_finance_1992_2025.parquet
-│   ├── lgu_ari_2009_2025.parquet
-│   ├── lgu_ldrrmf_2018_2025.parquet
-│   ├── lgu_sef_2009_2025.parquet
-│   ├── lgu_enr_2018_2023.parquet
-│   ├── region_basic_ed_2004_2023.parquet
-│   ├── region_learning_literacy_2013_2024.parquet
-│   ├── region_tvet_2016_2024.parquet
-│   ├── national_edu_finance_2000_2024.parquet
-│   ├── national_func_literacy_age_2024.parquet
-│   ├── national_ched_disciplines_2010_2020.parquet
-│   ├── national_high_ed_bar_foreign_1994_2024.parquet
-│   ├── national_prc_licensure_2024.parquet
-│   └── national_tvet_sectors_2021_2024.parquet
 ├── docs/                                     # Official Data Dictionaries & Hackathon Materials
 │   ├── DATA_DICTIONARY_SRE.md
 │   ├── DATA_DICTIONARY_ARI.md

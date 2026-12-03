@@ -1,0 +1,321 @@
+region,region_name,geo_name,geo_level,is_national_total,is_regional_total,fiscal_year,food_threshold_rural_php,food_threshold_urban_php,poverty_threshold_rural_php,poverty_threshold_urban_php,cluster_fam_pov_ci_high,cluster_fam_pov_ci_low,cluster_fam_pov_pct,poverty_cluster_group,cv_2023_reliability_bracket,fam_pov_cv_table9_pct
+NCR,National Capital Region (NCR),1st District,NCR District,0,0,2018,,20029,,28682,3.1,0.8,1.9,6,> 20,30.8
+NCR,National Capital Region (NCR),1st District,NCR District,0,0,2021,,23029,,32978,1.8,0.4,1.1,6,> 20,32.9
+NCR,National Capital Region (NCR),1st District,NCR District,0,0,2023,,26334,,37711,2.5,0.7,1.6,6,> 20,29.6
+NCR,National Capital Region (NCR),2nd District,NCR District,0,0,2018,,20029,,28682,2.0,0.9,1.4,6,> 10 but <=20,20.1
+NCR,National Capital Region (NCR),2nd District,NCR District,0,0,2021,,23029,,32978,2.1,1.1,1.6,6,> 10 but <=20,15.9
+NCR,National Capital Region (NCR),2nd District,NCR District,0,0,2023,,26334,,37711,1.2,0.6,0.9,6,> 10 but <=20,19.5
+NCR,National Capital Region (NCR),3rd District,NCR District,0,0,2018,,20029,,28682,2.8,1.6,2.2,6,> 10 but <=20,13.8
+NCR,National Capital Region (NCR),3rd District,NCR District,0,0,2021,,23029,,32978,4.0,2.6,3.3,6,> 10 but <=20,10.8
+NCR,National Capital Region (NCR),3rd District,NCR District,0,0,2023,,26334,,37711,2.1,1.1,1.6,6,> 10 but <=20,15.5
+NCR,National Capital Region (NCR),4th District,NCR District,0,0,2018,,20029,,28682,0.9,0.5,0.7,6,> 10 but <=20,14.5
+NCR,National Capital Region (NCR),4th District,NCR District,0,0,2021,,23029,,32978,3.0,2.1,2.5,6,> 10 but <=20,9.0
+NCR,National Capital Region (NCR),4th District,NCR District,0,0,2023,,26334,,37711,1.2,0.6,0.9,6,> 10 but <=20,16.4
+CAR,Cordillera Administrative Region (CAR),Abra,Province,0,0,2018,16466,17385,23580,24897,17.1,12.2,14.7,5,> 10 but <=20,8.6
+CAR,Cordillera Administrative Region (CAR),Abra,Province,0,0,2021,19881,21070,28470,30173,18.8,12.8,15.8,5,> 10 but <=20,9.6
+CAR,Cordillera Administrative Region (CAR),Abra,Province,0,0,2023,21443,22706,30708,32516,12.2,6.6,9.4,6,> 10 but <=20,15.3
+Region XIII,Region XIII (Caraga),Agusan del Norte,Province,0,0,2018,16331,17184,23387,24608,21.2,16.6,18.9,5,> 0 but <=10,6.2
+Region XIII,Region XIII (Caraga),Agusan del Norte,Province,0,0,2021,18713,19870,26798,28455,25.9,21.1,23.5,4,> 0 but <=10,5.3
+Region XIII,Region XIII (Caraga),Agusan del Norte,Province,0,0,2023,20031,21176,28685,30325,16.9,12.5,14.7,5,> 0 but <=10,7.8
+Region XIII,Region XIII (Caraga),Agusan del Sur,Province,0,0,2018,17042,17804,24405,25496,34.8,26.3,30.6,3,> 0 but <=10,7.1
+Region XIII,Region XIII (Caraga),Agusan del Sur,Province,0,0,2021,19142,20230,27412,28971,37.5,29.2,33.4,3,> 0 but <=10,6.4
+Region XIII,Region XIII (Caraga),Agusan del Sur,Province,0,0,2023,20206,21271,28936,30461,27.5,19.3,23.4,4,> 0 but <=10,8.9
+Region VI,Region VI (Western Visayas),Aklan,Province,0,0,2018,16461,17348,23572,24843,11.2,6.3,8.8,6,> 10 but <=20,14.0
+Region VI,Region VI (Western Visayas),Aklan,Province,0,0,2021,18588,19788,26618,28337,17.3,10.6,13.9,5,> 10 but <=20,12.2
+Region VI,Region VI (Western Visayas),Aklan,Province,0,0,2023,20892,22181,29918,31765,4.1,2.1,3.1,6,> 10 but <=20,17.1
+Region V,Region V (Bicol Region),Albay,Province,0,0,2018,17191,18180,24619,26034,17.9,12.1,15.0,5,> 0 but <=10,9.9
+Region V,Region V (Bicol Region),Albay,Province,0,0,2021,18981,20200,27181,28927,18.5,12.4,15.4,5,> 0 but <=10,10.1
+Region V,Region V (Bicol Region),Albay,Province,0,0,2023,24174,25730,34618,36847,20.6,15.5,18.1,5,> 0 but <=10,7.2
+Region VI,Region VI (Western Visayas),Antique,Province,0,0,2018,16723,17502,23948,25064,15.6,10.3,12.9,5,> 10 but <=20,10.5
+Region VI,Region VI (Western Visayas),Antique,Province,0,0,2021,18529,19488,26535,27908,21.7,14.8,18.2,5,> 10 but <=20,9.6
+Region VI,Region VI (Western Visayas),Antique,Province,0,0,2023,22951,24022,32867,34400,17.1,10.5,13.8,5,> 10 but <=20,12.2
+CAR,Cordillera Administrative Region (CAR),Apayao,Province,0,0,2018,16155,17021,23135,24374,20.3,11.6,16.0,5,> 20,13.8
+CAR,Cordillera Administrative Region (CAR),Apayao,Province,0,0,2021,17942,19012,25694,27227,6.7,2.6,4.7,6,> 20,22.9
+CAR,Cordillera Administrative Region (CAR),Apayao,Province,0,0,2023,20219,21517,28954,30813,6.2,1.8,4.0,6,> 20,27.6
+Region III,Region III (Central Luzon),Aurora,Province,0,0,2018,17528,18441,25100,26409,14.5,9.1,11.8,5,> 10 but <=20,11.6
+Region III,Region III (Central Luzon),Aurora,Province,0,0,2021,20325,21568,29106,30887,20.1,12.8,16.5,5,> 10 but <=20,11.3
+Region III,Region III (Central Luzon),Aurora,Province,0,0,2023,23033,24478,32985,35054,13.4,8.5,11.0,5,> 10 but <=20,11.6
+BARMM,Bangsamoro Autonomous Region in Muslim Mindanao (BARMM),Bangsamoro Autonomous Region in Muslim Mindanao (BARMM),Region,0,1,2018,19509,19738,27592,28147,,,,,,
+BARMM,Bangsamoro Autonomous Region in Muslim Mindanao (BARMM),Bangsamoro Autonomous Region in Muslim Mindanao (BARMM),Region,0,1,2021,18619,20254,26896,28791,,,,,,
+BARMM,Bangsamoro Autonomous Region in Muslim Mindanao (BARMM),Bangsamoro Autonomous Region in Muslim Mindanao (BARMM),Region,0,1,2023,20649,23192,30015,33133,,,,,,
+BARMM,Bangsamoro Autonomous Region in Muslim Mindanao (BARMM),Basilan,Province,0,0,2018,18624,19693,26670,28202,70.7,62.0,66.3,1,> 0 but <=10,3.4
+BARMM,Bangsamoro Autonomous Region in Muslim Mindanao (BARMM),Basilan,Province,0,0,2021,18531,19683,26538,28188,47.7,37.3,42.5,2,> 0 but <=10,6.3
+BARMM,Bangsamoro Autonomous Region in Muslim Mindanao (BARMM),Basilan,Province,0,0,2023,21745,23096,31141,33074,38.1,29.4,33.7,3,> 0 but <=10,6.5
+Region III,Region III (Central Luzon),Bataan,Province,0,0,2018,19922,21083,28529,30192,7.5,4.2,5.8,6,> 10 but <=20,14.4
+Region III,Region III (Central Luzon),Bataan,Province,0,0,2021,20517,21802,29382,31221,11.0,7.0,9.0,6,> 10 but <=20,11.3
+Region III,Region III (Central Luzon),Bataan,Province,0,0,2023,23932,25510,34272,36532,8.1,5.0,6.6,6,> 10 but <=20,12.2
+Region II,Region II (Cagayan Valley),Batanes,Province,0,0,2018,26129,27715,37419,39689,8.6,4.5,6.5,6,> 20,15.9
+Region II,Region II (Cagayan Valley),Batanes,Province,0,0,2021,24635,25892,35278,37079,4.0,1.2,2.6,6,> 20,27.5
+Region II,Region II (Cagayan Valley),Batanes,Province,0,0,2023,27386,28894,39218,41378,5.1,1.6,3.3,6,> 20,27.0
+Region IV-A,Region IV-A (CALABARZON),Batangas,Province,0,0,2018,22606,24126,32373,34549,10.7,6.4,8.6,6,> 10 but <=20,12.7
+Region IV-A,Region IV-A (CALABARZON),Batangas,Province,0,0,2021,20812,22141,29804,31706,5.9,2.7,4.3,6,> 10 but <=20,19.2
+Region IV-A,Region IV-A (CALABARZON),Batangas,Province,0,0,2023,24023,25552,34403,36592,6.4,3.3,4.9,6,> 10 but <=20,16.2
+CAR,Cordillera Administrative Region (CAR),Benguet,Province,0,0,2018,16598,17397,23769,24914,5.4,3.1,4.2,6,> 10 but <=20,14.1
+CAR,Cordillera Administrative Region (CAR),Benguet,Province,0,0,2021,18639,19628,26693,28108,4.7,3.1,3.9,6,> 10 but <=20,10.9
+CAR,Cordillera Administrative Region (CAR),Benguet,Province,0,0,2023,21375,22496,30610,32216,3.5,1.6,2.5,6,> 10 but <=20,18.5
+Region VIII,Region VIII (Eastern Visayas),Biliran,Province,0,0,2018,16868,17756,24156,25428,16.3,11.1,13.7,5,> 10 but <=20,9.6
+Region VIII,Region VIII (Eastern Visayas),Biliran,Province,0,0,2021,19748,20914,28280,29949,23.3,16.6,19.9,5,> 10 but <=20,8.5
+Region VIII,Region VIII (Eastern Visayas),Biliran,Province,0,0,2023,19865,20949,28447,30000,10.2,6.7,8.5,6,> 10 but <=20,10.7
+Region VII,Region VII (Central Visayas),Bohol,Province,0,0,2018,18190,18897,26049,27062,18.5,12.4,15.5,5,> 10 but <=20,10.0
+Region VII,Region VII (Central Visayas),Bohol,Province,0,0,2021,18675,19628,26744,28109,22.0,16.2,19.1,5,> 10 but <=20,7.7
+Region VII,Region VII (Central Visayas),Bohol,Province,0,0,2023,21481,22457,30761,32159,17.8,11.8,14.8,5,> 10 but <=20,10.2
+Region X,Region X (Northern Mindanao),Bukidnon,Province,0,0,2018,17603,18393,25208,26340,25.5,19.1,22.3,4,> 0 but <=10,7.3
+Region X,Region X (Northern Mindanao),Bukidnon,Province,0,0,2021,19706,20775,28220,29750,26.9,18.7,22.8,4,> 0 but <=10,9.2
+Region X,Region X (Northern Mindanao),Bukidnon,Province,0,0,2023,22498,23754,32218,34017,23.8,16.7,20.2,4,> 0 but <=10,8.9
+Region III,Region III (Central Luzon),Bulacan,Province,0,0,2018,18405,19336,26357,27689,4.9,2.2,3.5,6,> 10 but <=20,19.3
+Region III,Region III (Central Luzon),Bulacan,Province,0,0,2021,23018,24420,32962,34971,10.6,6.0,8.3,6,> 10 but <=20,14.2
+Region III,Region III (Central Luzon),Bulacan,Province,0,0,2023,27370,29094,39195,41665,7.6,4.5,6.0,6,> 10 but <=20,12.7
+Region II,Region II (Cagayan Valley),Cagayan,Province,0,0,2018,17193,18041,24621,25835,14.9,10.1,12.5,5,> 10 but <=20,9.7
+Region II,Region II (Cagayan Valley),Cagayan,Province,0,0,2021,18755,19824,26858,28388,9.3,5.4,7.3,6,> 10 but <=20,13.6
+Region II,Region II (Cagayan Valley),Cagayan,Province,0,0,2023,20822,21984,29819,31482,7.6,3.8,5.7,6,> 10 but <=20,16.7
+Region V,Region V (Bicol Region),Camarines Norte,Province,0,0,2018,17309,18016,24787,25800,25.5,19.3,22.4,4,> 0 but <=10,7.1
+Region V,Region V (Bicol Region),Camarines Norte,Province,0,0,2021,19034,20033,27258,28688,19.8,13.4,16.6,5,> 0 but <=10,9.8
+Region V,Region V (Bicol Region),Camarines Norte,Province,0,0,2023,23310,24568,33382,35183,20.2,15.2,17.7,5,> 0 but <=10,7.2
+Region V,Region V (Bicol Region),Camarines Sur,Province,0,0,2018,16854,17423,24136,24950,24.5,17.4,21.0,4,> 0 but <=10,8.7
+Region V,Region V (Bicol Region),Camarines Sur,Province,0,0,2021,19769,20715,28309,29664,33.9,25.7,29.8,4,> 0 but <=10,7.1
+Region V,Region V (Bicol Region),Camarines Sur,Province,0,0,2023,23295,24532,33360,35131,26.0,18.9,22.4,4,> 0 but <=10,8.1
+Region X,Region X (Northern Mindanao),Camiguin,Province,0,0,2018,17959,18670,25718,26736,21.4,14.5,17.9,5,> 10 but <=20,9.9
+Region X,Region X (Northern Mindanao),Camiguin,Province,0,0,2021,19643,20557,28130,29438,17.7,11.8,14.7,5,> 10 but <=20,10.3
+Region X,Region X (Northern Mindanao),Camiguin,Province,0,0,2023,22326,23383,31972,33485,11.9,6.8,9.4,6,> 10 but <=20,13.8
+Region VI,Region VI (Western Visayas),Capiz,Province,0,0,2018,15798,16515,22623,23651,5.3,2.9,4.1,6,> 10 but <=20,15.1
+Region VI,Region VI (Western Visayas),Capiz,Province,0,0,2021,18405,19413,26356,27801,8.1,4.1,6.1,6,> 10 but <=20,17.0
+Region VI,Region VI (Western Visayas),Capiz,Province,0,0,2023,22912,24166,32812,34607,12.4,7.3,9.8,6,> 10 but <=20,13.2
+Region V,Region V (Bicol Region),Catanduanes,Province,0,0,2018,17015,17946,24366,25700,16.8,11.9,14.4,5,> 0 but <=10,8.7
+Region V,Region V (Bicol Region),Catanduanes,Province,0,0,2021,19535,20775,27975,29750,19.7,13.9,16.8,5,> 0 but <=10,8.7
+Region V,Region V (Bicol Region),Catanduanes,Province,0,0,2023,22187,23499,31773,33651,27.2,19.8,23.5,4,> 0 but <=10,8.1
+Region IV-A,Region IV-A (CALABARZON),Cavite,Province,0,0,2018,20032,20629,28687,29542,5.0,2.4,3.7,6,> 10 but <=20,18.3
+Region IV-A,Region IV-A (CALABARZON),Cavite,Province,0,0,2021,24369,25370,34898,36332,9.1,5.1,7.1,6,> 10 but <=20,14.6
+Region IV-A,Region IV-A (CALABARZON),Cavite,Province,0,0,2023,28424,29332,40705,42005,5.7,2.9,4.3,6,> 10 but <=20,16.4
+Region VII,Region VII (Central Visayas),Cebu,Province,0,0,2018,17738,18558,25401,26576,13.4,9.2,11.3,5,> 0 but <=10,9.6
+Region VII,Region VII (Central Visayas),Cebu,Province,0,0,2021,22984,24462,32915,35030,25.9,19.7,22.8,4,> 0 but <=10,6.9
+Region VII,Region VII (Central Visayas),Cebu,Province,0,0,2023,24177,25618,34623,36687,13.4,10.0,11.7,5,> 0 but <=10,7.5
+CAR,Cordillera Administrative Region (CAR),Cordillera Administrative Region (CAR),Region,0,1,2018,17299,18278,24790,25827,,,,,,
+CAR,Cordillera Administrative Region (CAR),Cordillera Administrative Region (CAR),Region,0,1,2021,19629,20733,28147,28938,,,,,,
+CAR,Cordillera Administrative Region (CAR),Cordillera Administrative Region (CAR),Region,0,1,2023,21958,23907,31434,33464,,,,,,
+Region XII,Region XII (SOCCSKSARGEN),Cotabato,Province,0,0,2018,17351,18069,24847,25875,28.5,18.7,23.6,4,> 10 but <=20,10.6
+Region XII,Region XII (SOCCSKSARGEN),Cotabato,Province,0,0,2021,18946,19939,27132,28554,28.1,19.1,23.6,4,> 10 but <=20,9.8
+Region XII,Region XII (SOCCSKSARGEN),Cotabato,Province,0,0,2023,21462,22461,30734,32165,22.8,13.1,18.0,5,> 10 but <=20,13.8
+,,Cotabato City,Province,0,0,2018,,,,,39.9,30.5,35.2,3,,
+,,Cotabato City,Province,0,0,2021,,,,,36.3,26.3,31.3,3,,
+,,Cotabato City,Province,0,0,2023,,,,,38.9,27.7,33.3,3,,
+Region XI,Region XI (Davao Region),Davao de Oro,Province,0,0,2018,17680,18471,25318,26452,21.6,15.5,18.6,5,> 10 but <=20,8.4
+Region XI,Region XI (Davao Region),Davao de Oro,Province,0,0,2021,17953,18662,25710,26724,20.9,14.6,17.7,5,> 10 but <=20,9.0
+Region XI,Region XI (Davao Region),Davao de Oro,Province,0,0,2023,20370,21139,29171,30272,8.9,5.2,7.1,6,> 10 but <=20,13.3
+Region XI,Region XI (Davao Region),Davao del Norte,Province,0,0,2018,18531,19171,26538,27454,12.9,7.6,10.3,5,> 10 but <=20,13.3
+Region XI,Region XI (Davao Region),Davao del Norte,Province,0,0,2021,18656,19393,26717,27772,9.6,5.0,7.3,6,> 10 but <=20,16.1
+Region XI,Region XI (Davao Region),Davao del Norte,Province,0,0,2023,21319,22164,30530,31740,9.7,4.9,7.3,6,> 10 but <=20,16.7
+Region XI,Region XI (Davao Region),Davao del Sur,Province,0,0,2018,17501,18373,25063,26311,10.4,5.8,8.1,6,> 20,14.3
+Region XI,Region XI (Davao Region),Davao del Sur,Province,0,0,2021,19909,21046,28511,30138,8.8,5.7,7.2,6,> 20,10.7
+Region XI,Region XI (Davao Region),Davao del Sur,Province,0,0,2023,21099,22242,30215,31852,12.9,5.4,9.1,6,> 20,20.8
+Region XI,Region XI (Davao Region),Davao Occidental,Province,0,0,2018,17501,18373,25063,26311,36.1,27.7,31.9,3,> 10 but <=20,6.8
+Region XI,Region XI (Davao Region),Davao Occidental,Province,0,0,2021,19909,21046,28511,30138,39.4,29.6,34.5,3,> 10 but <=20,7.2
+Region XI,Region XI (Davao Region),Davao Occidental,Province,0,0,2023,19892,21101,28487,30218,24.4,15.2,19.8,5,> 10 but <=20,11.9
+Region XI,Region XI (Davao Region),Davao Oriental,Province,0,0,2018,18109,18936,25933,27117,31.3,24.1,27.7,4,> 0 but <=10,6.7
+Region XI,Region XI (Davao Region),Davao Oriental,Province,0,0,2021,19083,20178,27328,28897,25.3,18.3,21.8,4,> 0 but <=10,8.2
+Region XI,Region XI (Davao Region),Davao Oriental,Province,0,0,2023,22950,24298,32865,34796,32.6,25.5,29.1,4,> 0 but <=10,6.3
+Region XIII,Region XIII (Caraga),Dinagat Islands,Province,0,0,2018,18377,19420,26316,27810,31.8,21.2,26.5,4,> 0 but <=10,10.2
+Region XIII,Region XIII (Caraga),Dinagat Islands,Province,0,0,2021,20155,21389,28863,30630,31.3,20.8,26.1,4,> 0 but <=10,10.2
+Region XIII,Region XIII (Caraga),Dinagat Islands,Province,0,0,2023,23586,24988,33776,35784,27.0,19.3,23.1,4,> 0 but <=10,8.4
+Region VIII,Region VIII (Eastern Visayas),Eastern Samar,Province,0,0,2018,20299,20890,29070,29916,45.1,36.7,40.9,2,> 0 but <=10,5.2
+Region VIII,Region VIII (Eastern Visayas),Eastern Samar,Province,0,0,2021,20171,20968,28886,30028,34.1,24.7,29.4,4,> 0 but <=10,8.1
+Region VIII,Region VIII (Eastern Visayas),Eastern Samar,Province,0,0,2023,22473,23321,32182,33397,28.6,20.8,24.7,4,> 0 but <=10,8.0
+Region VI,Region VI (Western Visayas),Guimaras,Province,0,0,2018,18054,19093,25855,27342,9.3,4.3,6.8,6,> 20,18.8
+Region VI,Region VI (Western Visayas),Guimaras,Province,0,0,2021,18865,19996,27016,28635,9.3,5.4,7.3,6,> 20,13.5
+Region VI,Region VI (Western Visayas),Guimaras,Province,0,0,2023,21129,22354,30258,32012,5.7,1.8,3.8,6,> 20,26.5
+CAR,Cordillera Administrative Region (CAR),Ifugao,Province,0,0,2018,18447,19127,26417,27391,12.9,7.0,9.9,6,> 10 but <=20,15.1
+CAR,Cordillera Administrative Region (CAR),Ifugao,Province,0,0,2021,20058,20950,28724,30001,8.2,3.9,6.0,6,> 10 but <=20,18.2
+CAR,Cordillera Administrative Region (CAR),Ifugao,Province,0,0,2023,20906,21851,29938,31292,5.9,3.3,4.6,6,> 10 but <=20,14.6
+Region I,Region I (Ilocos Region),Ilocos Norte,Province,0,0,2018,18623,19536,26669,27976,4.4,1.7,3.1,6,> 20,22.2
+Region I,Region I (Ilocos Region),Ilocos Norte,Province,0,0,2021,21571,22685,30891,32486,2.7,0.8,1.7,6,> 20,28.4
+Region I,Region I (Ilocos Region),Ilocos Norte,Province,0,0,2023,24538,25874,35139,37053,0.5,0.0,0.3,6,> 20,49.2
+Region I,Region I (Ilocos Region),Ilocos Sur,Province,0,0,2018,17023,17886,24378,25613,7.0,3.9,5.5,6,> 10 but <=20,14.6
+Region I,Region I (Ilocos Region),Ilocos Sur,Province,0,0,2021,22814,24024,32671,34403,13.8,9.2,11.5,5,> 10 but <=20,10.4
+Region I,Region I (Ilocos Region),Ilocos Sur,Province,0,0,2023,24577,25913,35195,37108,6.8,3.5,5.2,6,> 10 but <=20,16.5
+Region VI,Region VI (Western Visayas),Iloilo,Province,0,0,2018,18164,19104,26012,27357,14.3,9.9,12.1,5,> 0 but <=10,9.3
+Region VI,Region VI (Western Visayas),Iloilo,Province,0,0,2021,19324,20462,27673,29303,15.4,9.9,12.6,5,> 0 but <=10,11.0
+Region VI,Region VI (Western Visayas),Iloilo,Province,0,0,2023,23180,24587,33195,35210,13.1,9.0,11.1,5,> 0 but <=10,9.4
+Region II,Region II (Cagayan Valley),Isabela,Province,0,0,2018,17617,18674,25228,26742,15.9,10.5,13.2,5,> 10 but <=20,10.6
+Region II,Region II (Cagayan Valley),Isabela,Province,0,0,2021,20222,21572,28958,30892,19.0,12.9,15.9,5,> 10 but <=20,9.8
+Region II,Region II (Cagayan Valley),Isabela,Province,0,0,2023,23687,25348,33922,36299,10.4,6.3,8.4,6,> 10 but <=20,12.6
+Region IX,Region IX (Zamboanga Peninsula),Isabela City,Province,0,0,2018,17745,18842,25412,26982,48.5,34.7,41.6,2,> 10 but <=20,8.5
+Region IX,Region IX (Zamboanga Peninsula),Isabela City,Province,0,0,2021,16263,17190,23290,24616,16.1,9.4,12.7,5,> 10 but <=20,13.4
+Region IX,Region IX (Zamboanga Peninsula),Isabela City,Province,0,0,2023,20316,21491,29093,30776,13.4,6.7,10.0,5,> 10 but <=20,17.0
+CAR,Cordillera Administrative Region (CAR),Kalinga,Province,0,0,2018,16862,17708,24147,25359,11.4,6.9,9.2,6,> 20,12.5
+CAR,Cordillera Administrative Region (CAR),Kalinga,Province,0,0,2021,17728,18713,25387,26797,7.7,3.6,5.6,6,> 20,18.7
+CAR,Cordillera Administrative Region (CAR),Kalinga,Province,0,0,2023,21041,22251,30131,31865,3.7,1.4,2.6,6,> 20,22.4
+Region I,Region I (Ilocos Region),La Union,Province,0,0,2018,15651,16333,22413,23389,4.0,1.8,2.9,6,> 10 but <=20,19.6
+Region I,Region I (Ilocos Region),La Union,Province,0,0,2021,19391,20304,27769,29077,8.4,4.9,6.6,6,> 10 but <=20,13.3
+Region I,Region I (Ilocos Region),La Union,Province,0,0,2023,23119,24278,33107,34768,8.1,4.5,6.3,6,> 10 but <=20,14.5
+Region IV-A,Region IV-A (CALABARZON),Laguna,Province,0,0,2018,16025,16894,22948,24194,3.8,1.6,2.7,6,> 10 but <=20,20.1
+Region IV-A,Region IV-A (CALABARZON),Laguna,Province,0,0,2021,20253,21568,29004,30886,8.9,4.9,6.9,6,> 10 but <=20,14.6
+Region IV-A,Region IV-A (CALABARZON),Laguna,Province,0,0,2023,25587,27229,36642,38993,6.9,4.0,5.4,6,> 10 but <=20,13.3
+Region X,Region X (Northern Mindanao),Lanao del Norte,Province,0,0,2018,16927,17640,24240,25262,21.6,16.5,19.0,5,> 0 but <=10,6.9
+Region X,Region X (Northern Mindanao),Lanao del Norte,Province,0,0,2021,19739,20710,28268,29658,29.2,21.9,25.5,4,> 0 but <=10,7.3
+Region X,Region X (Northern Mindanao),Lanao del Norte,Province,0,0,2023,22723,23803,32541,34087,28.7,21.7,25.2,4,> 0 but <=10,7.1
+BARMM,Bangsamoro Autonomous Region in Muslim Mindanao (BARMM),Lanao del Sur,Province,0,0,2018,20381,21233,29187,30407,68.8,59.5,64.2,1,> 10 but <=20,3.7
+BARMM,Bangsamoro Autonomous Region in Muslim Mindanao (BARMM),Lanao del Sur,Province,0,0,2021,20260,21225,29013,30395,9.0,5.8,7.4,6,> 10 but <=20,11.2
+BARMM,Bangsamoro Autonomous Region in Muslim Mindanao (BARMM),Lanao del Sur,Province,0,0,2023,23363,24445,33458,35006,14.5,9.6,12.1,5,> 10 but <=20,10.3
+Region VIII,Region VIII (Eastern Visayas),Leyte,Province,0,0,2018,16389,17040,23470,24401,24.6,18.7,21.7,4,> 0 but <=10,6.9
+Region VIII,Region VIII (Eastern Visayas),Leyte,Province,0,0,2021,18417,19380,26373,27752,23.9,17.6,20.8,4,> 0 but <=10,7.7
+Region VIII,Region VIII (Eastern Visayas),Leyte,Province,0,0,2023,23375,24518,33474,35110,23.3,17.8,20.6,4,> 0 but <=10,6.9
+BARMM,Bangsamoro Autonomous Region in Muslim Mindanao (BARMM),Maguindanao,Province,0,0,2018,17415,18302,24939,26209,46.6,34.7,40.6,2,> 0 but <=10,7.4
+BARMM,Bangsamoro Autonomous Region in Muslim Mindanao (BARMM),Maguindanao,Province,0,0,2021,17555,18536,25139,26544,34.6,24.9,29.8,4,> 0 but <=10,8.3
+BARMM,Bangsamoro Autonomous Region in Muslim Mindanao (BARMM),Maguindanao,Province,0,0,2023,19246,20373,27562,29176,33.5,27.2,30.4,3,> 0 but <=10,5.3
+BARMM,Bangsamoro Autonomous Region in Muslim Mindanao (BARMM),Maguindanao del Norte,HUC,0,0,2023,19246,20373,27562,29176,32.2,24.7,28.4,4,> 0 but <=10,6.7
+BARMM,Bangsamoro Autonomous Region in Muslim Mindanao (BARMM),Maguindanao del Sur,HUC,0,0,2023,19246,20373,27562,29176,37.0,27.2,32.1,3,> 0 but <=10,7.8
+MIMAROPA,MIMAROPA Region,Marinduque,Province,0,0,2018,16788,17695,24042,25339,12.0,7.9,10.0,5,> 10 but <=20,10.6
+MIMAROPA,MIMAROPA Region,Marinduque,Province,0,0,2021,18805,19978,26930,28609,18.1,13.2,15.6,5,> 10 but <=20,8.1
+MIMAROPA,MIMAROPA Region,Marinduque,Province,0,0,2023,21220,22510,30388,32235,10.4,6.6,8.5,6,> 10 but <=20,11.2
+Region V,Region V (Bicol Region),Masbate,Province,0,0,2018,15974,16780,22875,24029,29.6,22.0,25.8,4,> 10 but <=20,7.5
+Region V,Region V (Bicol Region),Masbate,Province,0,0,2021,17772,18765,25450,26872,23.6,16.7,20.2,4,> 10 but <=20,8.7
+Region V,Region V (Bicol Region),Masbate,Province,0,0,2023,19888,21001,28480,30075,15.5,10.2,12.9,5,> 10 but <=20,10.5
+MIMAROPA,MIMAROPA Region,MIMAROPA Region,Region,0,1,2018,16180,16048,23200,23656,,,,,,
+MIMAROPA,MIMAROPA Region,MIMAROPA Region,Region,0,1,2021,18333,18989,26192,26697,,,,,,
+MIMAROPA,MIMAROPA Region,MIMAROPA Region,Region,0,1,2023,20817,22050,30202,31293,,,,,,
+Region X,Region X (Northern Mindanao),Misamis Occidental,Province,0,0,2018,16988,17733,24328,25394,22.8,16.1,19.5,5,> 0 but <=10,8.7
+Region X,Region X (Northern Mindanao),Misamis Occidental,Province,0,0,2021,20774,21879,29749,31332,21.9,14.6,18.3,5,> 0 but <=10,10.2
+Region X,Region X (Northern Mindanao),Misamis Occidental,Province,0,0,2023,24009,25314,34382,36250,25.6,19.7,22.6,4,> 0 but <=10,6.7
+Region X,Region X (Northern Mindanao),Misamis Oriental,Province,0,0,2018,16479,17132,23598,24534,13.1,9.8,11.4,5,> 0 but <=10,7.4
+Region X,Region X (Northern Mindanao),Misamis Oriental,Province,0,0,2021,19309,20160,27651,28870,14.8,11.1,13.0,5,> 0 but <=10,7.4
+Region X,Region X (Northern Mindanao),Misamis Oriental,Province,0,0,2023,23547,24473,33720,35047,13.6,10.3,12.0,5,> 0 but <=10,7.1
+CAR,Cordillera Administrative Region (CAR),Mt. Province,Province,0,0,2018,19290,20354,27624,29148,20.6,13.7,17.1,5,> 10 but <=20,10.3
+CAR,Cordillera Administrative Region (CAR),Mt. Province,Province,0,0,2021,21429,22785,30688,32630,18.4,12.1,15.3,5,> 10 but <=20,10.5
+CAR,Cordillera Administrative Region (CAR),Mt. Province,Province,0,0,2023,24936,26529,35709,37991,13.1,7.9,10.5,5,> 10 but <=20,12.5
+NCR,National Capital Region (NCR),National Capital Region (NCR),Region,0,1,2018,,20029,,28682,,,,,,
+NCR,National Capital Region (NCR),National Capital Region (NCR),Region,0,1,2021,,23029,,32978,,,,,,
+NCR,National Capital Region (NCR),National Capital Region (NCR),Region,0,1,2023,,26334,,37711,,,,,,
+NIR,Negros Island Region (NIR),Negros Island Region (NIR),Region,0,1,2018,16810,17166,23997,24475,,,,,,
+NIR,Negros Island Region (NIR),Negros Island Region (NIR),Region,0,1,2021,18044,19021,25862,27243,,,,,,
+NIR,Negros Island Region (NIR),Negros Island Region (NIR),Region,0,1,2023,22492,24507,32343,35262,,,,,,
+NIR,Negros Island Region (NIR),Negros Occidental,Province,0,0,2018,16188,16780,23183,24030,17.5,11.5,14.5,5,> 0 but <=10,10.5
+NIR,Negros Island Region (NIR),Negros Occidental,Province,0,0,2021,18189,19040,26047,27266,19.1,13.7,16.4,5,> 0 but <=10,8.3
+NIR,Negros Island Region (NIR),Negros Occidental,Province,0,0,2023,24221,25283,34685,36207,25.9,18.3,22.1,4,> 0 but <=10,8.8
+NIR,Negros Island Region (NIR),Negros Oriental,Province,0,0,2018,17273,18123,24736,25953,23.1,15.7,19.4,5,> 0 but <=10,9.6
+NIR,Negros Island Region (NIR),Negros Oriental,Province,0,0,2021,17953,18963,25710,27156,27.8,19.5,23.6,4,> 0 but <=10,9.0
+NIR,Negros Island Region (NIR),Negros Oriental,Province,0,0,2023,21039,22166,30129,31742,29.4,20.8,25.1,4,> 0 but <=10,8.8
+Region VIII,Region VIII (Eastern Visayas),Northern Samar,Province,0,0,2018,18081,18847,25893,26989,31.6,23.7,27.6,4,> 0 but <=10,7.3
+Region VIII,Region VIII (Eastern Visayas),Northern Samar,Province,0,0,2021,18536,19506,26544,27933,22.3,16.3,19.3,5,> 0 but <=10,8.0
+Region VIII,Region VIII (Eastern Visayas),Northern Samar,Province,0,0,2023,23313,24238,33386,34710,25.3,18.3,21.8,4,> 0 but <=10,8.2
+Region III,Region III (Central Luzon),Nueva Ecija,Province,0,0,2018,17638,18604,25259,26641,8.3,4.9,6.6,6,> 10 but <=20,13.4
+Region III,Region III (Central Luzon),Nueva Ecija,Province,0,0,2021,19952,21179,28572,30329,12.4,7.5,10.0,5,> 10 but <=20,12.7
+Region III,Region III (Central Luzon),Nueva Ecija,Province,0,0,2023,24714,26313,35392,37681,8.9,4.8,6.9,6,> 10 but <=20,15.3
+Region II,Region II (Cagayan Valley),Nueva Vizcaya,Province,0,0,2018,17236,18152,24682,25995,14.6,8.7,11.6,5,> 10 but <=20,12.9
+Region II,Region II (Cagayan Valley),Nueva Vizcaya,Province,0,0,2021,17740,18754,25404,26856,13.8,7.9,10.8,5,> 10 but <=20,13.9
+Region II,Region II (Cagayan Valley),Nueva Vizcaya,Province,0,0,2023,19932,21106,28544,30225,9.2,5.3,7.3,6,> 10 but <=20,13.7
+MIMAROPA,MIMAROPA Region,Occidental Mindoro,Province,0,0,2018,14566,15335,20859,21961,20.2,11.9,16.1,5,> 10 but <=20,13.1
+MIMAROPA,MIMAROPA Region,Occidental Mindoro,Province,0,0,2021,18053,19174,25852,27459,26.8,19.1,23.0,4,> 10 but <=20,8.6
+MIMAROPA,MIMAROPA Region,Occidental Mindoro,Province,0,0,2023,20007,21180,28651,30330,26.2,15.0,20.6,4,> 10 but <=20,13.8
+MIMAROPA,MIMAROPA Region,Oriental Mindoro,Province,0,0,2018,16782,17729,24033,25389,10.0,4.6,7.3,6,> 10 but <=20,19.0
+MIMAROPA,MIMAROPA Region,Oriental Mindoro,Province,0,0,2021,18185,19341,26042,27697,16.5,9.1,12.8,5,> 10 but <=20,14.7
+MIMAROPA,MIMAROPA Region,Oriental Mindoro,Province,0,0,2023,21403,22761,30651,32595,17.5,10.7,14.1,5,> 10 but <=20,12.3
+MIMAROPA,MIMAROPA Region,Palawan,Province,0,0,2018,16161,16956,23144,24282,10.3,6.2,8.2,6,> 10 but <=20,12.7
+MIMAROPA,MIMAROPA Region,Palawan,Province,0,0,2021,16501,17449,23631,24987,11.4,7.4,9.4,6,> 10 but <=20,10.9
+MIMAROPA,MIMAROPA Region,Palawan,Province,0,0,2023,20393,21495,29203,30781,19.8,11.7,15.8,5,> 10 but <=20,13.1
+Region III,Region III (Central Luzon),Pampanga,Province,0,0,2018,17962,18914,25722,27086,3.3,0.9,2.1,6,> 20,29.3
+Region III,Region III (Central Luzon),Pampanga,Province,0,0,2021,22528,24003,32262,34373,3.9,1.9,2.9,6,> 20,17.2
+Region III,Region III (Central Luzon),Pampanga,Province,0,0,2023,25810,27495,36961,39374,1.5,0.6,1.0,6,> 20,23.3
+Region I,Region I (Ilocos Region),Pangasinan,Province,0,0,2018,19274,20384,27602,29191,11.5,7.1,9.3,6,> 10 but <=20,12.0
+Region I,Region I (Ilocos Region),Pangasinan,Province,0,0,2021,21516,22881,30812,32766,16.2,11.5,13.9,5,> 10 but <=20,8.7
+Region I,Region I (Ilocos Region),Pangasinan,Province,0,0,2023,23735,25232,33990,36134,14.0,8.7,11.4,5,> 10 but <=20,12.0
+PHL,Philippines,PHILIPPINES,National,1,0,2018,17949,18642,25449,26732,,,,,,1.4
+PHL,Philippines,PHILIPPINES,National,1,0,2021,19624,21126,28039,30370,,,,,,1.4
+PHL,Philippines,PHILIPPINES,National,1,0,2023,22441,24183,32161,35362,,,,,,1.5
+Region IV-A,Region IV-A (CALABARZON),Quezon,Province,0,0,2018,15771,16473,22585,23590,12.0,6.7,9.3,6,> 10 but <=20,14.7
+Region IV-A,Region IV-A (CALABARZON),Quezon,Province,0,0,2021,18774,19778,26886,28324,19.5,13.1,16.3,5,> 10 but <=20,10.1
+Region IV-A,Region IV-A (CALABARZON),Quezon,Province,0,0,2023,20037,21063,28695,30163,8.9,5.0,6.9,6,> 10 but <=20,14.4
+Region II,Region II (Cagayan Valley),Quirino,Province,0,0,2018,16408,17334,23497,24823,10.9,6.9,8.9,6,> 10 but <=20,11.4
+Region II,Region II (Cagayan Valley),Quirino,Province,0,0,2021,18872,20068,27026,28739,7.9,4.4,6.2,6,> 10 but <=20,14.6
+Region II,Region II (Cagayan Valley),Quirino,Province,0,0,2023,20368,21618,29168,30958,8.5,4.8,6.7,6,> 10 but <=20,14.0
+Region I,Region I (Ilocos Region),Region I (Ilocos Region),Region,0,1,2018,18982,19973,26827,28532,,,,,,
+Region I,Region I (Ilocos Region),Region I (Ilocos Region),Region,0,1,2021,21640,22779,30785,32602,,,,,,
+Region I,Region I (Ilocos Region),Region I (Ilocos Region),Region,0,1,2023,23698,25089,33979,36123,,,,,,
+Region II,Region II (Cagayan Valley),Region II (Cagayan Valley),Region,0,1,2018,17395,18394,24905,26358,,,,,,
+Region II,Region II (Cagayan Valley),Region II (Cagayan Valley),Region,0,1,2021,19485,21382,27815,30466,,,,,,
+Region II,Region II (Cagayan Valley),Region II (Cagayan Valley),Region,0,1,2023,21743,24713,31590,34629,,,,,,
+Region III,Region III (Central Luzon),Region III (Central Luzon),Region,0,1,2018,18400,19956,26018,28009,,,,,,
+Region III,Region III (Central Luzon),Region III (Central Luzon),Region,0,1,2021,21094,23495,31348,31754,,,,,,
+Region III,Region III (Central Luzon),Region III (Central Luzon),Region,0,1,2023,25533,27912,36247,40015,,,,,,
+Region IV-A,Region IV-A (CALABARZON),Region IV-A (CALABARZON),Region,0,1,2018,18015,19988,27224,28779,,,,,,
+Region IV-A,Region IV-A (CALABARZON),Region IV-A (CALABARZON),Region,0,1,2021,20385,22890,29146,32923,,,,,,
+Region IV-A,Region IV-A (CALABARZON),Region IV-A (CALABARZON),Region,0,1,2023,23656,27248,33340,38996,,,,,,
+Region IX,Region IX (Zamboanga Peninsula),Region IX (Zamboanga Peninsula),Region,0,1,2018,18017,19522,25354,26848,,,,,,
+Region IX,Region IX (Zamboanga Peninsula),Region IX (Zamboanga Peninsula),Region,0,1,2021,20894,19682,29061,27373,,,,,,
+Region IX,Region IX (Zamboanga Peninsula),Region IX (Zamboanga Peninsula),Region,0,1,2023,23630,24034,33191,34314,,,,,,
+Region V,Region V (Bicol Region),Region V (Bicol Region),Region,0,1,2018,16971,17862,24285,25547,,,,,,
+Region V,Region V (Bicol Region),Region V (Bicol Region),Region,0,1,2021,19147,20500,27360,29269,,,,,,
+Region V,Region V (Bicol Region),Region V (Bicol Region),Region,0,1,2023,23243,24621,33115,35365,,,,,,
+Region VI,Region VI (Western Visayas),Region VI (Western Visayas),Region,0,1,2018,17627,18130,25137,26370,,,,,,
+Region VI,Region VI (Western Visayas),Region VI (Western Visayas),Region,0,1,2021,19018,20068,27186,28640,,,,,,
+Region VI,Region VI (Western Visayas),Region VI (Western Visayas),Region,0,1,2023,23104,24128,32890,34700,,,,,,
+Region VII,Region VII (Central Visayas),Region VII (Central Visayas),Region,0,1,2018,17876,18589,25655,26600,,,,,,
+Region VII,Region VII (Central Visayas),Region VII (Central Visayas),Region,0,1,2021,22159,24249,31441,34698,,,,,,
+Region VII,Region VII (Central Visayas),Region VII (Central Visayas),Region,0,1,2023,23329,25294,33382,36285,,,,,,
+Region VIII,Region VIII (Eastern Visayas),Region VIII (Eastern Visayas),Region,0,1,2018,17656,17153,24999,24846,,,,,,
+Region VIII,Region VIII (Eastern Visayas),Region VIII (Eastern Visayas),Region,0,1,2021,18711,19463,26760,27818,,,,,,
+Region VIII,Region VIII (Eastern Visayas),Region VIII (Eastern Visayas),Region,0,1,2023,22439,24051,32118,34509,,,,,,
+Region X,Region X (Northern Mindanao),Region X (Northern Mindanao),Region,0,1,2018,17162,17813,24521,25444,,,,,,
+Region X,Region X (Northern Mindanao),Region X (Northern Mindanao),Region,0,1,2021,19756,20701,28364,29551,,,,,,
+Region X,Region X (Northern Mindanao),Region X (Northern Mindanao),Region,0,1,2023,22965,23944,33018,34486,,,,,,
+Region XI,Region XI (Davao Region),Region XI (Davao Region),Region,0,1,2018,17690,18605,25415,26619,,,,,,
+Region XI,Region XI (Davao Region),Region XI (Davao Region),Region,0,1,2021,19314,20080,27444,28887,,,,,,
+Region XI,Region XI (Davao Region),Region XI (Davao Region),Region,0,1,2023,21544,22478,30739,32254,,,,,,
+Region XII,Region XII (SOCCSKSARGEN),Region XII (SOCCSKSARGEN),Region,0,1,2018,16930,17955,24304,26083,,,,,,
+Region XII,Region XII (SOCCSKSARGEN),Region XII (SOCCSKSARGEN),Region,0,1,2021,17815,19481,25580,27740,,,,,,
+Region XII,Region XII (SOCCSKSARGEN),Region XII (SOCCSKSARGEN),Region,0,1,2023,20284,21017,28982,29873,,,,,,
+Region XIII,Region XIII (Caraga),Region XIII (Caraga),Region,0,1,2018,17527,18249,25174,26062,,,,,,
+Region XIII,Region XIII (Caraga),Region XIII (Caraga),Region,0,1,2021,18772,19830,26864,28327,,,,,,
+Region XIII,Region XIII (Caraga),Region XIII (Caraga),Region,0,1,2023,20439,21396,29276,30591,,,,,,
+Region IV-A,Region IV-A (CALABARZON),Rizal,Province,0,0,2018,18916,20004,27088,28647,4.5,2.2,3.3,6,> 10 but <=20,17.1
+Region IV-A,Region IV-A (CALABARZON),Rizal,Province,0,0,2021,21216,22588,30382,32346,5.7,2.9,4.3,6,> 10 but <=20,16.8
+Region IV-A,Region IV-A (CALABARZON),Rizal,Province,0,0,2023,25773,27386,36908,39217,7.1,4.2,5.6,6,> 10 but <=20,13.5
+MIMAROPA,MIMAROPA Region,Romblon,Province,0,0,2018,16785,17672,24036,25307,23.1,16.3,19.7,5,> 0 but <=10,8.8
+MIMAROPA,MIMAROPA Region,Romblon,Province,0,0,2021,20017,21203,28666,30364,34.5,27.5,31.0,3,> 0 but <=10,5.8
+MIMAROPA,MIMAROPA Region,Romblon,Province,0,0,2023,23243,24678,33285,35340,26.3,19.6,23.0,4,> 0 but <=10,7.4
+Region VIII,Region VIII (Eastern Visayas),Samar,Province,0,0,2018,16101,16684,23058,23892,26.0,18.3,22.2,4,> 0 but <=10,8.8
+Region VIII,Region VIII (Eastern Visayas),Samar,Province,0,0,2021,17592,18422,25193,26382,31.1,23.0,27.0,4,> 0 but <=10,7.6
+Region VIII,Region VIII (Eastern Visayas),Samar,Province,0,0,2023,20257,20829,29009,29829,28.5,21.3,24.9,4,> 0 but <=10,7.4
+Region XII,Region XII (SOCCSKSARGEN),Sarangani,Province,0,0,2018,15895,16552,22763,23704,42.5,29.7,36.1,3,> 10 but <=20,9.0
+Region XII,Region XII (SOCCSKSARGEN),Sarangani,Province,0,0,2021,16417,17206,23509,24640,38.2,28.8,33.5,3,> 10 but <=20,7.2
+Region XII,Region XII (SOCCSKSARGEN),Sarangani,Province,0,0,2023,18955,19908,27145,28510,27.9,18.2,23.1,4,> 10 but <=20,10.7
+NIR,Negros Island Region (NIR),Siquijor,Province,0,0,2018,17895,18735,25626,26830,10.1,4.4,7.2,6,> 20,20.2
+NIR,Negros Island Region (NIR),Siquijor,Province,0,0,2021,17353,18341,24851,26265,3.6,0.8,2.2,6,> 20,31.9
+NIR,Negros Island Region (NIR),Siquijor,Province,0,0,2023,21105,22290,30223,31921,5.4,1.7,3.5,6,> 20,26.7
+Region V,Region V (Bicol Region),Sorsogon,Province,0,0,2018,18126,19234,25957,27544,22.7,16.5,19.6,5,> 0 but <=10,8.1
+Region V,Region V (Bicol Region),Sorsogon,Province,0,0,2021,18853,20026,26999,28678,25.1,18.4,21.7,4,> 0 but <=10,7.8
+Region V,Region V (Bicol Region),Sorsogon,Province,0,0,2023,23911,25230,34242,36130,32.0,24.7,28.4,4,> 0 but <=10,6.5
+Region XII,Region XII (SOCCSKSARGEN),South Cotabato,Province,0,0,2018,17242,17836,24692,25542,16.7,10.8,13.7,5,> 10 but <=20,10.9
+Region XII,Region XII (SOCCSKSARGEN),South Cotabato,Province,0,0,2021,16730,17409,23958,24930,15.1,10.4,12.8,5,> 10 but <=20,9.4
+Region XII,Region XII (SOCCSKSARGEN),South Cotabato,Province,0,0,2023,19210,19988,27509,28624,12.5,7.6,10.1,5,> 10 but <=20,12.3
+Region VIII,Region VIII (Eastern Visayas),Southern Leyte,Province,0,0,2018,17928,18830,25674,26965,20.2,14.4,17.3,5,> 10 but <=20,8.5
+Region VIII,Region VIII (Eastern Visayas),Southern Leyte,Province,0,0,2021,20050,21214,28713,30379,18.6,13.3,16.0,5,> 10 but <=20,8.5
+Region VIII,Region VIII (Eastern Visayas),Southern Leyte,Province,0,0,2023,21925,23134,31398,33129,8.8,5.3,7.1,6,> 10 but <=20,12.5
+Region XII,Region XII (SOCCSKSARGEN),Sultan Kudarat,Province,0,0,2018,16497,17115,23625,24510,28.2,20.4,24.3,4,> 10 but <=20,8.2
+Region XII,Region XII (SOCCSKSARGEN),Sultan Kudarat,Province,0,0,2021,17495,18302,25054,26210,28.5,19.1,23.8,4,> 10 but <=20,10.1
+Region XII,Region XII (SOCCSKSARGEN),Sultan Kudarat,Province,0,0,2023,20069,21010,28740,30087,31.9,20.9,26.4,4,> 10 but <=20,10.6
+BARMM,Bangsamoro Autonomous Region in Muslim Mindanao (BARMM),Sulu,Province,0,0,2018,20006,21027,28650,30112,79.0,71.6,75.3,1,> 10 but <=20,2.5
+BARMM,Bangsamoro Autonomous Region in Muslim Mindanao (BARMM),Sulu,Province,0,0,2021,20056,21351,28721,30575,46.9,36.1,41.5,2,> 10 but <=20,6.7
+BARMM,Bangsamoro Autonomous Region in Muslim Mindanao (BARMM),Sulu,Province,0,0,2023,20829,21974,29829,31468,16.1,9.9,13.0,5,> 10 but <=20,12.2
+Region XIII,Region XIII (Caraga),Surigao del Norte,Province,0,0,2018,19538,20658,27979,29583,31.2,24.1,27.7,4,> 10 but <=20,6.5
+Region XIII,Region XIII (Caraga),Surigao del Norte,Province,0,0,2021,18195,19255,26056,27574,25.8,16.5,21.2,4,> 10 but <=20,11.2
+Region XIII,Region XIII (Caraga),Surigao del Norte,Province,0,0,2023,20658,21791,29583,31206,8.5,5.1,6.8,6,> 10 but <=20,12.9
+Region XIII,Region XIII (Caraga),Surigao del Sur,Province,0,0,2018,17218,17993,24657,25766,22.6,15.8,19.2,5,> 10 but <=20,9.0
+Region XIII,Region XIII (Caraga),Surigao del Sur,Province,0,0,2021,18217,19188,26088,27479,27.6,20.3,24.0,4,> 10 but <=20,7.8
+Region XIII,Region XIII (Caraga),Surigao del Sur,Province,0,0,2023,20060,21083,28727,30192,12.7,7.9,10.3,5,> 10 but <=20,11.9
+Region III,Region III (Central Luzon),Tarlac,Province,0,0,2018,17290,18163,24761,26010,9.4,6.1,7.7,6,> 10 but <=20,11.0
+Region III,Region III (Central Luzon),Tarlac,Province,0,0,2021,20078,21301,28753,30504,9.7,6.5,8.1,6,> 10 but <=20,9.8
+Region III,Region III (Central Luzon),Tarlac,Province,0,0,2023,24863,26510,35605,37964,8.8,4.6,6.7,6,> 10 but <=20,16.2
+BARMM,Bangsamoro Autonomous Region in Muslim Mindanao (BARMM),Tawi-tawi,Province,0,0,2018,14661,15387,20995,22035,17.7,12.4,15.1,5,> 0 but <=10,9.0
+BARMM,Bangsamoro Autonomous Region in Muslim Mindanao (BARMM),Tawi-tawi,Province,0,0,2021,18211,19278,26079,27607,33.9,22.4,28.1,4,> 0 but <=10,10.5
+BARMM,Bangsamoro Autonomous Region in Muslim Mindanao (BARMM),Tawi-tawi,Province,0,0,2023,21630,22970,30975,32895,38.4,26.2,32.3,3,> 0 but <=10,9.7
+Region III,Region III (Central Luzon),Zambales,Province,0,0,2018,20264,21438,29019,30700,13.1,8.7,10.9,5,> 0 but <=10,10.4
+Region III,Region III (Central Luzon),Zambales,Province,0,0,2021,23155,24657,33159,35311,20.2,15.3,17.7,5,> 0 but <=10,7.0
+Region III,Region III (Central Luzon),Zambales,Province,0,0,2023,27232,29040,38997,41587,13.8,9.7,11.8,5,> 0 but <=10,8.9
+Region IX,Region IX (Zamboanga Peninsula),Zamboanga del Norte,Province,0,0,2018,19708,20756,28223,29723,42.3,31.6,36.9,3,> 0 but <=10,7.3
+Region IX,Region IX (Zamboanga Peninsula),Zamboanga del Norte,Province,0,0,2021,23474,24875,33616,35622,45.4,36.1,40.8,2,> 0 but <=10,5.8
+Region IX,Region IX (Zamboanga Peninsula),Zamboanga del Norte,Province,0,0,2023,25831,27315,36992,39117,43.0,32.5,37.7,3,> 0 but <=10,7.1
+Region IX,Region IX (Zamboanga Peninsula),Zamboanga del Sur,Province,0,0,2018,16539,17351,23685,24848,20.0,14.9,17.4,5,> 0 but <=10,7.5
+Region IX,Region IX (Zamboanga Peninsula),Zamboanga del Sur,Province,0,0,2021,16494,17357,23620,24856,15.7,11.0,13.4,5,> 0 but <=10,8.9
+Region IX,Region IX (Zamboanga Peninsula),Zamboanga del Sur,Province,0,0,2023,22097,23225,31644,33259,22.6,17.3,20.0,4,> 0 but <=10,6.8
+Region IX,Region IX (Zamboanga Peninsula),Zamboanga Sibugay,Province,0,0,2018,16054,16719,22991,23943,31.3,22.9,27.1,4,> 0 but <=10,7.9
+Region IX,Region IX (Zamboanga Peninsula),Zamboanga Sibugay,Province,0,0,2021,17144,17971,24551,25736,29.8,22.2,26.0,4,> 0 but <=10,7.4
+Region IX,Region IX (Zamboanga Peninsula),Zamboanga Sibugay,Province,0,0,2023,18506,19403,26502,27786,20.6,14.9,17.8,5,> 0 but <=10,8.1
