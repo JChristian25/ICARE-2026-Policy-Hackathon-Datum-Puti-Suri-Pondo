@@ -1,3 +1,11 @@
 
 # Ignore data consolidation scripts
 scripts/
+
+# Ignore raw source archives (reproducible via scripts/)
+data/**/raw/
+**/raw/
+
+# Keep raw files locally only; exclude from GitHub
+**/raw/
+data/**/raw/
