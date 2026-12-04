@@ -233,7 +233,7 @@ df_gaa = pd.read_parquet("output/BetterGov_Open_Budget/open_budget_gaa_region_pa
 * All data here is aggregated at the LGU, provincial, regional, or national level and represents public sector information.
 * Interpret results responsibly and avoid making allegations of wrongdoing against specific individuals, schools, farmers, contractors, or LGUs.
 * When building predictive or scoring tools (e.g., "Fiscal Stress", "Learning Poverty Risk", or "Corruption Vulnerability"), the **decision rules** (weights, thresholds, baselines) must be transparently published alongside the tool.
-* Please see `docs/ETHICAL_USE.md` for full guidelines.
+* Please see `ETHICAL_USE.md` for full guidelines.
 
 ---
 
