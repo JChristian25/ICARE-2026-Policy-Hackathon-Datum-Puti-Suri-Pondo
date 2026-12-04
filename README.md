@@ -1,9 +1,7 @@
 # ICARE 2026 POLICY HACKATHON — OPEN DATA REPOSITORY
 ## Debugging the Bureaucracy: Decision Support Systems for Enhancing Public Sector Accountability
 
-Welcome to the official open data repository for the **ICARE 2026 Policy Hackathon**. This repository houses curated, cleaned, and consolidated datasets designed to help participants build automated, evidence-based decision-support tools for policymakers.
-
-*Note: All seven core dataset suites (BLGF, PSA Education, PSA Health, PSA Poverty, PSA Environment, PSA Agriculture & Crops, and BetterGov Open Data) are now consolidated, documented, and ready for analysis.*
+Welcome to the official open data repository for the **ICARE 2026 Policy Hackathon**. This repository houses curated, cleaned, and consolidated datasets designed to help participants build automated, evidence-based decision-support tools for better policy making.
 
 ---
 
