@@ -166,27 +166,6 @@ Depending on the datasets you choose to combine, you can build:
 │       ├── OpenHalalan/
 │       └── Open_Budget_Data/
 ├── docs/                                          # Official Data Dictionaries & Hackathon Materials
-│   ├── DATA_DICTIONARY_SRE.md
-│   ├── DATA_DICTIONARY_ARI.md
-│   ├── DATA_DICTIONARY_LDRRMF.md
-│   ├── DATA_DICTIONARY_SEF.md
-│   ├── DATA_DICTIONARY_ENR.md
-│   ├── DATA_DICTIONARY_REGION_BASIC_ED.md
-│   ├── DATA_DICTIONARY_REGION_LEARNING_LITERACY.md
-│   ├── DATA_DICTIONARY_REGION_TVET.md
-│   ├── DATA_DICTIONARY_NATIONAL_EDU_FINANCE.md
-│   ├── DATA_DICTIONARY_NATIONAL_HIGH_ED_SKILLS.md
-│   ├── DATA_DICTIONARY_HEALTH_*.md
-│   ├── DATA_DICTIONARY_POVERTY_*.md
-│   ├── DATA_DICTIONARY_ENVIRONMENT_*.md
-│   ├── DATA_DICTIONARY_CROP_*.md
-│   └── ETHICAL_USE.md
-├── output/                                        # Consolidated Analysis-Ready Panels & BetterGov Suites
-│   ├── BetterGov_DPWH/
-│   ├── BetterGov_Flood_Control/
-│   ├── BetterGov_OpenHalalan/
-│   └── BetterGov_Open_Budget/
-├── scripts/                                       # Inspection & Consolidation Pipelines
 └── requirements.txt                               # Recommended Python dependencies for data analysis
 
 ```
