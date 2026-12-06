@@ -240,7 +240,13 @@ def get_budget(request):
 
 @router.get("")
 def list_budget(request: Request, q: Annotated[BudgetQuery, Query()]):
-    rows, options = get_budget(request).matching(q)
+    budget = get_budget(request)
+    rows, options = budget.matching(q)
+    release_count = sum(row["release"] is not None for row in rows)
+    receipt_count = sum(row["receipt"] is not None for row in rows)
+    finding_count = sum(row["finding"] is not None for row in rows)
+    has_evidence = bool(release_count or receipt_count or finding_count
+                        or any(row["id"] in budget.transfers_by_lgu for row in rows))
     page = min(q.page, max(1, (len(rows) + PAGE_SIZE - 1) // PAGE_SIZE))
     start = (page - 1) * PAGE_SIZE
     return {
@@ -248,6 +254,13 @@ def list_budget(request: Request, q: Annotated[BudgetQuery, Query()]):
         "page": page, "page_size": PAGE_SIZE, "total": len(rows),
         "allotment": sum(row["allotment"] for row in rows),
         "statuses": Counter(row["status"] for row in rows),
+        "evidence_coverage": {
+            "total_records": len(rows),
+            "with_release_evidence": release_count,
+            "with_receipt_evidence": receipt_count,
+            "with_compliance_finding": finding_count,
+            "has_supplemental_evidence": has_evidence,
+        },
         "unmapped": sum(not row["mapped"] for row in rows),
         "source": SOURCE, "memo": MEMO, "boundaries": BOUNDARIES,
     }

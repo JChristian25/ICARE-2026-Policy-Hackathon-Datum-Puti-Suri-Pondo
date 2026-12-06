@@ -11,7 +11,7 @@ from unittest.mock import patch
 import streamlit as st
 from streamlit.testing.v1 import AppTest
 
-from suri_pondo.panels import AMOUNTS, MEETS, UNABLE, Panels, fiscal_issue
+from suri_pondo.panels import AMOUNTS, MEETS, UNABLE, Panels, fiscal_issue, number
 
 
 class FullPanelTests(unittest.TestCase):
@@ -62,6 +62,22 @@ class FullPanelTests(unittest.TestCase):
         self.assertFalse(fiscal_issue(row))
         row[AMOUNTS[4]] = Decimal("10.03")
         self.assertTrue(fiscal_issue(row))
+
+    def test_qrf_all_valid_filings_and_assessable_cohort(self):
+        raw = self.panels.raw["LDRRMF"]
+        valid = []
+        for row in raw.loc[raw.fiscal_year.eq(2024)].to_dict("records"):
+            row.update({column: number(row[column]) for column in AMOUNTS})
+            if not fiscal_issue(row):
+                valid.append(row)
+        self.assertEqual(sum(
+            row[AMOUNTS[2]] < row[AMOUNTS[4]] * Decimal("0.30") - Decimal("0.02")
+            for row in valid
+        ), 393)
+        agenda = self.panels.agendas[2024]
+        flagged = agenda["Statutory flags"].str.contains("QRF <30% (RA 10121 §21)", regex=False)
+        self.assertEqual(flagged.sum(), 393)
+        self.assertEqual((flagged & agenda.Result.ne(UNABLE)).sum(), 389)
 
 
 class WorkflowTests(unittest.TestCase):

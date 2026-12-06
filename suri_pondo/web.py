@@ -12,10 +12,11 @@ from pydantic import BaseModel, Field
 
 from .budget_flow import router as budget_flow_router, shared_budget_flow
 from .flood_contracts import router as flood_contracts_router, shared_flood_contracts
-from .panels import AMOUNTS, CLEAR, GROUPS, KEY, MEETS, UNABLE, Panels, ratio
+from .panels import AMOUNTS, CLEAR, GROUPS, KEY, MEETS, UNABLE, Panels, program_below, ratio
 
 DIST = Path(__file__).resolve().parents[1] / "frontend" / "dist"
 PAGE_SIZE = 25
+SCREENING_RULE = {"threshold_pct": 50, "operator": "lt", "years_required": 2}
 
 
 @asynccontextmanager
@@ -47,6 +48,18 @@ def csv_download(frame, name):
                     headers={"Content-Disposition": f'attachment; filename="{name}.csv"'})
 
 
+def screening_rates(meets, assessable, unable, observed):
+    return {"flagged_of_assessable_pct": 100 * meets / assessable if assessable else None,
+            "unable_of_observed_pct": 100 * unable / observed if observed else None}
+
+
+def decline_mask(panels, year, frame):
+    return pd.Series(
+        [panels.fell_below_50(year, key) for key in frame[KEY].itertuples(index=False, name=None)],
+        index=frame.index, dtype=bool,
+    )
+
+
 class AgendaQuery(BaseModel):
     year: int = 2024
     region: str = ""
@@ -63,7 +76,7 @@ def agenda_data(q):
     panels = app.state.panels
     if q.year not in panels.periods:
         raise HTTPException(422, "Choose an adjacent review period from the published panel.")
-    if q.result not in (MEETS, CLEAR, UNABLE, "All results", "All", ""):
+    if q.result not in (MEETS, CLEAR, UNABLE, "Assessable", "All results", "All", ""):
         raise HTTPException(422, "Unknown screening result.")
     frame = panels.agendas[q.year]
     options = {"years": panels.periods}
@@ -75,13 +88,16 @@ def agenda_data(q):
     population = len(frame)
     counts = frame.Result.value_counts()
     unable = int(counts.get(UNABLE, 0))
-    summary = {"assessable": population - unable, "meets": int(counts.get(MEETS, 0)), "unable": unable}
-    decline_mask_all = (frame.Result == CLEAR) & frame["Latest %"].notna() & (frame["Latest %"] < 50)
+    summary = {"assessable": population - unable, "meets": int(counts.get(MEETS, 0)),
+               "outside": int(counts.get(CLEAR, 0)), "unable": unable}
+    decline_mask_all = decline_mask(panels, q.year, frame)
     decline_count = int(decline_mask_all.sum())
     if q.decline:
         frame = frame[decline_mask_all]
     elif q.result in (MEETS, CLEAR, UNABLE):
         frame = frame[frame.Result == q.result]
+    elif q.result == "Assessable":
+        frame = frame[frame.Result != UNABLE]
     if q.q.strip():
         needle = q.q.strip()
         mask = (
@@ -94,6 +110,9 @@ def agenda_data(q):
     else:
         frame = frame.sort_values([q.sort, *KEY], ascending=[False, True, True, True, True], na_position="last")
     return frame, {
+        "screening_rule": SCREENING_RULE,
+        "scope": q.model_dump(include={"year", "region", "province", "lgu_type"}),
+        "rates": screening_rates(summary["meets"], summary["assessable"], unable, population),
         "counts": summary,
         "population": population,
         "options": options,
@@ -115,12 +134,12 @@ def overview(year: int = 2024, threshold: int = 50):
     def within_scenario(key):
         for fy in (year - 1, year):
             filing, _ = panels.filing(fy, key)
-            if filing[AMOUNTS[1]] * 100 >= filing[AMOUNTS[0]] * threshold:
+            if not program_below(filing, threshold):
                 return False
         return True
 
     scenario = baseline if threshold == 50 else pd.Series(
-        [within_scenario(key) for key in valid[KEY].itertuples(index=False, name=None)], index=valid.index
+        [within_scenario(key) for key in valid[KEY].itertuples(index=False, name=None)], index=valid.index, dtype=bool
     )
     changes = valid.loc[scenario != baseline, [*KEY, "case_id", "Earlier %", "Latest %", "Program gap (PHP)"]]
     regions = []
@@ -130,9 +149,7 @@ def overview(year: int = 2024, threshold: int = 50):
         regions.append({"region": region, "assessable": assessable, "meets": meets,
                         "share": 100 * meets / assessable if assessable else None})
     regions.sort(key=lambda r: (r["share"] is None, -(r["share"] or 0), r["region"]))
-    declines = frame.loc[
-        frame.Result.eq(CLEAR) & frame["Latest %"].notna() & (frame["Latest %"] < 50)
-    ].copy()
+    declines = frame.loc[decline_mask(panels, year, frame)].copy()
     declines["Drop (pp)"] = declines["Earlier %"] - declines["Latest %"]
     declines = declines.sort_values(["Drop (pp)", *KEY], ascending=[False, True, True, True, True])
     trend = []
@@ -147,6 +164,9 @@ def overview(year: int = 2024, threshold: int = 50):
             "gap": float(period_frame.loc[period_frame.Result.eq(MEETS), "Program gap (PHP)"].sum()),
         })
     return {"years": panels.periods, "year": year, "threshold": threshold, "regions": regions,
+            "screening_rule": SCREENING_RULE,
+            "scenario_rule": {**SCREENING_RULE, "threshold_pct": threshold, "exploratory": True},
+            "rates": screening_rates(int(baseline.sum()), len(valid), len(frame) - len(valid), len(frame)),
             "assessable": len(valid), "unable": len(frame) - len(valid), "baseline": int(baseline.sum()),
             "gap": float(valid.loc[baseline, "Program gap (PHP)"].sum()),
             "scenario": int(scenario.sum()),
@@ -196,7 +216,7 @@ def search_lgus(q: str = "", year: int = 2024):
 @app.get("/api/agenda")
 def agenda(q: Annotated[AgendaQuery, Query()]):
     frame, meta = agenda_data(q)
-    return {**meta, **page_of(frame, q.page), "total": len(frame)}
+    return {**meta, **page_of(frame, q.page), "total": len(frame), "matched_rows": len(frame)}
 
 
 @app.get("/api/agenda.csv")
@@ -224,6 +244,13 @@ def locate(case_id):
 
 def money(value):
     return "N/A" if value is None else f"₱{value:,.2f}"
+
+
+def compact_money(value):
+    for divisor, suffix in ((1_000_000_000, "B"), (1_000_000, "M"), (1_000, "K")):
+        if abs(value) >= divisor:
+            return f"₱{value / divisor:.2f}".rstrip("0").rstrip(".") + suffix
+    return f"₱{value:,.0f}"
 
 
 def citations(dataset, year, key):
@@ -257,9 +284,7 @@ def fiscal_brief(year, key, selected):
                             "Reported spent": money(spent), "Utilization": "N/A" if rate is None else f"{rate:.1f}%",
                             "Gap": money(None if issue else appropriated - spent)})
     result = selected["Result"]
-    is_sharp_decline = bool(
-        result == CLEAR and selected["Latest %"] is not None and selected["Latest %"] < 50
-    )
+    is_sharp_decline = panels.fell_below_50(year, key)
     spelling_match = next(
         (
             pair for pair in panels.splits[year]
@@ -268,19 +293,32 @@ def fiscal_brief(year, key, selected):
         None,
     )
     question = selected["Reason"]
+    summary_finding = f"At least one year’s reported program utilization reached 50% in FY{year - 1}–FY{year}."
+    short_question = f"Which work plan and spending records support the FY{year} filing?"
     request = ""
-    if result == MEETS:
+    if result == UNABLE:
+        summary_finding = f"The FY{year - 1}–FY{year} program comparison is unavailable. {selected['Reason']}."
+        short_question = "Can the LGU confirm the filings and reconcile the reported amounts?"
+        request = ("Check the cited BLGF worksheets for missing filings or duplicate entries. "
+                   "Confirm the LGU identity, appropriation and expenditure against the signed submissions.")
+    elif result == MEETS:
+        gap = compact_money(selected["Program gap (PHP)"])
+        summary_finding = f"Reported program utilization was below 50% in both years. The FY{year} program gap was {gap}."
+        short_question = f"Which activities were planned, and what explains the FY{year} program gap of {gap}?"
         question = (f"Which activities were scheduled under the FY{year} program appropriation of {money(budget)}, "
                     f"and what accounts for the {money(selected['Program gap (PHP)'])} gap from reported spending?")
         request = ("Request the annual work plan, activity status, outstanding obligations and carryover records. "
                    "Reconcile closing entries with the special trust fund ledger.")
     elif is_sharp_decline:
+        gap = compact_money(selected["Program gap (PHP)"])
+        summary_finding = f"Reported program utilization fell below 50% in FY{year}, with a program gap of {gap}."
+        short_question = f"What explains the FY{year} decline and the reported program gap of {gap}?"
         question = (f"Program utilization fell from {selected['Earlier %']:.1f}% in FY{year - 1} to "
                     f"{selected['Latest %']:.1f}% in FY{year}, leaving a {money(selected['Program gap (PHP)'])} "
                     f"program gap. What explains this single-year decline?")
         request = ("Compare the decline with the annual work plan, "
                    "procurement milestones, activity completion status, outstanding obligations and carryover ledger.")
-    elif spelling_match:
+    if spelling_match:
         if spelling_match.get("kind") == "region_transfer":
             request = (f"Cross-year region reclassification detected ({spelling_match['earlier_region']} → "
                        f"{spelling_match['latest_region']}, e.g. RA 12000 Negros Island Region). Verify continuity "
@@ -303,6 +341,7 @@ def fiscal_brief(year, key, selected):
             "(below the 30% statutory allocation)."
         )
     stf_note = panels.stf_reversion_note(year, key)
+    notes.append("Interpret zero or low reported QRF expenditure alongside calamity declarations, response records and reserve needs.")
     income, status = panels.income(year, key)
     scaled = selected["Gap / ARI (%)"]
     share = "N/A" if scaled is None else f"{scaled:.2f}%"
@@ -315,6 +354,9 @@ def fiscal_brief(year, key, selected):
             "is_sharp_decline": is_sharp_decline, "spelling_match": spelling_match,
             "statutory_flags": flags, "stf_reversion_note": stf_note,
             "question": question, "records": request, "figures": figures, "sources": sources, "notes": notes,
+            "summary_finding": summary_finding, "short_question": short_question,
+            "checks": [request] if request else [],
+            "fiscal_composition": panels.fiscal_composition(year, key), "history_series": panels.history_series(key),
             "income_sources": citations("ARI", year, key), "history": history,
             "context": f"FY{year} annual regular income (ARI) · {money(income)}. Program gap as a share of ARI · {share}. {status}.",
             "prior_context": f"FY{year - 2} program utilization · {prior_text}"}
@@ -359,6 +401,7 @@ class SourceQuery(BaseModel):
     year: int | None = None
     region: str = ""
     search: str = ""
+    q: str = ""
     page: int = Field(default=1, ge=1)
 
 
@@ -369,8 +412,11 @@ def source_data(q):
         frame = frame[frame.fiscal_year == q.year]
     if q.region and q.region != "All":
         frame = frame[frame.REGION == q.region]
-    if q.search:
-        frame = frame[frame["LGU NAME"].str.contains(q.search, case=False, regex=False, na=False)]
+    needle = q.q.strip() or q.search.strip()
+    if needle:
+        columns = ["LGU NAME", "PROVINCE", "source_file", "source_sheet"]
+        matches = frame[columns].apply(lambda column: column.str.contains(needle, case=False, regex=False, na=False))
+        frame = frame[matches.any(axis=1)]
     return source, frame
 
 
@@ -399,7 +445,11 @@ def period_coverage():
 
 @app.get("/api/coverage")
 def coverage():
-    return {"annual": app.state.panels.coverage, "periods": period_coverage()}
+    panels = app.state.panels
+    periods = period_coverage()
+    for year, entry in zip(panels.agendas, periods):
+        entry["exclusion_reasons"] = panels.exclusion_reasons(year)
+    return {"annual": panels.coverage, "periods": periods}
 
 
 @app.get("/api/coverage.csv")

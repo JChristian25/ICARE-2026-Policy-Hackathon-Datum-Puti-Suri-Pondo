@@ -89,6 +89,25 @@ def _df_records(frame: pd.DataFrame) -> list[dict]:
     return [{k: _py(v) for k, v in row.items()} for row in clean.to_dict("records")]
 
 
+def _check_availability(row: dict, check: str) -> dict:
+    if row[f"{check}_eligible"]:
+        return {"flagged": bool(row[f"{check}_review"]), "status": "eligible", "reason": None}
+    return {"flagged": None, "status": "unavailable", "reason": row[f"{check}_ineligible_reason"]}
+
+
+def _contract_availability(row: dict, dpwh_rows: int) -> dict:
+    return {
+        "payment": {
+            "value_php": None, "status": "source_unusable", "reason_code": "DPWH_PAID_ALL_ZERO",
+            "label": "Payment data unavailable",
+            "detail": (f"This DPWH snapshot provides no usable payment amounts "
+                       f"(raw amount_paid_php is unpopulated across all {dpwh_rows:,} rows)."),
+        },
+        "schedule_check": _check_availability(row, "schedule"),
+        "price_check": _check_availability(row, "price"),
+    }
+
+
 def _csv_response(frame: pd.DataFrame, filename: str) -> Response:
     return Response(
         frame.to_csv(index=False).encode("utf-8-sig"),
@@ -441,8 +460,18 @@ class FloodContracts:
         flagged_both = sched_flag & price_flag
         sched_elig = scoped["schedule_eligible"]
         price_elig = scoped["price_eligible"]
+        both_assessed = sched_elig & price_elig
+        cohort = {
+            "schedule_only": int((sched_flag & ~price_flag).sum()),
+            "price_only": int((~sched_flag & price_flag).sum()),
+            "both": int(flagged_both.sum()),
+            "unassessable_only": int((~flagged_any & ~both_assessed).sum()),
+            "assessed_outside_rules": int((~flagged_any & both_assessed).sum()),
+            "total_contracts": len(scoped),
+        }
         return {
-            "total_contracts": int(len(scoped)),
+            "total_contracts": cohort["total_contracts"],
+            "cohort_breakdown": cohort,
             "schedule_eligible": int(sched_elig.sum()),
             "schedule_flagged": int(sched_flag.sum()),
             "schedule_unassessable": int((~sched_elig).sum()),
@@ -450,10 +479,10 @@ class FloodContracts:
             "price_flagged": int(price_flag.sum()),
             "price_unassessable": int((~price_elig).sum()),
             "flagged_any": int(flagged_any.sum()),
-            "flagged_both": int(flagged_both.sum()),
-            "flagged_schedule_only": int((sched_flag & ~price_flag).sum()),
-            "flagged_price_only": int((~sched_flag & price_flag).sum()),
-            "has_unassessable": int((~sched_elig | ~price_elig).sum()),
+            "flagged_both": cohort["both"],
+            "flagged_schedule_only": cohort["schedule_only"],
+            "flagged_price_only": cohort["price_only"],
+            "has_unassessable": int((~both_assessed).sum()),
             "one_day_contracts": int((scoped["max_variance_days"] == 1).sum()),
             "total_flagged_cost": _py(scoped.loc[flagged_any, "contract_cost"].sum(skipna=False).round(2)),
             "threshold_sensitivity": [
@@ -604,12 +633,14 @@ class FloodContracts:
             "flagged_both",
             "signal",
         ]
+        rows = _df_records(filtered.iloc[start : start + PAGE_SIZE][cols])
+        dpwh_rows = meta["portfolio_audit"]["dpwh_total_rows"]
         return {
             **meta,
             "total": total,
             "page": page,
             "page_size": PAGE_SIZE,
-            "rows": _df_records(filtered.iloc[start : start + PAGE_SIZE][cols]),
+            "rows": [row | _contract_availability(row, dpwh_rows) for row in rows],
         }
 
     def export_frame(self, q: FloodQuery) -> pd.DataFrame:
@@ -688,10 +719,15 @@ class FloodContracts:
                 ]
             )
         if price_flag:
+            price_question = (
+                "What explains a recorded contract cost above the posted Approved Budget for the Contract?"
+                if row["award_to_abc"] > 1.0
+                else "What contract scope or award terms explain the high ratio relative to peer contracts?"
+            )
             review_questions.append(
                 f"Recorded award-to-ABC ratio ({row['award_to_abc'] * 100:.2f}%) meets or exceeds the "
                 f"{row['typeof_work']} peer cutoff ({row['peer_fence'] * 100:.2f}% across {int(row['price_peer_count']):,} contracts). "
-                "What explains a recorded contract cost above the posted Approved Budget for the Contract?"
+                f"{price_question}"
             )
             requested_records.extend(
                 [
@@ -715,6 +751,7 @@ class FloodContracts:
         audit = self._dataset["portfolio_audit"]
 
         return {
+            **_contract_availability(row, audit["dpwh_total_rows"]),
             "threshold_days": threshold_days,
             "signal": signal,
             "contract": {
@@ -766,7 +803,8 @@ class FloodContracts:
             "caveats": [
                 "National DPWH infrastructure contract (GAA / Regular Infra) — separate financial stream from local LGU LDRRMF funds and NTA allotments.",
                 f"Historical snapshots only (Flood Control edited {audit['flood_snapshot_date']}; DPWH snapshot {audit['dpwh_snapshot_date']}); cannot establish December 2026 field condition without updated records.",
-                f"DPWH amount_paid_php is ₱0 across all {audit['dpwh_total_rows']:,} contract rows and cannot be used for expenditure, disbursement, or missing-money claims.",
+                f"Payment data unavailable: this DPWH snapshot provides no usable payment amounts across "
+                f"{audit['dpwh_total_rows']:,} rows. Verify payments against primary disbursement records.",
                 "Screening flags identify documentary review priorities; they do not establish unauthorized delay, contractor fault, or procurement irregularities.",
             ],
             "portfolio_audit": audit,

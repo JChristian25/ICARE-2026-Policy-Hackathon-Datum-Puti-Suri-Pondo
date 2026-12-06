@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -9,7 +10,7 @@ import pyarrow.parquet as pq
 
 from analysis.build_budget_flow import build, publish_snapshot
 
-from suri_pondo.budget_flow import BudgetFlow, BudgetQuery, FiscalRecord, reconciliation
+from suri_pondo.budget_flow import BudgetFlow, BudgetQuery, FiscalRecord, list_budget, reconciliation
 
 
 class BudgetFlowTests(unittest.TestCase):
@@ -30,6 +31,36 @@ class BudgetFlowTests(unittest.TestCase):
                 self.assertEqual(sum(row["allotment"] for row in rows), total)
                 self.assertEqual(sum(not row["mapped"] for row in rows), unmapped)
                 self.assertEqual({row["status"] for row in rows}, {"Insufficient evidence"})
+
+    def test_evidence_coverage_counts_filtered_records_beyond_first_page(self):
+        def response(flow, query):
+            request = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(budget_flow=flow)))
+            return list_budget(request, query)
+
+        provinces = BudgetQuery(kind="Province")
+        empty = {"total_records": 83, "with_release_evidence": 0, "with_receipt_evidence": 0,
+                 "with_compliance_finding": 0, "has_supplemental_evidence": False}
+        self.assertEqual(response(self.flow, provinces)["evidence_coverage"], empty)
+        rows, _ = self.flow.matching(provinces)
+        record = {"centavos": 0, "date": "2026-06-30", "reference": "Ledger"}
+        finding = {"status": "Compliant", "reason": "Reconciled", "rule": "Test rule", "office": "Treasury",
+                   "due": "2026-06-30", "reference": "Finding"}
+        evidence = {"year": 2026, "lgu": {
+            rows[-1]["id"]: {"release": record, "finding": finding},
+            rows[-2]["id"]: {"receipt": record},
+        }}
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "evidence.json"
+            path.write_text(json.dumps(evidence))
+            flow = BudgetFlow(evidence_path=path)
+            result = response(flow, provinces)
+            self.assertTrue(set(evidence["lgu"]).isdisjoint(row["id"] for row in result["rows"]))
+            expected = empty | {"with_release_evidence": 1, "with_receipt_evidence": 1,
+                                "with_compliance_finding": 1, "has_supplemental_evidence": True}
+            self.assertEqual(result["evidence_coverage"], expected)
+            compliant = response(flow, BudgetQuery(kind="Province", status="Compliant"))
+            self.assertEqual(compliant["evidence_coverage"],
+                             expected | {"total_records": 1, "with_receipt_evidence": 0})
 
     def test_independent_city_and_namesake_barangays(self):
         rows, _ = self.flow.matching(BudgetQuery(kind="City", search="Angeles"))

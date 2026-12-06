@@ -4,6 +4,7 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
+from unittest.mock import patch
 import pandas as pd
 
 from fastapi import HTTPException
@@ -48,6 +49,11 @@ class FloodContractTests(unittest.TestCase):
         self.assertEqual(s["flagged_both"], 1)
         self.assertEqual(s["flagged_schedule_only"], 507)
         self.assertEqual(s["flagged_price_only"], 91)
+        cohort = s["cohort_breakdown"]
+        self.assertEqual(cohort, {"schedule_only": 507, "price_only": 91, "both": 1,
+                                  "unassessable_only": 148, "assessed_outside_rules": 8899,
+                                  "total_contracts": 9646})
+        self.assertEqual(sum(count for name, count in cohort.items() if name != "total_contracts"), 9646)
 
         sensitivity = {row["days"]: row["schedule_flagged"] for row in s["threshold_sensitivity"]}
         self.assertEqual(sensitivity, {30: 892, 60: 686, 90: 508})
@@ -81,6 +87,32 @@ class FloodContractTests(unittest.TestCase):
         self.assertEqual(dossier["contract"]["amount_paid_php"], 0)
         self.assertEqual(dossier["contract"]["has_valid_coords"], 0)
         self.assertEqual(dossier["contract"]["has_valid_coords_dpwh"], 1)
+        payment = {
+            "value_php": None, "status": "source_unusable", "reason_code": "DPWH_PAID_ALL_ZERO",
+            "label": "Payment data unavailable",
+            "detail": "This DPWH snapshot provides no usable payment amounts (raw amount_paid_php is unpopulated across all 248,220 rows).",
+        }
+        self.assertEqual(dossier["payment"], payment)
+        self.assertEqual(by_id["22GP0062"]["payment"], payment)
+        self.assertEqual(dossier["schedule_check"], {"flagged": True, "status": "eligible", "reason": None})
+        self.assertEqual(by_id["22GP0062"]["price_check"], dossier["price_check"])
+        self.assertTrue(any(caveat.startswith("Payment data unavailable:") for caveat in dossier["caveats"]))
+        self.assertNotIn("₱0", " ".join(dossier["caveats"]))
+        self.assertIn("above the posted", dossier["review_questions"][1])
+
+    def test_price_question_at_or_below_abc_asks_about_peers(self):
+        contract_id = "22GP0062"
+        frame = self.fc.contracts.copy()
+        selector = frame["contract_id"].eq(contract_id)
+        frame.loc[selector, "peer_fence"] = 0.98
+        for ratio in (0.99, 1.0):
+            with self.subTest(ratio=ratio):
+                frame.loc[selector, "award_to_abc"] = ratio
+                with patch.dict(self.fc._dataset, {"contracts": frame}):
+                    dossier = self.fc.dossier(contract_id)
+                self.assertTrue(dossier["price_check"]["flagged"])
+                self.assertIn("relative to peer contracts", " ".join(dossier["review_questions"]))
+                self.assertNotIn("above the posted", " ".join(dossier["review_questions"]))
 
     def test_contract_and_portfolio_costs_include_all_pilot_components(self):
         queue = self.fc.list_payload(FloodQuery(q="21K00294"))
@@ -99,11 +131,17 @@ class FloodContractTests(unittest.TestCase):
         self.assertFalse(ongoing["schedule"]["eligible"])
         self.assertIsNone(ongoing["schedule"]["max_variance_days"])
         self.assertIn("On-Going", ongoing["schedule"]["ineligible_reason"])
+        expected = {"flagged": None, "status": "unavailable", "reason": ongoing["schedule"]["ineligible_reason"]}
+        self.assertEqual(ongoing["schedule_check"], expected)
+        rows = self.fc.list_payload(FloodQuery(q="24GH0043", reason="all"))["rows"]
+        self.assertEqual(rows[0]["schedule_check"], expected)
 
         multi = self.fc.dossier("19I00115")
         self.assertFalse(multi["price"]["eligible"])
         self.assertIsNone(multi["price"]["award_ratio_pct"])
         self.assertIn("3 flood source rows", multi["price"]["ineligible_reason"])
+        self.assertIsNone(multi["price_check"]["flagged"])
+        self.assertEqual(multi["price_check"]["status"], "unavailable")
 
         low_peer = self.fc.dossier("21GF0125")
         self.assertFalse(low_peer["price"]["eligible"])
