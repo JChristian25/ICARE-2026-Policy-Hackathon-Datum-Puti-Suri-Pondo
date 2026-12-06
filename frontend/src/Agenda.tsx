@@ -281,16 +281,33 @@ export default function Agenda() {
         {filters}
       </aside>
       <section className="agenda-body">
-        <div className="title-row">
-          <h1>Review agenda</h1>
+        <div className="title-row agenda-head">
+          <div>
+            <h1>Review queue</h1>
+            <p className="period">
+              FY{year - 1}–FY{year}
+              {data && (
+                <>
+                  <span>·</span>
+                  {num.format(data.population)} LGUs in scope
+                </>
+              )}
+              {year === 2025 && (
+                <>
+                  <span>·</span>Preliminary
+                </>
+              )}
+            </p>
+          </div>
           {ready && (
             <Button asChild>
               <a href={"/api/agenda.csv" + search}>
-                <ArrowDownToLine aria-hidden="true" /> Export filtered agenda
+                <ArrowDownToLine aria-hidden="true" /> Export CSV
               </a>
             </Button>
           )}
         </div>
+        <p><a href="/budget-flow?kind=All+LGU+types&followup=true">View Budget Flow follow-ups</a></p>
         <Dialog.Root open={sheet} onOpenChange={setSheet}>
           <Dialog.Trigger asChild>
             <button type="button" className="mobile-filter btn">
@@ -330,111 +347,93 @@ export default function Agenda() {
           </div>
         ) : (
           <>
-            <p className="period">
-              FY{year - 1}–FY{year} <span> / </span>{" "}
-              {num.format(data.population)} LGUs in scope
-            </p>
-            {year === 2025 && (
-              <p className="muted">FY2025 figures are preliminary.</p>
-            )}
-            <dl className="metrics">
-              {[
-                {
-                  n: data.counts.assessable,
-                  label: "Assessable LGUs",
-                  target: "All results",
-                  active: currentResult === "All results",
-                },
-                {
-                  n: data.counts.meets,
-                  label: "Meets review rule",
-                  target: "Meets review rule",
-                  active: currentResult === "Meets review rule",
-                },
-                {
-                  n: data.counts.unable,
-                  label: "Unable to assess",
-                  target: "Unable to assess",
-                  active: currentResult === "Unable to assess",
-                },
-              ].map(({ n, label, target, active }) => (
-                <div
-                  key={label}
-                  role="button"
-                  tabIndex={0}
-                  data-active={active}
-                  aria-pressed={active}
-                  onClick={() => change("result", target)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      change("result", target);
-                    }
-                  }}
-                >
-                  <dt>{label}</dt>
-                  <dd>{num.format(Number(n))}</dd>
-                </div>
-              ))}
-            </dl>
-            <p className="rule">
-              <strong>Review rule</strong> Less than 50% of the 70% program
-              appropriation spent in each of the two years.
-            </p>
+            <div className="queue-bar" aria-label="Queue scope and progress">
+              <div className="scope-pills" role="group" aria-label="Screening scope">
+                {[
+                  {
+                    n: data.counts.meets,
+                    label: "Flagged",
+                    target: "Meets review rule",
+                    active:
+                      q.get("decline") !== "true" &&
+                      currentResult === "Meets review rule",
+                  },
+                  {
+                    n: data.counts.assessable,
+                    label: "All assessable",
+                    target: "All results",
+                    active:
+                      q.get("decline") !== "true" &&
+                      currentResult === "All results",
+                  },
+                  {
+                    n: data.counts.unable,
+                    label: "Exceptions",
+                    target: "Unable to assess",
+                    active:
+                      q.get("decline") !== "true" &&
+                      currentResult === "Unable to assess",
+                  },
+                ].map(({ n, label, target, active }) => (
+                  <button
+                    key={label}
+                    type="button"
+                    className={active ? "scope-pill is-active" : "scope-pill"}
+                    aria-pressed={active}
+                    onClick={() => change("result", target)}
+                  >
+                    <span>{label}</span>
+                    <b>{num.format(Number(n))}</b>
+                  </button>
+                ))}
+                {typeof data.decline_count === "number" &&
+                  data.decline_count > 0 && (
+                    <button
+                      type="button"
+                      className={
+                        q.get("decline") === "true"
+                          ? "scope-pill is-active"
+                          : "scope-pill"
+                      }
+                      aria-pressed={q.get("decline") === "true"}
+                      onClick={toggleDeclines}
+                    >
+                      <span>Sharp declines</span>
+                      <b>{num.format(data.decline_count)}</b>
+                    </button>
+                  )}
+              </div>
 
-            {rp && rp.total > 0 && (
-              <section
-                className="triage-strip"
-                aria-label="Scope review progress"
-              >
-                <div className="triage-strip-copy">
-                  <strong>
-                    {num.format(rp.actioned)} of {num.format(rp.total)} flagged
-                    cases actioned
-                  </strong>
-                  <span>
-                    {num.format(rp.closed)} closed ·{" "}
-                    {num.format(rp.evidence_requested + rp.followup_assigned)}{" "}
-                    active follow-up · {num.format(rp.awaiting)} awaiting review
-                  </span>
-                </div>
-                <div className="triage-strip-track">
-                  <div className="triage-bar" aria-hidden="true">
-                    <div
-                      className="triage-bar-closed"
-                      style={{ width: `${closedPct}%` }}
-                    />
-                    <div
-                      className="triage-bar-active"
-                      style={{ width: `${activePct}%` }}
-                    />
+              {rp && rp.total > 0 && (
+                <div className="queue-progress">
+                  <div className="queue-progress-meta">
+                    <span>
+                      <b>{num.format(rp.actioned)}</b> / {num.format(rp.total)}{" "}
+                      actioned
+                    </span>
+                    <div className="triage-bar queue-mini-bar" aria-hidden="true">
+                      <div
+                        className="triage-bar-closed"
+                        style={{ width: `${closedPct}%` }}
+                      />
+                      <div
+                        className="triage-bar-active"
+                        style={{ width: `${activePct}%` }}
+                      />
+                    </div>
                   </div>
-                </div>
-                <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-                  {typeof data.decline_count === "number" &&
-                    data.decline_count > 0 && (
-                      <button
-                        type="button"
-                        className={
-                          q.get("decline") === "true" ? "btn primary" : "btn"
-                        }
-                        onClick={toggleDeclines}
-                      >
-                        Sharp declines ({num.format(data.decline_count)})
-                      </button>
-                    )}
                   {rp.awaiting > 0 && q.get("status") !== "Awaiting review" && (
                     <button
                       type="button"
-                      className="btn"
+                      className="btn queue-awaiting-btn"
                       onClick={focusAwaiting}
                     >
-                      Focus awaiting ({num.format(rp.awaiting)})
+                      Awaiting ({num.format(rp.awaiting)})
                     </button>
                   )}
                 </div>
-              </section>
-            )}
+              )}
+            </div>
 
             {activeChips.length > 0 && (
               <div className="chip-row" aria-label="Active filters">
@@ -452,7 +451,15 @@ export default function Agenda() {
             )}
 
             <div className="title-row list-head">
-              <h2>Meeting agenda</h2>
+              <h2>
+                {q.get("decline") === "true"
+                  ? "Sharp single-year declines"
+                  : currentResult === "Meets review rule"
+                    ? "Flagged LGUs (<50% both years)"
+                    : currentResult === "Unable to assess"
+                      ? "Filing exceptions"
+                      : "All assessable LGUs"}
+              </h2>
               <span>{num.format(data.total)} LGUs</span>
             </div>
             <div
@@ -468,7 +475,8 @@ export default function Agenda() {
                     <th className="numeric">FY{year - 1} spent</th>
                     <th className="numeric">FY{year} spent</th>
                     <th className="numeric">Program gap</th>
-                    <th>Screening result</th>
+                    {(currentResult !== "Meets review rule" ||
+                      q.get("decline") === "true") && <th>Screening</th>}
                     <th>Review status</th>
                   </tr>
                 </thead>
@@ -508,14 +516,17 @@ export default function Agenda() {
                               "% of ARI"}
                         </small>
                       </td>
-                      <td>
-                        <span className={resultBadgeClass(r.Result)}>
-                          {r.Result}
-                        </span>
-                        {r.Result === "Unable to assess" && (
-                          <small>{r.Reason}</small>
-                        )}
-                      </td>
+                      {(currentResult !== "Meets review rule" ||
+                        q.get("decline") === "true") && (
+                        <td>
+                          <span className={resultBadgeClass(r.Result)}>
+                            {r.Result}
+                          </span>
+                          {r.Result === "Unable to assess" && (
+                            <small>{r.Reason}</small>
+                          )}
+                        </td>
+                      )}
                       <td>
                         <span className={statusBadgeClass(r["Review status"])}>
                           {r["Review status"]}

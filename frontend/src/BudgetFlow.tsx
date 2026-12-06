@@ -4,7 +4,7 @@ import { navigate, useLocationState } from "./lib/router";
 import "./budget-flow.css";
 
 const endpoint = "/api/budget-flow";
-const kinds = ["Province", "City", "Municipality", "Barangay"];
+const kinds = ["Province", "City", "Municipality", "Barangay", "All LGU types"];
 const metrics: [Metric, string][] = [
   ["allotment", "Allotment"], ["release", "Release"], ["receipt", "Confirmed receipt"], ["status", "Compliance status"],
 ];
@@ -30,11 +30,11 @@ type List = {
   allotment: number;
   statuses: Record<string, number>;
   unmapped: number;
-  source: string;
   memo: string;
   boundaries: string;
 };
 type Detail = Row & {
+  source: string;
   finding: { rule: string; reason: string; office: string; due: string; reference: string } | null;
   transfers: (FiscalRecord & { sender_name: string; recipient_name: string })[];
   actions: { time: string; status: string; office: string; instruction: string; due: string | null; rationale: string; evidence: string }[];
@@ -49,19 +49,19 @@ async function read<T>(url: string, options?: RequestInit): Promise<T> {
   return response.json() as Promise<T>;
 }
 
-function useData<T>(url: string) {
-  const [result, setResult] = useState<{ url: string; data?: T; error?: string }>();
+function useData<T>(url: string, key = url) {
+  const [result, setResult] = useState<{ key: string; data?: T; error?: string }>();
   useEffect(() => {
     if (!url) return;
     const controller = new AbortController();
     read<T>(url, { signal: controller.signal })
-      .then((data) => setResult({ url, data }))
+      .then((data) => setResult({ key, data }))
       .catch((error: Error) => {
-        if (!controller.signal.aborted) setResult({ url, error: error.message });
+        if (!controller.signal.aborted) setResult({ key, error: error.message });
       });
     return () => controller.abort();
-  }, [url]);
-  return result?.url === url ? result : undefined;
+  }, [url, key]);
+  return result?.key === key ? result : undefined;
 }
 
 function Filter({ label, value, options, onChange, placeholder }: {
@@ -140,10 +140,10 @@ function FollowUp({ detail, refresh }: { detail: Detail; refresh: () => void }) 
   </section>;
 }
 
-function LGUDetail({ detail, source, drill, refresh }: {
-  detail: Detail; source: string; drill: (row: Row) => void; refresh: () => void;
+function LGUDetail({ detail, drill, refresh }: {
+  detail: Detail; drill: (row: Row) => void; refresh: () => void;
 }) {
-  return <section className="budget-detail" aria-label="Selected LGU">
+  return <section className="budget-detail" id="budget-detail" aria-label="Selected LGU">
     <div className="budget-detail-heading">
       <div><p className="muted">{detail.kind} · {detail.region}</p><h2>{detail.name}</h2></div>
       {detail.kind !== "Barangay" && <button type="button" onClick={() => drill(detail)}>
@@ -154,10 +154,13 @@ function LGUDetail({ detail, source, drill, refresh }: {
       .filter(Boolean).join(" · ")}</p>
     <dl className="budget-detail-grid">
       <div><dt>FY2026 NTA allotment</dt><dd>{pesos.format(detail.allotment)}<br />
-        <a href={source}>DBM workbook, {detail.sheet} row {detail.source_row}</a></dd></div>
+        <a href={detail.source}>DBM workbook, {detail.sheet} row {detail.source_row}</a></dd></div>
       <div><dt>Documented release</dt><dd><MoneyRecord record={detail.release} /></dd></div>
       <div><dt>Confirmed receipt</dt><dd><MoneyRecord record={detail.receipt} /></dd></div>
-      <div><dt>Reconciliation</dt><dd>{detail.reconciliation}</dd></div>
+      <div><dt>Reconciliation</dt><dd>{detail.reconciliation}
+        {detail.release && <><br />Allotment less release {pesos.format((detail.allotment * 100 - detail.release.centavos) / 100)}</>}
+        {detail.release && detail.receipt && <><br />Release less receipt {pesos.format((detail.release.centavos - detail.receipt.centavos) / 100)}</>}
+      </dd></div>
     </dl>
     <h3>{detail.status}</h3>
     {detail.finding ? <p>{detail.finding.rule} · {detail.finding.reason}<br />
@@ -177,7 +180,7 @@ export default function BudgetFlow() {
   const url = new URLSearchParams(search);
   const get = (key: string) => url.get(key) || "";
   const filters = new URLSearchParams();
-  for (const field of ["year", "kind", "region", "province", "locality", "status", "search"]) {
+  for (const field of ["year", "kind", "region", "province", "locality", "status", "search", "followup"]) {
     if (get(field)) filters.set(field, get(field));
   }
   const mapQuery = filters.toString();
@@ -187,7 +190,7 @@ export default function BudgetFlow() {
   const selected = get("lgu");
   const [revision, setRevision] = useState(0);
   // A query string refreshes the detail after a successful review save.
-  const detail = useData<Detail>(selected ? `${endpoint}/lgu/${encodeURIComponent(selected)}?revision=${revision}` : "");
+  const detail = useData<Detail>(selected ? `${endpoint}/lgu/${encodeURIComponent(selected)}?revision=${revision}` : "", selected);
   const selectedMetric = get("metric");
   const metric: Metric = metrics.find(([key]) => key === selectedMetric)?.[0] || "allotment";
   const data = list?.data;
@@ -228,7 +231,7 @@ export default function BudgetFlow() {
       <div><h1>Budget Flow</h1><p>FY2026 National Tax Allotment · Philippines</p></div>
       {data && <a href={data.memo}>DBM final allotment memorandum</a>}
     </header>
-    <p className="budget-context">Each LGU receives its NTA directly. Use geography to browse recipients and open their records.</p>
+    <p className="budget-context">NTA is released directly to each LGU. Use geography to browse recipients and open their records.</p>
 
     <div className="budget-filters" aria-label="Budget Flow filters">
       <Filter label="LGU type" value={kind} options={kinds} onChange={(kind) => change({ kind, locality: "" })} />
@@ -244,7 +247,27 @@ export default function BudgetFlow() {
         onChange={(event) => change({ search: event.target.value }, true, true)} placeholder="Name or PSGC" /></label>
     </div>
 
-    {list?.error && <p role="alert">{list.error}</p>}
+    <div className="budget-view-options">
+      <label><input type="checkbox" checked={get("followup") === "true"}
+        onChange={(event) => change({ followup: event.target.checked ? "true" : "" })} /> With review follow-up</label>
+      {selectedDetail && <a href="#budget-detail">Open {selectedDetail.name} details</a>}
+    </div>
+
+    {list?.error && (
+      <div className="panel" role="alert">
+        <p>
+          Budget Flow data could not be loaded ({list.error}). Check that the
+          local server is running the latest backend build, then{" "}
+          <button
+            type="button"
+            className="btn"
+            onClick={() => setRevision((r) => r + 1)}
+          >
+            Retry
+          </button>
+        </p>
+      </div>
+    )}
     {data && <div className="budget-summary">
       <div><span>Allotment in selection</span><strong>{pesos.format(data.allotment)}</strong></div>
       <div><span>LGU records</span><strong>{data.total.toLocaleString()}</strong></div>
@@ -264,13 +287,14 @@ export default function BudgetFlow() {
           {legend.map(([color, label]) => <li key={label}><i style={{ backgroundColor: color }} />{label}</li>)}
         </ul>
         {mapData?.features.length ? <BudgetMap data={mapData} metric={metric} selected={selected}
-          onSelect={(lgu) => change({ lgu }, false)} /> : <div className="budget-map-placeholder" role="status">
+          onSelect={(lgu, page) => change({ lgu, page: String(page) }, false)} /> : <div className="budget-map-placeholder" role="status">
           {map?.error ? "Boundaries are unavailable. Select an LGU in the table." :
             mapData?.needs_locality ? "Choose a region and a city or municipality to map its barangays." :
+            mapData?.needs_kind ? "Choose one LGU type to see its boundaries." :
             mapData ? "No matched boundaries for these filters." : "Loading boundaries…"}
         </div>}
         {data && <p className="budget-map-note muted">{data.unmapped.toLocaleString()} records without a matched boundary ·{" "}
-          <a href={data.boundaries}>2023 boundary snapshot</a></p>}
+          <a href={data.boundaries}>PSGC 3Q 2026 boundaries</a></p>}
       </section>
 
       <section className="budget-surface" aria-label="Budget Flow table">
@@ -307,7 +331,7 @@ export default function BudgetFlow() {
     </div>
     {detail?.error && <p role="alert">{detail.error}</p>}
     {selected && !detail && <p role="status">Loading LGU detail…</p>}
-    {selectedDetail && data && <LGUDetail key={selected} detail={selectedDetail} source={data.source} drill={drill}
+    {selectedDetail && <LGUDetail key={selected} detail={selectedDetail} drill={drill}
       refresh={() => setRevision((value) => value + 1)} />}
   </div>;
 }

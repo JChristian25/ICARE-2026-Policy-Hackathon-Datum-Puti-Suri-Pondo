@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { spawn, execFileSync } from "node:child_process";
 import { once } from "node:events";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -10,7 +10,7 @@ import type { Page } from "@playwright/test";
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const python = process.env.PYTHON || path.join(root, ".venv/bin/python");
 
-async function startServer(directory: string) {
+async function startServer(directory: string, evidence = "") {
   const server = spawn(
     python,
     ["-m", "uvicorn", "suri_pondo.web:app", "--port", "0"],
@@ -19,6 +19,7 @@ async function startServer(directory: string) {
       env: {
         ...process.env,
         SURI_PONDO_DB: path.join(directory, "reviews.sqlite3"),
+        SURI_PONDO_BUDGET_EVIDENCE: evidence,
       },
       stdio: ["ignore", "ignore", "pipe"],
     },
@@ -331,6 +332,78 @@ test("interactive simulator slider, spotlight search, and rapid case triage", as
     await expect(page.locator(".brief-history li").first()).toContainText(
       "Sharp decline (<50% latest year)",
     );
+  } finally {
+    await server.stop();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("Budget Flow map, compliance filters, and persistent barangay follow-up", async ({ page }) => {
+  test.setTimeout(75_000);
+  page.setDefaultTimeout(10_000);
+  const dir = await mkdtemp(path.join(tmpdir(), "suri-budget-"));
+  const evidence = path.join(dir, "evidence.json");
+  await writeFile(evidence, JSON.stringify({
+    year: 2026,
+    lgu: {
+      "Barangays-41": {
+        release: { centavos: 100000000, date: "2026-07-05", reference: "Test release record" },
+        receipt: { centavos: 75000000, date: "2026-07-06", reference: "Test receipt record" },
+        finding: {
+          status: "Confirmed non-compliance", rule: "Test reconciliation requirement",
+          reason: "Verified missing report at deadline", office: "Test Treasurer", due: "2026-07-10",
+          reference: "Test signed finding",
+        },
+      },
+    },
+  }));
+  let server = await startServer(dir, evidence);
+  try {
+    await page.goto(server.url);
+    await page.getByRole("link", { name: "Budget Flow", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Budget Flow" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "LGU boundaries map" }).locator("path.leaflet-interactive")).toHaveCount(82);
+
+    await page.getByRole("combobox", { name: "Region", exact: true }).selectOption("Cordillera Administrative Region (CAR)");
+    await page.getByRole("combobox", { name: "Province", exact: true }).selectOption("Abra");
+    const map = page.getByRole("region", { name: "LGU boundaries map" });
+    await expect(map.locator("path.leaflet-interactive")).toHaveCount(1);
+    await map.locator("path.leaflet-interactive").dispatchEvent("click");
+    await expect(page.getByRole("heading", { name: "Abra", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Abra", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: "View municipalities" }).click();
+    await page.getByLabel("Search LGU").fill("Boliney");
+    await page.getByRole("button", { name: "Boliney", exact: true }).press("Enter");
+    await page.getByRole("button", { name: "View barangays" }).click();
+    await expect(map.locator("path.leaflet-interactive")).toHaveCount(8);
+    await page.getByRole("combobox", { name: "Compliance", exact: true }).selectOption("Confirmed non-compliance");
+    await page.getByRole("combobox", { name: "Map shows" }).selectOption("status");
+    await expect(map.locator("path.leaflet-interactive")).toHaveAttribute("fill", "#ac3533");
+    await map.locator("path.leaflet-interactive").dispatchEvent("click");
+    const detail = page.getByRole("region", { name: "Selected LGU" });
+    await expect(detail.getByRole("heading", { name: "Poblacion" })).toBeVisible();
+    await expect(detail.getByText("Partial receipt", { exact: false })).toBeVisible();
+    await expect(detail.getByText(/Test signed finding/)).toBeVisible();
+    await expect(detail.getByRole("link", { name: /DBM workbook, Barangays row 41/ })).toBeVisible();
+    await detail.getByLabel("Responsible office").fill("Barangay Treasurer");
+    await detail.getByLabel("Requested record or next action").fill("Provide bank credit advice");
+    await detail.getByLabel("Due date").fill("2026-12-07");
+    await detail.getByRole("button", { name: "Save follow-up" }).click();
+    await expect(detail.getByText("Provide bank credit advice", { exact: false })).toBeVisible();
+
+    const selection = new URL(page.url()).search;
+    await server.stop();
+    server = await startServer(dir, evidence);
+    await page.goto(`${server.url}/budget-flow${selection}`);
+    await expect(detail.getByText("Provide bank credit advice", { exact: false })).toBeVisible();
+    await page.getByRole("navigation", { name: "Workspace" }).locator('a[href="/agenda"]').click();
+    await page.getByRole("link", { name: "View Budget Flow follow-ups" }).click();
+    await expect(page.getByRole("button", { name: "Poblacion", exact: true })).toBeVisible();
+
+    await page.route("**/api/budget-flow/map?*", (route) => route.abort());
+    await page.goto(`${server.url}/budget-flow${selection}`);
+    await expect(page.getByText("Boundaries are unavailable. Select an LGU in the table.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Poblacion", exact: true })).toBeVisible();
   } finally {
     await server.stop();
     await rm(dir, { recursive: true, force: true });

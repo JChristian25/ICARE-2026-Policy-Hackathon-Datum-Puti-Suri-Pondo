@@ -15,13 +15,11 @@ KINDS = {
     "Provinces": "Province", "Cities": "City",
     "Municipalities": "Municipality", "Barangays": "Barangay",
 }
-LAYERS = {
-    "provinces": "Province",
-    "component_cities": "City",
-    "highly_urbanized_cities": "City",
-    "independent_component_cities": "City",
-    "municipalities": "Municipality",
-    "barangays": "Barangay",
+LAYERS = {"provdists-region": 2, "municities-provdist": 3, "bgysubmuns-municity": 4}
+GEO_KINDS = {"Prov": "Province", "City": "City", "Mun": "Municipality", "Bgy": "Barangay"}
+INDEPENDENT_COMPONENT_CITIES = {
+    ("Maguindanao del Norte", "cotabato"), ("Pangasinan", "dagupan"),
+    ("Camarines Sur", "naga"), ("Leyte", "ormoc"), ("Isabela", "santiago"),
 }
 TOTALS = {
     "Province": 273_817_224_560, "City": 274_103_597_953,
@@ -62,23 +60,24 @@ def workbook_rows(path):
 def boundary_index(path):
     by_name = defaultdict(set)
     by_code = {}
-    ambiguous = set()
     with ZipFile(path) as archive:
-        for layer, kind in LAYERS.items():
-            for feature in json.load(archive.open(f"{layer}.geojson"))["features"]:
+        for member in archive.namelist():
+            filename = Path(member).name
+            level = next((value for prefix, value in LAYERS.items() if filename.startswith(prefix)), None)
+            if level is None:
+                continue
+            for feature in json.load(archive.open(member))["features"]:
                 props = feature["properties"]
-                code = props.get("psgc_code")
-                if props.get("psgc_status") != "matched" or not code or not feature["geometry"]:
+                kind = GEO_KINDS.get(props["geo_level"])
+                shape = feature["geometry"]
+                if kind is None or not shape:
                     continue
+                code = f"{props[f'adm{level}_psgc']:010d}"
                 if code in by_code:
-                    ambiguous.add(code)
-                by_code[code] = (feature["geometry"], layer)
+                    raise ValueError(f"Duplicate boundary code {code}.")
+                by_code[code] = (shape, kind, f"{props['adm2_psgc']:010d}")
                 if kind != "Barangay":
-                    level = 2 if kind == "Province" else 3
-                    for name in {props["psgc_name"], props.get(f"ADM{level}_EN")} - {None}:
-                        by_name[kind, name_key(name)].add(code)
-    for code in ambiguous:
-        del by_code[code]
+                    by_name[kind, name_key(props[f"adm{level}_en"])].add(code)
     return by_code, by_name
 
 
@@ -99,23 +98,24 @@ def build(workbook, boundaries, output):
             candidates = by_name[row["kind"], name_key(row["name"])]
             if len(candidates) == 1:
                 code = next(iter(candidates))
-            elif len(candidates) > 1 and row["kind"] == "Municipality":
+            elif len(candidates) > 1:
                 parent = by_name["Province", name_key(row["province"])]
-                scoped = {p for p in candidates if p[:5] + "00000" in parent}
+                scoped = {p for p in candidates if by_code[p][2] in parent}
                 if len(scoped) == 1:
                     code = next(iter(scoped))
         row["psgc"] = code
     fiscal_codes = Counter(row["psgc"] for row in rows)
     for row in rows:
         code = row["psgc"]
-        row["mapped"] = fiscal_codes[code] == 1 and code in by_code and by_code[code][1] in {
-            layer for layer, kind in LAYERS.items() if kind == row["kind"]
-        }
+        row["mapped"] = fiscal_codes[code] == 1 and code in by_code and by_code[code][1] == row["kind"]
         if row["mapped"]:
-            shape, layer = by_code[code]
+            shape, _, _ = by_code[code]
             geometry_rows.append({"id": row["id"], "geometry": json.dumps(shape, separators=(",", ":"))})
-            if layer in {"highly_urbanized_cities", "independent_component_cities"}:
-                independent.add((row["region"], row["province"], name_key(row["name"])))
+        if row["kind"] == "City" and (
+            (code and code.endswith("00000"))
+            or (row["province"], name_key(row["name"])) in INDEPENDENT_COMPONENT_CITIES
+        ):
+            independent.add((row["region"], row["province"], name_key(row["name"])))
 
     for row in rows:
         row["geographic_province"] = (

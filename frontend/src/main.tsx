@@ -1,10 +1,12 @@
 import { lazy, Suspense, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
+  ChevronRight,
   Landmark,
   Map,
   ScanSearch,
   ListChecks,
+  FileText,
   Database,
   ChartNoAxesColumn,
 } from "lucide-react";
@@ -23,12 +25,15 @@ const Coverage = lazy(() =>
 const BudgetFlow = lazy(() => import("./BudgetFlow"));
 const Overview = lazy(() => import("./Overview"));
 
-const routes = [
-  { path: "/", title: "Risk overview", icon: ScanSearch },
+const workflowRoutes = [
+  { step: 1, path: "/", title: "Overview", icon: ScanSearch },
+  { step: 2, path: "/agenda", title: "Review queue", icon: ListChecks },
+];
+
+const referenceRoutes = [
   { path: "/budget-flow", title: "Budget Flow", icon: Map },
-  { path: "/agenda", title: "Review agenda", icon: ListChecks },
-  { path: "/coverage", title: "Panel coverage", icon: ChartNoAxesColumn },
-  { path: "/sources", title: "Source filings", icon: Database },
+  { path: "/coverage", title: "Coverage", icon: ChartNoAxesColumn },
+  { path: "/sources", title: "Sources", icon: Database },
 ];
 
 function App() {
@@ -38,6 +43,7 @@ function App() {
   // Existing bookmarks with agenda filters used the root path.
   const path = requested === "/" && search ? "/agenda" : requested;
   const id = new URLSearchParams(search).get("id");
+  const onBrief = path === "/brief" && Boolean(id);
 
   return (
     <>
@@ -50,27 +56,79 @@ function App() {
             <a className="brand" href="/">
               <Landmark aria-hidden="true" /> Suri-Pondo
             </a>
-            <span className="mast-tag">Disaster fund review</span>
+            <span className="mast-tag">Disaster fund triage</span>
           </div>
           <Spotlight />
         </div>
       </header>
       <nav className="tabs" aria-label="Workspace">
-        <div>
-          {routes.map(({ path: p, title, icon: Icon }) => (
-            <a
-              key={p}
-              href={p}
-              aria-current={
-                p === path || (path === "/brief" && p === "/agenda")
-                  ? "page"
-                  : undefined
-              }
-            >
-              <Icon size={17} aria-hidden="true" />
-              {title}
-            </a>
-          ))}
+        <div className="tabs-inner">
+          <div className="nav-workflow" aria-label="Review workflow">
+            {workflowRoutes.map(({ step, path: p, title, icon: Icon }, i) => {
+              const isCurrent = p === path;
+              const isDone =
+                (step === 1 && (path === "/agenda" || onBrief)) ||
+                (step === 2 && onBrief);
+              return (
+                <span key={p} className="nav-step-wrap">
+                  {i > 0 && (
+                    <ChevronRight
+                      size={14}
+                      className="nav-chevron"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <a
+                    href={p}
+                    className={isDone ? "nav-step-done" : undefined}
+                    aria-current={isCurrent ? "page" : undefined}
+                  >
+                    <span className="nav-step-num" aria-hidden="true">
+                      {step}
+                    </span>
+                    <Icon size={16} aria-hidden="true" />
+                    {title}
+                  </a>
+                </span>
+              );
+            })}
+            <span className="nav-step-wrap">
+              <ChevronRight
+                size={14}
+                className="nav-chevron"
+                aria-hidden="true"
+              />
+              {onBrief ? (
+                <span className="nav-brief-active" aria-current="page">
+                  <span className="nav-step-num" aria-hidden="true">
+                    3
+                  </span>
+                  <FileText size={16} aria-hidden="true" />
+                  LGU brief
+                </span>
+              ) : (
+                <span className="nav-brief-idle">
+                  <span className="nav-step-num" aria-hidden="true">
+                    3
+                  </span>
+                  Decide
+                </span>
+              )}
+            </span>
+          </div>
+          <span className="nav-divider" aria-hidden="true" />
+          <div className="nav-reference" aria-label="Reference tools">
+            {referenceRoutes.map(({ path: p, title, icon: Icon }) => (
+              <a
+                key={p}
+                href={p}
+                aria-current={p === path ? "page" : undefined}
+              >
+                <Icon size={15} aria-hidden="true" />
+                {title}
+              </a>
+            ))}
+          </div>
         </div>
       </nav>
       <main id="workspace" className="workspace">

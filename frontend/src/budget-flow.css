@@ -117,3 +117,7 @@
   .budget-workspace { grid-template-columns: 1fr; }
   .budget-map, .budget-map-placeholder { height: 22rem; }
 }
+
+.budget-view-options { display: flex; flex-wrap: wrap; gap: 1rem; }
+.budget-view-options label { display: inline-flex; align-items: center; }
+.budget-view-options input { width: auto; min-height: 0; }

@@ -699,7 +699,7 @@ function CaseBrief({ id }: { id: string }) {
   const backHref = fromAgenda ? previous.href : lastAgendaHref();
   const back = (
     <a href={backHref} className="brief-back">
-      <ArrowLeft size={16} aria-hidden="true" /> Back to agenda
+      <ArrowLeft size={16} aria-hidden="true" /> Back to queue
     </a>
   );
 
@@ -875,7 +875,7 @@ function CaseBrief({ id }: { id: string }) {
         </section>
       )}
 
-      <div className="brief-kpi-strip brief-no-print">
+      <div className="brief-kpi-strip brief-no-print reveal-stagger">
         <div className="brief-kpi">
           <span>FY{year - 1} program spent</span>
           <strong>

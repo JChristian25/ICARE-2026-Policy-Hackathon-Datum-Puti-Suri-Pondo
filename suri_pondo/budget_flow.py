@@ -15,10 +15,10 @@ YEAR = 2026
 BASE = Path(__file__).resolve().parents[1] / "data/LGF/NTA"
 SOURCE = "https://api.compass.gov.ph/api/v1/public/nta/export?fy=2027"
 MEMO = "https://www.dbm.gov.ph/wp-content/uploads/Issuances/2025/Local-Budget-Memorandum/LOCAL-BUDGET-MEMORANDUM-NO-92B.pdf"
-BOUNDARIES = "https://github.com/bendlikeabamboo/barangay-boundaries-repository/releases/tag/v2026.4.13.0"
+BOUNDARIES = "https://github.com/faeldon/philippines-json-maps/releases/tag/v1.1.1"
 PAGE_SIZE = 25
 UNKNOWN = "Insufficient evidence"
-Kind = Literal["Province", "City", "Municipality", "Barangay"]
+Kind = Literal["Province", "City", "Municipality", "Barangay", "All LGU types"]
 Status = Literal["Compliant", "Confirmed non-compliance", "Insufficient evidence"]
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 Centavos = Annotated[int, Field(strict=True, ge=0, le=200_000_000_000_000)]
@@ -75,6 +75,7 @@ class BudgetQuery(BaseModel):
     status: Status | None = None
     search: str = Field(default="", max_length=120)
     page: int = Field(default=1, ge=1)
+    followup: bool = False
 
 
 class BudgetReview(BaseModel):
@@ -165,7 +166,7 @@ class BudgetFlow:
             raise HTTPException(404, "Budget Flow LGU not found.")
         return {**row, "transfers": self.transfers_by_lgu.get(row_id, [])}
 
-    def matching(self, q):
+    def matching(self, q, reviewed=()):
         regions, provinces, localities = set(), set(), set()
         rows = []
         needle = q.search.strip().casefold()
@@ -179,14 +180,19 @@ class BudgetFlow:
                 continue
             if row["locality"] and (q.region or q.province):
                 localities.add(row["locality"])
-            if row["kind"] != q.kind or (q.locality and row["locality"] != q.locality):
+            if q.kind != "All LGU types" and row["kind"] != q.kind:
+                continue
+            if q.locality and row["locality"] != q.locality:
                 continue
             if needle and not any(needle in (row[field] or "").casefold()
                                   for field in ("name", "locality", "province", "psgc")):
                 continue
             if q.status and row["status"] != q.status:
                 continue
+            if q.followup and row["id"] not in reviewed:
+                continue
             rows.append(row)
+        rows.sort(key=lambda row: (-row["allotment"], row["name"], row["id"]))
         options = {"regions": sorted(regions), "provinces": sorted(provinces), "localities": sorted(localities)}
         return rows, options
 
@@ -196,13 +202,16 @@ class BudgetFlow:
             return []
         shapes = pq.read_table(self.base / "boundaries.parquet",
                                filters=[("id", "in", sorted(ids))]).to_pylist()
-        selected = {row["id"]: row for row in rows}
+        selected = {row["id"]: (row, idx // PAGE_SIZE + 1) for idx, row in enumerate(rows)}
         return [{
             "type": "Feature", "id": shape["id"],
             "geometry": json.loads(shape["geometry"]),
-            "properties": {field: selected[shape["id"]][field] for field in (
-                "name", "allotment", "release", "receipt", "status", "reconciliation"
-            )},
+            "properties": {
+                **{field: selected[shape["id"]][0][field] for field in (
+                    "name", "allotment", "release", "receipt", "status", "reconciliation"
+                )},
+                "page": selected[shape["id"]][1],
+            },
         } for shape in shapes]
 
 
@@ -217,10 +226,18 @@ def case_id(row_id):
     return f"nta:{YEAR}:{row_id}"
 
 
+def selected_budget(request, q):
+    reviewed = set()
+    if q.followup:
+        prefix = f"nta:{YEAR}:"
+        reviewed = {key.removeprefix(prefix) for key in request.app.state.reviews.current()["case_id"]
+                    if key.startswith(prefix)}
+    return get_budget(request).matching(q, reviewed)
+
+
 @router.get("")
 def list_budget(request: Request, q: Annotated[BudgetQuery, Query()]):
-    rows, options = get_budget(request).matching(q)
-    rows.sort(key=lambda row: (-row["allotment"], row["name"], row["id"]))
+    rows, options = selected_budget(request, q)
     page = min(q.page, max(1, (len(rows) + PAGE_SIZE - 1) // PAGE_SIZE))
     start = (page - 1) * PAGE_SIZE
     return {
@@ -235,19 +252,21 @@ def list_budget(request: Request, q: Annotated[BudgetQuery, Query()]):
 
 @router.get("/map")
 def map_budget(request: Request, q: Annotated[BudgetQuery, Query()]):
-    rows, _ = get_budget(request).matching(q)
+    rows, _ = selected_budget(request, q)
     # Keep the national barangay search available in the table while scoping polygons.
-    needs_locality = q.kind == "Barangay" and not q.locality
+    needs_locality = q.kind == "Barangay" and not (q.locality and (q.region or q.province))
+    needs_kind = q.kind == "All LGU types"
     return {
         "type": "FeatureCollection",
-        "features": [] if needs_locality else get_budget(request).geometry(rows),
-        "needs_locality": needs_locality,
+        "features": [] if needs_locality or needs_kind else get_budget(request).geometry(rows),
+        "needs_locality": needs_locality, "needs_kind": needs_kind,
     }
 
 
 @router.get("/lgu/{row_id}")
 def get_lgu(request: Request, row_id: str):
     detail = get_budget(request).detail(row_id)
+    detail["source"] = SOURCE
     detail["actions"] = request.app.state.reviews.history(case_id(row_id)).to_dict("records")
     return detail
 

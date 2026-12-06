@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react";
 import { BarChart } from "@mui/x-charts/BarChart";
 import {
-  AlertTriangle,
+  ArrowRight,
   ArrowUpRight,
-  FileSearch,
+  BarChart3,
   GitCompareArrows,
-  Landmark,
+  Info,
   SlidersHorizontal,
   TrendingDown,
+  TrendingUp,
 } from "lucide-react";
 import { navigate } from "./lib/router";
 import "./overview.css";
@@ -104,6 +105,8 @@ interface Report {
   changes: Change[];
 }
 
+type DockTab = "regions" | "simulator" | "declines" | "splits" | "trend";
+
 const digits = new Intl.NumberFormat("en-PH");
 const pesos = new Intl.NumberFormat("en-PH", {
   style: "currency",
@@ -119,6 +122,18 @@ const exactPesos = new Intl.NumberFormat("en-PH", {
 
 function agenda(year: number, filters: Record<string, string> = {}) {
   return "/agenda?" + new URLSearchParams({ year: String(year), ...filters });
+}
+
+function useReducedMotion() {
+  const [reduced, setReduced] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    setReduced(mq.matches);
+    const onChange = (e: MediaQueryListEvent) => setReduced(e.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+  return reduced;
 }
 
 function Meter({ pct, cutoff }: { pct: number; cutoff: number }) {
@@ -143,9 +158,11 @@ export default function Overview() {
   const [year, setYear] = useState(2024);
   const [threshold, setThreshold] = useState(50);
   const [showAllRegions, setShowAllRegions] = useState(false);
+  const [dockTab, setDockTab] = useState<DockTab>("regions");
   const [report, setReport] = useState<Report>();
   const [failure, setFailure] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const reducedMotion = useReducedMotion();
 
   useEffect(() => {
     try {
@@ -200,32 +217,80 @@ export default function Overview() {
       ? (100 * active.unable) / (active.assessable + active.unable)
       : 0;
 
+  const declinesCount = active?.sharp_declines_count ?? 0;
+  const splitsCount = active?.spelling_splits?.length ?? 0;
+
+  const dockTabs: {
+    id: DockTab;
+    label: string;
+    icon: typeof BarChart3;
+    count?: number;
+  }[] = [
+    { id: "regions", label: "Regional rates", icon: BarChart3 },
+    { id: "simulator", label: "Rule simulator", icon: SlidersHorizontal },
+    ...(declinesCount > 0
+      ? [
+          {
+            id: "declines" as const,
+            label: "Sharp declines",
+            icon: TrendingDown,
+            count: declinesCount,
+          },
+        ]
+      : []),
+    ...(splitsCount > 0
+      ? [
+          {
+            id: "splits" as const,
+            label: "Spelling splits",
+            icon: GitCompareArrows,
+            count: splitsCount,
+          },
+        ]
+      : []),
+    ...(active?.trend?.length
+      ? [{ id: "trend" as const, label: "Multi-year trend", icon: TrendingUp }]
+      : []),
+  ];
+
   return (
     <article className="overview">
       <header className="overview-head">
-        <div>
-          <h1>Disaster fund oversight</h1>
-          <p>
-            Where could misuse enter the disaster fund cycle, and which records
-            should a council examine?
-          </p>
+        <div className="overview-head-title">
+          <h1>Disaster fund overview</h1>
+          <div className="overview-meta-row">
+            <span className="muted">
+              FY{displayYear - 1}–FY{displayYear} BLGF screening
+            </span>
+            {year === 2025 && (
+              <span className="badge badge-info">Preliminary</span>
+            )}
+          </div>
         </div>
-        <label className="field">
-          Review period
-          <select
-            aria-label="Review period"
-            value={year}
-            onChange={(e) => setYear(Number(e.target.value))}
-          >
-            {(active?.years ?? [2019, 2020, 2021, 2022, 2023, 2024, 2025]).map(
-              (y) => (
+        <div className="overview-head-actions">
+          <label className="field overview-period-field">
+            <span className="sr-only">Review period</span>
+            <select
+              aria-label="Review period"
+              value={year}
+              onChange={(e) => setYear(Number(e.target.value))}
+            >
+              {(
+                active?.years ?? [2019, 2020, 2021, 2022, 2023, 2024, 2025]
+              ).map((y) => (
                 <option key={y} value={y}>
                   FY{y - 1}–FY{y}
                 </option>
-              ),
-            )}
-          </select>
-        </label>
+              ))}
+            </select>
+          </label>
+          <a
+            className="btn primary"
+            href={agenda(displayYear, { status: "Awaiting review" })}
+          >
+            Start review queue <ArrowRight size={15} aria-hidden="true" />
+          </a>
+        </div>
       </header>
 
       {failure ? (
@@ -244,45 +309,19 @@ export default function Overview() {
         </div>
       ) : (
         <div className={syncing ? "overview-body is-syncing" : "overview-body"}>
-          {year === 2025 && (
-            <p className="prelim-note">
-              <span className="badge badge-info">Preliminary data</span> FY2025
-              figures are preliminary filings in the supplied BLGF panel.
-            </p>
-          )}
-
           {progress && (
-            <section className="triage-strip" aria-label="Hearing readiness">
-              <div className="triage-strip-copy">
+            <section
+              className="readiness-bar"
+              aria-label="Council hearing readiness"
+            >
+              <div className="readiness-nums">
                 <strong>
-                  Council hearing readiness · FY{displayYear - 1}–FY
-                  {displayYear}
+                  {digits.format(progress.actioned)} /{" "}
+                  {digits.format(progress.total)}
                 </strong>
-                <span>
-                  {digits.format(progress.actioned)} of{" "}
-                  {digits.format(progress.total)} flagged LGUs actioned ·{" "}
-                  {digits.format(progress.closed)} closed ·{" "}
-                  {digits.format(
-                    progress.evidence_requested + progress.followup_assigned,
-                  )}{" "}
-                  active follow-ups · {digits.format(progress.awaiting)}{" "}
-                  awaiting review
-                  {active.pilot_summary && (
-                    <>
-                      {" "}
-                      · {digits.format(active.pilot_summary.referrals_actioned)}{" "}
-                      referrals ·{" "}
-                      {digits.format(active.pilot_summary.documented_findings)}{" "}
-                      documented findings ·{" "}
-                      {digits.format(
-                        active.pilot_summary.council_actions_chosen,
-                      )}{" "}
-                      actions chosen
-                    </>
-                  )}
-                </span>
+                <span className="muted">flagged LGUs actioned</span>
               </div>
-              <div className="triage-strip-track">
+              <div className="readiness-track">
                 <div className="triage-bar" aria-hidden="true">
                   <div
                     className="triage-bar-closed"
@@ -294,573 +333,578 @@ export default function Overview() {
                   />
                 </div>
               </div>
-              <a
-                className="btn"
-                href={agenda(displayYear, { status: "Awaiting review" })}
-              >
-                Open triage queue <ArrowUpRight size={15} aria-hidden="true" />
-              </a>
+              <div className="readiness-counts">
+                <span>
+                  <b>{digits.format(progress.awaiting)}</b> awaiting
+                </span>
+                <span>
+                  <b>
+                    {digits.format(
+                      progress.evidence_requested + progress.followup_assigned,
+                    )}
+                  </b>{" "}
+                  active
+                </span>
+                <span>
+                  <b>{digits.format(progress.closed)}</b> closed
+                </span>
+              </div>
             </section>
           )}
 
-          <section aria-labelledby="entry-title">
-            <div className="section-head">
-              <h2 id="entry-title">Potential corruption entry points</h2>
-              <p className="muted">
-                BLGF filings show appropriations and reported spending.
-                Establishing misuse requires transaction records and evidence of
-                delivery.
-              </p>
-            </div>
-            <div className="checkpoints">
-              <section className="risk-card">
-                <div className="risk-card-top">
-                  <span className="badge badge-warn">
-                    <AlertTriangle size={12} aria-hidden="true" /> Recurring
-                    underspend
-                  </span>
-                  <span className="risk-share">
-                    {flaggedShare.toFixed(1)}% of assessable
-                  </span>
-                </div>
-                <h3>Program implementation</h3>
-                <strong>{digits.format(active.baseline)} LGUs</strong>
-                <div className="micro-meter" aria-hidden="true">
-                  <div
-                    className="micro-meter-fill micro-meter-warn"
-                    style={{ width: `${Math.min(100, flaggedShare)}%` }}
-                  />
-                </div>
-                <p>
-                  Spent less than half their program appropriation in both
-                  years. To check for unsupported payments, match reported
-                  activities to the work plan, vouchers and proof of delivery.
-                </p>
-                <a className="risk-cta" href={agenda(displayYear)}>
-                  Review recurring gaps{" "}
-                  <ArrowUpRight size={15} aria-hidden="true" />
-                </a>
-              </section>
+          <section
+            className="signal-strip reveal-stagger"
+            aria-label="Key screening signals"
+          >
+            <a className="signal-tile" href={agenda(displayYear)}>
+              <div className="signal-top">
+                <span className="signal-label">Recurring underspend</span>
+                <ArrowUpRight
+                  size={15}
+                  className="signal-arrow"
+                  aria-hidden="true"
+                />
+              </div>
+              <strong className="signal-value signal-warn">
+                {digits.format(active.baseline)} LGUs
+              </strong>
+              <div className="micro-meter" aria-hidden="true">
+                <div
+                  className="micro-meter-fill micro-meter-warn"
+                  style={{ width: `${Math.min(100, flaggedShare)}%` }}
+                />
+              </div>
+              <span className="signal-sub">
+                {flaggedShare.toFixed(1)}% of assessable · &lt;50% both years
+              </span>
+            </a>
 
-              <section className="risk-card">
-                <div className="risk-card-top">
-                  <span className="badge badge-info">
-                    <Landmark size={12} aria-hidden="true" /> Unexpended trust
-                    balance
-                  </span>
-                  <span className="risk-share">FY{displayYear} balance</span>
-                </div>
-                <h3>Year-end carryover</h3>
-                <strong>{pesos.format(active.gap)}</strong>
-                <p className="risk-exact">
-                  {exactPesos.format(active.gap)} across{" "}
-                  {digits.format(active.baseline)} LGUs
-                </p>
-                <p>
-                  FY{displayYear} program appropriations above reported spending
-                  across those {digits.format(active.baseline)} LGUs. A transfer
-                  can be omitted or misdirected at year-end. Reconcile the gap
-                  with outstanding obligations, transfer records and the special
-                  trust fund ledger.
-                </p>
-                <a
-                  className="risk-cta"
-                  href={agenda(displayYear, { sort: "Program gap (PHP)" })}
-                >
-                  Inspect largest gaps{" "}
-                  <ArrowUpRight size={15} aria-hidden="true" />
-                </a>
-              </section>
+            <a
+              className="signal-tile"
+              href={agenda(displayYear, { sort: "Program gap (PHP)" })}
+            >
+              <div className="signal-top">
+                <span className="signal-label">Year-end carryover</span>
+                <ArrowUpRight
+                  size={15}
+                  className="signal-arrow"
+                  aria-hidden="true"
+                />
+              </div>
+              <strong className="signal-value">
+                {pesos.format(active.gap)}
+              </strong>
+              <span className="signal-sub" title={exactPesos.format(active.gap)}>
+                FY{displayYear} unexpended · {digits.format(active.baseline)}{" "}
+                flagged LGUs
+              </span>
+            </a>
 
-              <section className="risk-card">
-                <div className="risk-card-top">
-                  <span className="badge badge-neutral">
-                    <FileSearch size={12} aria-hidden="true" /> Audit exception
-                  </span>
-                  <span className="risk-share">
-                    {unableShare.toFixed(1)}% of observed
-                  </span>
-                </div>
-                <h3>Filing and reconciliation</h3>
-                <strong>{digits.format(active.unable)} LGUs</strong>
-                <div className="micro-meter" aria-hidden="true">
-                  <div
-                    className="micro-meter-fill"
-                    style={{
-                      width: `${Math.min(100, unableShare)}%`,
-                      background: "#64748b",
-                    }}
-                  />
-                </div>
-                <p>
-                  Could not be assessed for this pair of years. Inspect each
-                  exclusion reason and obtain the original or corrected filing
-                  to resolve gaps in oversight.
-                </p>
-                <a
-                  className="risk-cta"
-                  href={agenda(displayYear, { result: "Unable to assess" })}
-                >
-                  Inspect filing exceptions{" "}
-                  <ArrowUpRight size={15} aria-hidden="true" />
-                </a>
-              </section>
-            </div>
+            <a
+              className="signal-tile"
+              href={agenda(displayYear, { result: "Unable to assess" })}
+            >
+              <div className="signal-top">
+                <span className="signal-label">Filing exceptions</span>
+                <ArrowUpRight
+                  size={15}
+                  className="signal-arrow"
+                  aria-hidden="true"
+                />
+              </div>
+              <strong className="signal-value">
+                {digits.format(active.unable)} LGUs
+              </strong>
+              <div className="micro-meter" aria-hidden="true">
+                <div
+                  className="micro-meter-fill"
+                  style={{
+                    width: `${Math.min(100, unableShare)}%`,
+                    background: "#64748b",
+                  }}
+                />
+              </div>
+              <span className="signal-sub">
+                {unableShare.toFixed(1)}% of observed · missing or unmatched
+              </span>
+            </a>
           </section>
 
-          <div className="overview-charts">
-            <section className="chart-block">
-              <div className="chart-head">
-                <div>
-                  <h2>Regional screening rates</h2>
-                  <p>
-                    {showAllRegions
-                      ? `All ${active.regions.filter((r) => r.share !== null).length} regions ranked by share meeting the 50% rule.`
-                      : "Five highest shares of assessable LGUs meeting the current 50% rule."}{" "}
-                    Select a bar to open its regional agenda.
-                  </p>
-                </div>
-                <div
-                  className="segmented"
-                  role="group"
-                  aria-label="Region chart scope"
+          <details className="method-note">
+            <summary>
+              <Info size={14} aria-hidden="true" /> Screening rule &amp; BLGF
+              caveats
+            </summary>
+            <p>
+              Flags LGUs spending under 50% of their 70% LDRRMF program
+              appropriation in two consecutive years. BLGF filings reflect
+              appropriations and reported spending only; establishing misuse
+              requires vouchers, work plans, trust-fund ledgers, and proof of
+              delivery.
+            </p>
+          </details>
+
+          <section className="analysis-dock" aria-label="Fiscal analysis">
+            <div className="dock-tabs" role="tablist" aria-label="Analysis views">
+              {dockTabs.map(({ id, label, icon: Icon, count }) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  id={`tab-${id}`}
+                  aria-selected={dockTab === id}
+                  aria-controls={`panel-${id}`}
+                  className={
+                    dockTab === id ? "dock-tab is-active" : "dock-tab"
+                  }
+                  onClick={() => setDockTab(id)}
                 >
-                  <button
-                    type="button"
-                    aria-pressed={!showAllRegions}
-                    onClick={() => setShowAllRegions(false)}
-                  >
-                    Top 5
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={showAllRegions}
-                    onClick={() => setShowAllRegions(true)}
-                  >
-                    All {active.regions.length}
-                  </button>
-                </div>
-              </div>
-              <RegionalChart report={active} showAll={showAllRegions} />
-              <details>
-                <summary>
-                  View counts for all {active.regions.length} regions
-                </summary>
-                <div className="table-scroll">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Region</th>
-                        <th className="numeric">Meet rule</th>
-                        <th className="numeric">Assessable</th>
-                        <th className="numeric">Share</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {active.regions.map((r) => (
-                        <tr key={r.region}>
-                          <td>
-                            <a href={agenda(displayYear, { region: r.region })}>
-                              {r.region}
-                            </a>
-                          </td>
-                          <td className="numeric">{digits.format(r.meets)}</td>
-                          <td className="numeric">
-                            {digits.format(r.assessable)}
-                          </td>
-                          <td className="numeric">
-                            {r.share === null
-                              ? "N/A"
-                              : r.share.toFixed(1) + "%"}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </details>
-            </section>
+                  <Icon size={15} aria-hidden="true" />
+                  <span>{label}</span>
+                  {count !== undefined && (
+                    <span className="dock-count">{digits.format(count)}</span>
+                  )}
+                </button>
+              ))}
+            </div>
 
-            <section className="chart-block">
-              <h2>Simulate a review rule</h2>
-              <p>
-                How would the hearing list change if the council reviewed every
-                LGU spending below a different threshold in both years?
-              </p>
-              <fieldset className="threshold">
-                <legend>Program spending threshold</legend>
-                {[40, 50, 60].map((v) => (
-                  <label key={v}>
-                    <input
-                      type="radio"
-                      name="threshold"
-                      checked={threshold === v}
-                      onChange={() => setThreshold(v)}
-                    />
-                    {v}%{v === 50 ? " · current" : ""}
-                  </label>
-                ))}
-              </fieldset>
-              <label className="slider-field">
-                <span>
-                  Custom cutoff: <b>{threshold}%</b>
-                </span>
-                <input
-                  type="range"
-                  aria-label="Custom spending threshold"
-                  min={10}
-                  max={90}
-                  step={1}
-                  value={threshold}
-                  onChange={(e) => setThreshold(Number(e.target.value))}
-                />
-              </label>
-              <div className="sim-impact">
-                <div>
-                  <span>Simulated agenda</span>
-                  <strong>{digits.format(active.scenario)} LGUs</strong>
-                </div>
-                <div>
-                  <span>Change vs 50% rule</span>
-                  <strong>
-                    {scenarioDelta === 0
-                      ? "Baseline (0)"
-                      : scenarioDelta > 0
-                        ? `+${digits.format(scenarioDelta)} entering`
-                        : `${digits.format(scenarioDelta)} leaving`}
-                  </strong>
-                </div>
-                <div>
-                  <span>Simulated gap covered</span>
-                  <strong>{pesos.format(active.scenario_gap)}</strong>
-                </div>
-              </div>
-              <BarChart
-                height={165}
-                layout="horizontal"
-                hideLegend
-                skipAnimation
-                yAxis={[
-                  {
-                    scaleType: "band",
-                    data: ["Current rule", `Scenario (${displayThreshold}%)`],
-                    width: 108,
-                  },
-                ]}
-                xAxis={[{ min: 0, label: "LGUs selected" }]}
-                series={[
-                  {
-                    data: [active.baseline, active.scenario],
-                    label: "LGUs",
-                    color: displayThreshold > 50 ? "#d97706" : "#194ea8",
-                  },
-                ]}
-              />
-              <p aria-live="polite" className="sim-caption">
-                <b>
-                  {digits.format(active.scenario)} of{" "}
-                  {digits.format(active.assessable)}
-                </b>{" "}
-                assessable LGUs would qualify.{" "}
-                {active.changes.length ? (
-                  <a href="#affected">
-                    {digits.format(active.changes.length)} would{" "}
-                    {displayThreshold > 50 ? "enter" : "leave"} the review list.
-                  </a>
-                ) : (
-                  "The scenario matches the current agenda."
-                )}
-              </p>
-            </section>
-          </div>
-
-          {active.changes.length > 0 && (
-            <section id="affected" className="affected-panel">
-              <div className="title-row">
-                <div>
-                  <h2>
-                    LGUs that would {displayThreshold > 50 ? "enter" : "leave"}{" "}
-                    review
-                  </h2>
-                  <p className="muted">
-                    At a {displayThreshold}% cutoff in both years, these{" "}
-                    {digits.format(active.changes.length)} LGUs shift relative
-                    to the 50% baseline. Each brief retains the official 50%
-                    screening result.
-                  </p>
-                </div>
-                <span className="badge badge-info">
-                  {digits.format(active.changes.length)} affected LGUs
-                </span>
-              </div>
+            {dockTab === "regions" && (
               <div
-                className="table-scroll affected-list"
-                tabIndex={0}
-                role="region"
-                aria-label="Affected LGUs"
+                key="regions"
+                id="panel-regions"
+                role="tabpanel"
+                aria-labelledby="tab-regions"
+                className="dock-panel"
               >
-                <table>
-                  <thead>
-                    <tr>
-                      <th>LGU</th>
-                      <th>Location</th>
-                      <th className="numeric">FY{displayYear - 1}</th>
-                      <th className="numeric">FY{displayYear}</th>
-                      <th className="numeric">Program gap</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {active.changes.map((r) => (
-                      <tr key={r.case_id}>
-                        <td>
-                          <a
-                            href={
-                              "/brief?" +
-                              new URLSearchParams({ id: r.case_id })
-                            }
-                          >
-                            {r["LGU NAME"]}
-                          </a>
-                          <small>{r["LGU TYPE"]}</small>
-                        </td>
-                        <td>
-                          {r.PROVINCE} · {r.REGION}
-                        </td>
-                        <td className="numeric">
-                          {r["Earlier %"].toFixed(1)}%
-                          <Meter pct={r["Earlier %"]} cutoff={displayThreshold} />
-                        </td>
-                        <td className="numeric">
-                          {r["Latest %"].toFixed(1)}%
-                          <Meter pct={r["Latest %"]} cutoff={displayThreshold} />
-                        </td>
-                        <td className="numeric">
-                          {r["Program gap (PHP)"] == null
-                            ? "N/A"
-                            : exactPesos.format(r["Program gap (PHP)"])}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </section>
-          )}
-
-          {((active.sharp_declines_top && active.sharp_declines_top.length > 0) ||
-            (active.spelling_splits && active.spelling_splits.length > 0)) && (
-            <div className="pilot-grid">
-              {active.sharp_declines_top &&
-                active.sharp_declines_top.length > 0 && (
-                  <section className="pilot-panel">
-                    <div className="title-row">
-                      <div>
-                        <h2>
-                          <TrendingDown size={18} aria-hidden="true" /> Sharp
-                          single-year declines
-                        </h2>
-                        <p className="muted">
-                          {digits.format(active.sharp_declines_count ?? 0)}{" "}
-                          assessable LGUs spent ≥50% in FY{displayYear - 1} but
-                          fell below 50% in FY{displayYear} (
-                          {pesos.format(active.sharp_declines_gap ?? 0)} gap).
-                          Refer any case for evidence review from its brief.
-                        </p>
-                      </div>
-                      <a
-                        className="btn"
-                        href={agenda(displayYear, { decline: "true" })}
-                      >
-                        Inspect all{" "}
-                        {digits.format(active.sharp_declines_count ?? 0)}{" "}
-                        <ArrowUpRight size={14} aria-hidden="true" />
-                      </a>
-                    </div>
-                    <div className="table-scroll pilot-table">
-                      <table>
-                        <thead>
-                          <tr>
-                            <th>LGU</th>
-                            <th className="numeric">FY{displayYear - 1}</th>
-                            <th className="numeric">FY{displayYear}</th>
-                            <th className="numeric">FY{displayYear} gap</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {active.sharp_declines_top.map((d) => (
-                            <tr key={d.case_id}>
-                              <td>
-                                <a
-                                  href={
-                                    "/brief?" +
-                                    new URLSearchParams({ id: d.case_id })
-                                  }
-                                >
-                                  {d["LGU NAME"]}
-                                </a>
-                                <small>
-                                  {d.PROVINCE} · {d["LGU TYPE"]}
-                                </small>
-                              </td>
-                              <td className="numeric">
-                                {d["Earlier %"].toFixed(1)}%
-                              </td>
-                              <td className="numeric">
-                                {d["Latest %"].toFixed(1)}%
-                              </td>
-                              <td className="numeric">
-                                {d["Program gap (PHP)"] == null
-                                  ? "N/A"
-                                  : pesos.format(d["Program gap (PHP)"])}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </section>
-                )}
-
-              {active.spelling_splits && active.spelling_splits.length > 0 && (
-                <section className="pilot-panel">
-                  <div className="title-row">
-                    <div>
-                      <h2>
-                        <GitCompareArrows size={18} aria-hidden="true" />{" "}
-                        Potential spelling-split filings
-                      </h2>
-                      <p className="muted">
-                        {active.spelling_splits.length} unmatched pairs in the
-                        same province and LGU type with similar names across FY
-                        {displayYear - 1} and FY{displayYear}. Both source
-                        spellings are retained read-only.
-                      </p>
-                    </div>
+                <div className="chart-head">
+                  <div>
+                    <h2>Regional screening rates</h2>
+                    <p className="muted">
+                      Click any bar to open that region&apos;s review queue.
+                    </p>
                   </div>
-                  <div className="table-scroll pilot-table">
+                  <div
+                    className="segmented"
+                    role="group"
+                    aria-label="Region chart scope"
+                  >
+                    <button
+                      type="button"
+                      aria-pressed={!showAllRegions}
+                      onClick={() => setShowAllRegions(false)}
+                    >
+                      Top 5
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={showAllRegions}
+                      onClick={() => setShowAllRegions(true)}
+                    >
+                      All {active.regions.length}
+                    </button>
+                  </div>
+                </div>
+                <RegionalChart
+                  report={active}
+                  showAll={showAllRegions}
+                  reducedMotion={reducedMotion}
+                />
+                <details className="dock-details">
+                  <summary>
+                    Region table ({active.regions.length} regions)
+                  </summary>
+                  <div className="table-scroll">
                     <table>
                       <thead>
                         <tr>
-                          <th>FY{displayYear - 1} filing</th>
-                          <th>FY{displayYear} filing</th>
-                          <th>Signal</th>
+                          <th>Region</th>
+                          <th className="numeric">Meet rule</th>
+                          <th className="numeric">Assessable</th>
+                          <th className="numeric">Share</th>
                         </tr>
                       </thead>
                       <tbody>
-                        {active.spelling_splits.map((s) => (
-                          <tr key={s.earlier_case_id + s.latest_case_id}>
+                        {active.regions.map((r) => (
+                          <tr key={r.region}>
                             <td>
                               <a
-                                href={
-                                  "/brief?" +
-                                  new URLSearchParams({ id: s.earlier_case_id })
-                                }
+                                href={agenda(displayYear, { region: r.region })}
                               >
-                                {s.earlier_name}
+                                {r.region}
                               </a>
-                              <small>
-                                {s.earlier_pct == null
-                                  ? "N/A"
-                                  : `${s.earlier_pct.toFixed(1)}% spent`}
-                              </small>
                             </td>
-                            <td>
-                              <a
-                                href={
-                                  "/brief?" +
-                                  new URLSearchParams({ id: s.latest_case_id })
-                                }
-                              >
-                                {s.latest_name}
-                              </a>
-                              <small>
-                                {s.latest_pct == null
-                                  ? "N/A"
-                                  : `${s.latest_pct.toFixed(1)}% spent`}
-                                {s.latest_gap != null &&
-                                  ` · ${pesos.format(s.latest_gap)}`}
-                              </small>
+                            <td className="numeric">
+                              {digits.format(r.meets)}
                             </td>
-                            <td>
-                              {s.both_below_50 ? (
-                                <span className="badge badge-warn">
-                                  Both &lt;50%
-                                </span>
-                              ) : (
-                                <span className="badge badge-neutral">
-                                  Name variant
-                                </span>
-                              )}
-                              <small>{s.province}</small>
+                            <td className="numeric">
+                              {digits.format(r.assessable)}
+                            </td>
+                            <td className="numeric">
+                              {r.share === null
+                                ? "N/A"
+                                : r.share.toFixed(1) + "%"}
                             </td>
                           </tr>
                         ))}
                       </tbody>
                     </table>
                   </div>
-                </section>
-              )}
-            </div>
-          )}
+                </details>
+              </div>
+            )}
 
-          {active.trend?.length > 0 && (
-            <section className="trend-panel">
-              <div className="title-row">
-                <div>
-                  <h2>
-                    <SlidersHorizontal size={18} aria-hidden="true" />{" "}
-                    Multi-year national trajectory
-                  </h2>
-                  <p className="muted">
-                    Assessable LGUs meeting the 50% two-year threshold across
-                    all seven published review periods. Select any period to
-                    inspect it above.
-                  </p>
+            {dockTab === "simulator" && (
+              <div
+                key="simulator"
+                id="panel-simulator"
+                role="tabpanel"
+                aria-labelledby="tab-simulator"
+                className="dock-panel"
+              >
+                <div className="sim-layout">
+                  <div className="sim-controls">
+                    <h2>Rule threshold simulator</h2>
+                    <p className="muted">
+                      Test how a different two-year cutoff changes the queue.
+                    </p>
+                    <fieldset className="threshold">
+                      <legend>Quick presets</legend>
+                      {[40, 50, 60].map((v) => (
+                        <label key={v}>
+                          <input
+                            type="radio"
+                            name="threshold"
+                            checked={threshold === v}
+                            onChange={() => setThreshold(v)}
+                          />
+                          {v}%{v === 50 ? " · current" : ""}
+                        </label>
+                      ))}
+                    </fieldset>
+                    <label className="slider-field">
+                      <span>
+                        Custom cutoff: <b>{threshold}%</b>
+                      </span>
+                      <input
+                        type="range"
+                        aria-label="Custom spending threshold"
+                        min={10}
+                        max={90}
+                        step={1}
+                        value={threshold}
+                        onChange={(e) => setThreshold(Number(e.target.value))}
+                      />
+                    </label>
+                  </div>
+                  <div className="sim-results">
+                    <div className="sim-impact">
+                      <div>
+                        <span>Simulated queue</span>
+                        <strong>{digits.format(active.scenario)} LGUs</strong>
+                      </div>
+                      <div>
+                        <span>vs 50% rule</span>
+                        <strong>
+                          {scenarioDelta === 0
+                            ? "Baseline (0)"
+                            : scenarioDelta > 0
+                              ? `+${digits.format(scenarioDelta)} entering`
+                              : `${digits.format(scenarioDelta)} leaving`}
+                        </strong>
+                      </div>
+                      <div>
+                        <span>Gap covered</span>
+                        <strong>{pesos.format(active.scenario_gap)}</strong>
+                      </div>
+                    </div>
+                    <BarChart
+                      height={155}
+                      layout="horizontal"
+                      hideLegend
+                      skipAnimation={reducedMotion}
+                      yAxis={[
+                        {
+                          scaleType: "band",
+                          data: [
+                            "Current (50%)",
+                            `Scenario (${displayThreshold}%)`,
+                          ],
+                          width: 112,
+                        },
+                      ]}
+                      xAxis={[{ min: 0, label: "LGUs selected" }]}
+                      series={[
+                        {
+                          data: [active.baseline, active.scenario],
+                          label: "LGUs",
+                          color: displayThreshold > 50 ? "#d97706" : "#194ea8",
+                        },
+                      ]}
+                    />
+                  </div>
                 </div>
-                <div className="chip-row" aria-label="Switch review period">
-                  {active.trend.map((pt) => (
-                    <button
-                      key={pt.year}
-                      type="button"
-                      className={
-                        pt.year === year ? "chip chip-selected" : "chip"
-                      }
-                      aria-pressed={pt.year === year}
-                      onClick={() => setYear(pt.year)}
+
+                {active.changes.length > 0 && (
+                  <div className="sim-affected" aria-live="polite">
+                    <div className="title-row">
+                      <h3>
+                        {digits.format(active.changes.length)} LGUs{" "}
+                        {displayThreshold > 50 ? "entering" : "leaving"} review
+                      </h3>
+                    </div>
+                    <div
+                      className="table-scroll affected-list"
+                      tabIndex={0}
+                      role="region"
+                      aria-label="Affected LGUs"
                     >
-                      {pt.period} · {digits.format(pt.meets)}
-                    </button>
-                  ))}
+                      <table>
+                        <thead>
+                          <tr>
+                            <th>LGU</th>
+                            <th>Location</th>
+                            <th className="numeric">FY{displayYear - 1}</th>
+                            <th className="numeric">FY{displayYear}</th>
+                            <th className="numeric">Program gap</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {active.changes.map((r) => (
+                            <tr key={r.case_id}>
+                              <td>
+                                <a
+                                  href={
+                                    "/brief?" +
+                                    new URLSearchParams({ id: r.case_id })
+                                  }
+                                >
+                                  {r["LGU NAME"]}
+                                </a>
+                                <small>{r["LGU TYPE"]}</small>
+                              </td>
+                              <td>
+                                {r.PROVINCE} · {r.REGION}
+                              </td>
+                              <td className="numeric">
+                                {r["Earlier %"].toFixed(1)}%
+                                <Meter
+                                  pct={r["Earlier %"]}
+                                  cutoff={displayThreshold}
+                                />
+                              </td>
+                              <td className="numeric">
+                                {r["Latest %"].toFixed(1)}%
+                                <Meter
+                                  pct={r["Latest %"]}
+                                  cutoff={displayThreshold}
+                                />
+                              </td>
+                              <td className="numeric">
+                                {r["Program gap (PHP)"] == null
+                                  ? "N/A"
+                                  : exactPesos.format(r["Program gap (PHP)"])}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {dockTab === "declines" && active.sharp_declines_top && (
+              <div
+                key="declines"
+                id="panel-declines"
+                role="tabpanel"
+                aria-labelledby="tab-declines"
+                className="dock-panel"
+              >
+                <div className="title-row dock-panel-head">
+                  <div>
+                    <h2>Sharp single-year declines</h2>
+                    <p className="muted">
+                      ≥50% in FY{displayYear - 1} → &lt;50% in FY{displayYear} (
+                      {pesos.format(active.sharp_declines_gap ?? 0)} gap).
+                    </p>
+                  </div>
+                  <a
+                    className="btn"
+                    href={agenda(displayYear, { decline: "true" })}
+                  >
+                    Open all {digits.format(declinesCount)} in queue{" "}
+                    <ArrowUpRight size={14} aria-hidden="true" />
+                  </a>
+                </div>
+                <div className="table-scroll">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>LGU</th>
+                        <th className="numeric">FY{displayYear - 1}</th>
+                        <th className="numeric">FY{displayYear}</th>
+                        <th className="numeric">FY{displayYear} gap</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {active.sharp_declines_top.map((d) => (
+                        <tr key={d.case_id}>
+                          <td>
+                            <a
+                              href={
+                                "/brief?" +
+                                new URLSearchParams({ id: d.case_id })
+                              }
+                            >
+                              {d["LGU NAME"]}
+                            </a>
+                            <small>
+                              {d.PROVINCE} · {d["LGU TYPE"]}
+                            </small>
+                          </td>
+                          <td className="numeric">
+                            {d["Earlier %"].toFixed(1)}%
+                          </td>
+                          <td className="numeric">
+                            {d["Latest %"].toFixed(1)}%
+                          </td>
+                          <td className="numeric">
+                            {d["Program gap (PHP)"] == null
+                              ? "N/A"
+                              : pesos.format(d["Program gap (PHP)"])}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
               </div>
-              <BarChart
-                height={230}
-                skipAnimation
-                xAxis={[
-                  {
-                    scaleType: "band",
-                    data: active.trend.map((pt) => pt.period),
-                  },
-                ]}
-                yAxis={[{ label: "LGUs meeting rule" }]}
-                series={[
-                  {
-                    data: active.trend.map((pt) => pt.meets),
-                    label: "Meets review rule (LGUs)",
-                    color: "#194ea8",
-                  },
-                ]}
-                onItemClick={(_, item) => {
-                  const chosen = active.trend[item.dataIndex];
-                  if (chosen) setYear(chosen.year);
-                }}
-              />
-            </section>
-          )}
+            )}
+
+            {dockTab === "splits" && active.spelling_splits && (
+              <div
+                key="splits"
+                id="panel-splits"
+                role="tabpanel"
+                aria-labelledby="tab-splits"
+                className="dock-panel"
+              >
+                <div className="dock-panel-head">
+                  <h2>Potential spelling-split filings</h2>
+                  <p className="muted">
+                    Unmatched pairs in the same province across FY
+                    {displayYear - 1} and FY{displayYear}.
+                  </p>
+                </div>
+                <div className="table-scroll">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>FY{displayYear - 1} filing</th>
+                        <th>FY{displayYear} filing</th>
+                        <th>Signal</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {active.spelling_splits.map((s) => (
+                        <tr key={s.earlier_case_id + s.latest_case_id}>
+                          <td>
+                            <a
+                              href={
+                                "/brief?" +
+                                new URLSearchParams({ id: s.earlier_case_id })
+                              }
+                            >
+                              {s.earlier_name}
+                            </a>
+                            <small>
+                              {s.earlier_pct == null
+                                ? "N/A"
+                                : `${s.earlier_pct.toFixed(1)}% spent`}
+                            </small>
+                          </td>
+                          <td>
+                            <a
+                              href={
+                                "/brief?" +
+                                new URLSearchParams({ id: s.latest_case_id })
+                              }
+                            >
+                              {s.latest_name}
+                            </a>
+                            <small>
+                              {s.latest_pct == null
+                                ? "N/A"
+                                : `${s.latest_pct.toFixed(1)}% spent`}
+                              {s.latest_gap != null &&
+                                ` · ${pesos.format(s.latest_gap)}`}
+                            </small>
+                          </td>
+                          <td>
+                            {s.both_below_50 ? (
+                              <span className="badge badge-warn">
+                                Both &lt;50%
+                              </span>
+                            ) : (
+                              <span className="badge badge-neutral">
+                                Name variant
+                              </span>
+                            )}
+                            <small>{s.province}</small>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            {dockTab === "trend" && active.trend?.length > 0 && (
+              <div
+                key="trend"
+                id="panel-trend"
+                role="tabpanel"
+                aria-labelledby="tab-trend"
+                className="dock-panel"
+              >
+                <div className="dock-panel-head">
+                  <h2>Multi-year national trajectory</h2>
+                  <p className="muted">
+                    LGUs meeting the 50% two-year rule. Click any bar to switch
+                    period.
+                  </p>
+                </div>
+                <BarChart
+                  height={250}
+                  skipAnimation={reducedMotion}
+                  xAxis={[
+                    {
+                      scaleType: "band",
+                      data: active.trend.map((pt) => pt.period),
+                    },
+                  ]}
+                  yAxis={[{ label: "Flagged LGUs" }]}
+                  series={[
+                    {
+                      data: active.trend.map((pt) => pt.meets),
+                      label: "Meets review rule",
+                      color: "#194ea8",
+                    },
+                  ]}
+                  onItemClick={(_, item) => {
+                    const chosen = active.trend[item.dataIndex];
+                    if (chosen) setYear(chosen.year);
+                  }}
+                />
+              </div>
+            )}
+          </section>
 
           <footer>
-            Source · BLGF Local Disaster Risk Reduction and Management Fund
-            filings, FY{displayYear - 1} and FY{displayYear}.{" "}
+            Source · BLGF LDRRMF filings, FY{displayYear - 1}–FY{displayYear}.{" "}
             <a href="/sources">Browse original filings</a>
           </footer>
         </div>
@@ -872,18 +916,20 @@ export default function Overview() {
 function RegionalChart({
   report,
   showAll,
+  reducedMotion,
 }: {
   report: Report;
   showAll: boolean;
+  reducedMotion: boolean;
 }) {
   const validRegions = report.regions.filter((r) => r.share !== null);
   const shown = showAll ? validRegions : validRegions.slice(0, 5);
   return (
     <BarChart
-      height={showAll ? Math.max(280, shown.length * 28) : 245}
+      height={showAll ? Math.max(300, shown.length * 28) : 235}
       layout="horizontal"
       hideLegend
-      skipAnimation
+      skipAnimation={reducedMotion}
       yAxis={[
         {
           scaleType: "band",

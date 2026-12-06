@@ -200,6 +200,10 @@
   border: 1px solid var(--border-subtle, #e3ebf3);
   border-radius: 11px;
   padding: 13px 15px;
+  transition: border-color 160ms var(--ease-out);
+}
+.brief-kpi:hover {
+  border-color: #b4c8df;
 }
 .brief-kpi span {
   display: block;

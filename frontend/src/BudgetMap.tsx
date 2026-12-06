@@ -13,7 +13,7 @@ export type MapRow = {
   status: string;
   reconciliation: string;
 };
-export type MapData = FeatureCollection<Geometry, MapRow> & { needs_locality: boolean };
+export type MapData = FeatureCollection<Geometry, MapRow & { page: number }> & { needs_locality: boolean; needs_kind: boolean };
 
 export const pesos = new Intl.NumberFormat("en-PH", {
   style: "currency", currency: "PHP", maximumFractionDigits: 2, minimumFractionDigits: 0,
@@ -50,7 +50,7 @@ export default function BudgetMap({ data, metric, selected, onSelect }: {
   data: MapData;
   metric: Metric;
   selected: string;
-  onSelect: (id: string) => void;
+  onSelect: (id: string, page: number) => void;
 }) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
@@ -81,11 +81,11 @@ export default function BudgetMap({ data, metric, selected, onSelect }: {
     if (!instance) return;
     const shapes = L.geoJSON(data, {
       onEachFeature: (feature, shape) => {
-        const row = feature.properties as MapRow;
+        const row = feature.properties as MapRow & { page: number };
         const tooltip = document.createElement("span");
         tooltip.textContent = `${row.name} · ${pesos.format(row.allotment)} allotted · ${row.status}`;
         shape.bindTooltip(tooltip);
-        shape.on("click", () => select.current(String(feature.id)));
+        shape.on("click", () => select.current(String(feature.id), row.page));
       },
     }).addTo(instance);
     layer.current = shapes;
