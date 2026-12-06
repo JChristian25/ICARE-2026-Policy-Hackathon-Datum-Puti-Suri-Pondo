@@ -2,13 +2,14 @@ import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { LineChart } from "@mui/x-charts/LineChart";
+import { actionToast } from "./components/ui/ActionToast";
 import { PageHeader } from "./components/ui/PageHeader";
 import { AuthorityTag } from "./components/ui/StatusBadge";
 import { ErrorState, LoadingState } from "./components/ui/StatePanel";
 import { UtilMeter } from "./components/ui/UtilMeter";
 import { agendaStore, useHearingAgenda } from "./lib/agendaStore";
 import { fetchJson, queryClient, queryKeys } from "./lib/api";
-import { formatInt, formatPct, formatPhp, formatPopulation } from "./lib/format";
+import { formatCountLabel, formatInt, formatPct, formatPhp, formatPopulation } from "./lib/format";
 import { caseHref, compareHref, hearingAgendaHref, navigate, useLocationState } from "./lib/router";
 import type { CompareItem, CompareResponse, ExploreRow } from "./lib/types";
 import "./compare.css";
@@ -92,6 +93,29 @@ function addToAgenda(item: CompareItem) {
     recommendedRequests: item.structured_requests,
     sources: item.sources,
   });
+}
+
+function addToAgendaWithToast(item: CompareItem) {
+  addToAgenda(item);
+  actionToast.show({
+    message: `Added ${item.lgu_name} to Hearing Agenda`,
+    tone: "ok",
+    action: {
+      label: "Undo",
+      onClick: () => agendaStore.removeLocalCase(item.case_id),
+    },
+  });
+}
+
+function addAllToAgenda(items: CompareItem[], localIds: string[]) {
+  const pending = items.filter((item) => !localIds.includes(item.case_id));
+  pending.forEach(addToAgenda);
+  if (pending.length > 0) {
+    actionToast.show({
+      message: `Added ${formatCountLabel(pending.length, "case")} to Hearing Agenda`,
+      tone: "ok",
+    });
+  }
 }
 
 const criteria = [
@@ -206,7 +230,7 @@ function ComparisonMatrix({ items, localIds }: { items: CompareItem[]; localIds:
         : <>Unavailable — P2 deferred<small>{context.note}</small></> },
       { label: "Case actions", cell: (item) => <div className="compare-case-actions">
         <a href={caseHref(item.case_id)} className="btn btn-sm">Open Case Workspace</a>
-        <button type="button" className="btn btn-sm" disabled={localIds.includes(item.case_id)} onClick={() => addToAgenda(item)}>
+        <button type="button" className="btn btn-sm" disabled={localIds.includes(item.case_id)} onClick={() => addToAgendaWithToast(item)}>
           {localIds.includes(item.case_id) ? "On Hearing Agenda" : "Add to Hearing Agenda"}
         </button>
       </div> },
@@ -322,7 +346,7 @@ export default function CompareWorkspace() {
           <ComparisonMatrix items={data.items} localIds={localIds} />
           <div className="compare-toolbar">
             <button type="button" className="btn btn-primary" disabled={data.items.every((item) => localIds.includes(item.case_id))}
-              onClick={() => data.items.forEach(addToAgenda)}>Add All to Hearing Agenda →</button>
+              onClick={() => addAllToAgenda(data.items, localIds)}>Add All to Hearing Agenda →</button>
             {data.items.some((item) => localIds.includes(item.case_id)) && <a className="btn" href={hearingAgendaHref()}>Open Hearing Agenda</a>}
           </div>
         </> : <p>No comparison evidence was returned for these case IDs.</p>}

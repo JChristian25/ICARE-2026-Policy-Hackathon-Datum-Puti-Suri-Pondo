@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { LguPicker } from "./CompareWorkspace";
 import type { ContractDossierData } from "./FloodDossier";
+import { actionToast } from "./components/ui/ActionToast";
 import { Button } from "./components/ui/button";
 import { PageHeader } from "./components/ui/PageHeader";
 import { ErrorState } from "./components/ui/StatePanel";
@@ -709,6 +710,10 @@ function PacketReview({ document, basename, loadingEvidence, titleRef }: {
                   <Button variant="ghost" key={extension} onClick={() => {
                     downloadFile(basename + "." + extension, type, serialize(document));
                     setFormatsOpen(false);
+                    actionToast.show({
+                      message: `Downloaded ${basename}.${extension}`,
+                      tone: "ok",
+                    });
                   }}>
                     <Download aria-hidden="true" /> {label}
                   </Button>
@@ -726,6 +731,29 @@ function PacketReview({ document, basename, loadingEvidence, titleRef }: {
 const countFormatter = new Intl.NumberFormat("en-PH");
 const formatCount = (count: number) => countFormatter.format(count);
 const compactLayout = "(max-width: 760px)";
+
+function shortlistTransitionName(id: string): string {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < id.length; i++) {
+    hash ^= id.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return `hr-${(hash >>> 0).toString(16)}`;
+}
+
+function runViewTransition(update: () => void): void {
+  if (
+    typeof document !== "undefined" &&
+    typeof document.startViewTransition === "function" &&
+    !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  ) {
+    document.startViewTransition(() => {
+      flushSync(update);
+    });
+    return;
+  }
+  update();
+}
 
 export default function HearingAgenda() {
   const state = useHearingAgenda();
@@ -880,11 +908,13 @@ export default function HearingAgenda() {
     const restore = entry.kind === "local"
       ? () => agendaStore.restoreLocalCase(entry.item, index)
       : () => agendaStore.restoreNationalContract(entry.item, index);
-    if (entry.kind === "local") agendaStore.removeLocalCase(entry.id);
-    else agendaStore.removeNationalContract(entry.id);
     nextFocus.current = "undo";
-    setRemoval({ title: entry.title, restore });
-    setCompactEditor(false);
+    runViewTransition(() => {
+      if (entry.kind === "local") agendaStore.removeLocalCase(entry.id);
+      else agendaStore.removeNationalContract(entry.id);
+      setRemoval({ title: entry.title, restore });
+      setCompactEditor(false);
+    });
   }
 
   function clearPacket() {
@@ -902,7 +932,11 @@ export default function HearingAgenda() {
     return (
       <ol className="hearing-shortlist-rows">
         {rows.map((entry) => (
-          <li key={entry.id}>
+          <li
+            key={entry.id}
+            className="hearing-shortlist-item"
+            style={printing ? undefined : { viewTransitionName: shortlistTransitionName(entry.id) }}
+          >
             <button
               type="button"
               className="hearing-shortlist-row"
@@ -981,9 +1015,11 @@ export default function HearingAgenda() {
             <div className="hearing-feedback">
               <p role="status">Removed {removal.title}.</p>
               <Button ref={undoButton} size="sm" variant="outline" onClick={() => {
-                removal.restore();
-                setRemoval(undefined);
                 nextFocus.current = mode === "review" ? "review" : "shortlist";
+                runViewTransition(() => {
+                  removal.restore();
+                  setRemoval(undefined);
+                });
               }}>Undo</Button>
             </div>
           )}
@@ -1065,13 +1101,17 @@ export default function HearingAgenda() {
                           onMove={(order) => {
                             const from = entries.indexOf(selected);
                             const to = entries.indexOf(included[order - 1]);
-                            if (local) agendaStore.moveLocalCase(from, to);
-                            else agendaStore.moveNationalContract(from, to);
+                            runViewTransition(() => {
+                              if (local) agendaStore.moveLocalCase(from, to);
+                              else agendaStore.moveNationalContract(from, to);
+                            });
                           }}
                           onDefer={() => {
-                            setSelection((previous) => ({ ...previous, [authority]: selected.id }));
-                            if (local) agendaStore.toggleDeferLocalCase(selected.id);
-                            else agendaStore.toggleDeferNationalContract(selected.id);
+                            runViewTransition(() => {
+                              setSelection((previous) => ({ ...previous, [authority]: selected.id }));
+                              if (local) agendaStore.toggleDeferLocalCase(selected.id);
+                              else agendaStore.toggleDeferNationalContract(selected.id);
+                            });
                           }}
                           onRemove={() => removeCase(selected)}
                           onUpdate={(patch) => {

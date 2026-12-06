@@ -1,5 +1,6 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
+import gsap from "gsap";
 import { useWorkspaceMotion } from "../lib/gsapMotion";
 import { useSlidingIndicator } from "../lib/useSlidingIndicator";
 import {
@@ -23,6 +24,7 @@ import { useHearingAgenda } from "../lib/agendaStore";
 import { plural } from "../lib/format";
 import { useLocationState } from "../lib/router";
 import { AuthorityTag } from "./ui/StatusBadge";
+import { ActionToastViewport } from "./ui/ActionToast";
 import { Tooltip } from "./ui/Tooltip";
 
 interface AppShellProps {
@@ -47,6 +49,48 @@ function NavLinks({
 }) {
   const { localCases, nationalContracts } = useHearingAgenda();
   const count = localCases.length + nationalContracts.length;
+  const countRef = useRef<HTMLSpanElement>(null);
+  const mountedRef = useRef(false);
+  const prevCountRef = useRef(count);
+
+  useEffect(() => {
+    if (!mountedRef.current) {
+      mountedRef.current = true;
+      prevCountRef.current = count;
+      return;
+    }
+    if (prevCountRef.current === count) return;
+    prevCountRef.current = count;
+
+    const el = countRef.current;
+    if (count <= 0 || !el) return;
+
+    el.classList.remove("sidebar-count-pulse");
+    void el.offsetWidth;
+    el.classList.add("sidebar-count-pulse");
+    const timer = window.setTimeout(() => {
+      el.classList.remove("sidebar-count-pulse");
+    }, 480);
+
+    const reduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!reduced) {
+      gsap.fromTo(
+        el,
+        { scale: 1.3 },
+        {
+          scale: 1,
+          duration: 0.34,
+          ease: "back.out(2.2)",
+          overwrite: "auto",
+          clearProps: "transform",
+        },
+      );
+    }
+
+    return () => window.clearTimeout(timer);
+  }, [count]);
   const workflow = [
     { href: "/", title: "Decision Overview", icon: ScanSearch, active: path === "/" },
     { href: "/explore", title: "Priority Explorer", icon: ListChecks, active: ["/explore", "/agenda"].includes(path) },
@@ -68,7 +112,11 @@ function NavLinks({
             <Icon size={16} aria-hidden="true" />
             <span>{title}</span>
             {count !== undefined && count > 0 && (
-              <span className="sidebar-count" aria-label={`${count} agenda ${plural(count, "item")}`}>
+              <span
+                ref={countRef}
+                className="sidebar-count"
+                aria-label={`${count} agenda ${plural(count, "item")}`}
+              >
                 {count > 99 ? "99+" : count}
               </span>
             )}
@@ -281,6 +329,7 @@ export function AppShell({
           </footer>
         </div>
       </main>
+      <ActionToastViewport />
     </div>
   );
 }

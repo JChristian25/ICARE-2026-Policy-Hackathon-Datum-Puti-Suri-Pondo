@@ -1,8 +1,9 @@
-import { useState, type RefCallback } from "react";
+import { useEffect, useRef, useState, type RefCallback } from "react";
 import { agendaStore, useHearingAgenda } from "../../lib/agendaStore";
 import { fetchJson, queryClient, queryKeys } from "../../lib/api";
 import { caseHref, rememberAgendaSelection } from "../../lib/router";
 import type { ExploreRow, PopulationContext, StructuredPrompt } from "../../lib/types";
+import { actionToast } from "./ActionToast";
 import { Button } from "./button";
 import { Tooltip } from "./Tooltip";
 
@@ -57,19 +58,54 @@ export function CaseActions({ id, name, showCompare = false, restoreFocus = fals
   const { compareIds, localCases } = useHearingAgenda();
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState(false);
+  const [confirmCompare, setConfirmCompare] = useState(false);
+  const [confirmAgenda, setConfirmAgenda] = useState(false);
   const inAgenda = localCases.some((item) => item.caseId === id);
   const selected = compareIds.includes(id);
   const limitReached = !selected && compareIds.length >= 4;
+  const prevSelectedRef = useRef(selected);
+  const prevAgendaRef = useRef(inAgenda);
+
+  useEffect(() => {
+    if (!prevSelectedRef.current && selected) {
+      setConfirmCompare(true);
+      const t = window.setTimeout(() => setConfirmCompare(false), 260);
+      prevSelectedRef.current = selected;
+      return () => window.clearTimeout(t);
+    }
+    prevSelectedRef.current = selected;
+  }, [selected]);
+
+  useEffect(() => {
+    if (!prevAgendaRef.current && inAgenda) {
+      setConfirmAgenda(true);
+      const t = window.setTimeout(() => setConfirmAgenda(false), 260);
+      prevAgendaRef.current = inAgenda;
+      return () => window.clearTimeout(t);
+    }
+    prevAgendaRef.current = inAgenda;
+  }, [inAgenda]);
 
   async function toggleAgenda() {
     if (inAgenda) {
       agendaStore.removeLocalCase(id);
+      actionToast.show({ message: `Removed ${name} from Hearing Agenda` });
       return;
     }
     setAdding(true);
     setError(false);
     try {
-      await addCaseToAgenda(id);
+      const added = await addCaseToAgenda(id);
+      if (added) {
+        actionToast.show({
+          message: `Added ${name} to Hearing Agenda`,
+          tone: "ok",
+          action: {
+            label: "Undo",
+            onClick: () => agendaStore.removeLocalCase(id),
+          },
+        });
+      }
     } catch {
       setError(true);
     } finally {
@@ -98,6 +134,7 @@ export function CaseActions({ id, name, showCompare = false, restoreFocus = fals
           <Button
             variant={selected ? "secondary" : "ghost"}
             size="xs"
+            className={confirmCompare ? "is-just-confirmed" : undefined}
             aria-pressed={selected}
             aria-disabled={limitReached}
             aria-label={`Compare ${name}`}
@@ -111,6 +148,7 @@ export function CaseActions({ id, name, showCompare = false, restoreFocus = fals
         <Button
           variant={inAgenda ? "secondary" : "ghost"}
           size="xs"
+          className={confirmAgenda ? "is-just-confirmed" : undefined}
           disabled={adding}
           aria-pressed={inAgenda}
           aria-label={inAgenda ? `Remove ${name} from agenda` : `Add ${name} to agenda`}

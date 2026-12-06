@@ -6,6 +6,7 @@ import { BarChart } from "@mui/x-charts/BarChart";
 import { LineChart } from "@mui/x-charts/LineChart";
 import { PieChart } from "@mui/x-charts/PieChart";
 import { ArrowLeft, ArrowUpRight, ChevronLeft, ChevronRight, Copy, Files, GitCompareArrows, Info, Mountain, Printer, ReceiptText, Users } from "lucide-react";
+import { actionToast } from "./components/ui/ActionToast";
 import { Button } from "./components/ui/button";
 import { BriefTimeline } from "./BriefTimeline";
 import { ErrorState, LoadingState } from "./components/ui/StatePanel";
@@ -603,6 +604,7 @@ function CaseBrief({ id }: { id: string }) {
   function toggleAgenda() {
     if (inAgenda) {
       agendaStore.removeLocalCase(id);
+      actionToast.show({ message: `Removed ${lguName} from Hearing Agenda` });
       return;
     }
     agendaStore.addLocalCase({
@@ -617,6 +619,11 @@ function CaseBrief({ id }: { id: string }) {
       recommendedRequests: records,
       sources,
     });
+    actionToast.show({
+      message: `Added ${lguName} to Hearing Agenda`,
+      tone: "ok",
+      action: { label: "Undo", onClick: () => agendaStore.removeLocalCase(id) },
+    });
   }
 
   async function copyHearingPrompt() {
@@ -626,6 +633,7 @@ function CaseBrief({ id }: { id: string }) {
         `${lguName} · Local LDRRMF · ${period}`, summary_finding, short_question,
       ].join("\n"));
       setCopyStatus("Hearing prompt copied.");
+      actionToast.show({ message: "Hearing prompt copied to clipboard", tone: "ok" });
     } catch {
       setCopyStatus("Could not copy. Select the hearing question to copy it manually.");
     }

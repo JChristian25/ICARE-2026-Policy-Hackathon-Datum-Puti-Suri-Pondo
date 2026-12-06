@@ -10,6 +10,7 @@ import {
   Printer,
   Plus,
 } from "lucide-react";
+import { actionToast } from "./components/ui/ActionToast";
 import { Button } from "./components/ui/button";
 import { ErrorState, LoadingState } from "./components/ui/StatePanel";
 import { PageHeader } from "./components/ui/PageHeader";
@@ -448,14 +449,28 @@ function ContractDossier({
               variant={inPacket ? "secondary" : "default"}
               aria-pressed={inPacket}
               onClick={() => {
-                if (inPacket) agendaStore.removeNationalContract(contract.contract_id);
-                else addContractToPacket(contract, {
-                  signal: dossier.signal,
-                  varianceDays: schedule.max_variance_days,
-                  awardRatioPct: price.award_ratio_pct,
-                  thresholdDays: dossier.threshold_days,
-                  dossier,
-                });
+                if (inPacket) {
+                  agendaStore.removeNationalContract(contract.contract_id);
+                  actionToast.show({
+                    message: `Removed ${contract.contract_id} from Review Packet`,
+                  });
+                } else {
+                  addContractToPacket(contract, {
+                    signal: dossier.signal,
+                    varianceDays: schedule.max_variance_days,
+                    awardRatioPct: price.award_ratio_pct,
+                    thresholdDays: dossier.threshold_days,
+                    dossier,
+                  });
+                  actionToast.show({
+                    message: `Added ${contract.contract_id} to Review Packet`,
+                    tone: "ok",
+                    action: {
+                      label: "Undo",
+                      onClick: () => agendaStore.removeNationalContract(contract.contract_id),
+                    },
+                  });
+                }
               }}
             >
               {inPacket ? "In Review Packet ×" : <><Plus aria-hidden="true" /> Add to Review Packet</>}
