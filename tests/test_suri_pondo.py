@@ -39,10 +39,21 @@ class FullPanelTests(unittest.TestCase):
         a = self.panels.agendas[2024]
         self.assertEqual((len(a), a.Result.eq(UNABLE).sum()), (1723,37))
         low = a[a.Result==MEETS]
-        self.assertEqual(low["Gap / ARI (%)"].count(), 210)
+        self.assertEqual(low["Gap / ARI (%)"].count(), 213)
+        for lgu_name in ("Maguindanao Del Norte", "Laua-An", "Island Garden City Of Samal"):
+            hit = low[low["LGU NAME"] == lgu_name].iloc[0]
+            self.assertEqual(hit["ARI availability"], "Available · matched via dictionary lgu_key")
+            self.assertGreater(hit["Gap / ARI (%)"], 0)
         self.assertEqual([((a["Earlier %"]<t)&(a["Latest %"]<t)).sum() for t in (40,60)],[140,321])
         row = low[(low["LGU NAME"]=="Boliney") & (low.PROVINCE=="Abra")].iloc[0]
         self.assertAlmostEqual(row["Gap / ARI (%)"],3.70,2)
+        self.assertIn("QRF <30% (RA 10121 §21)", row["Statutory flags"])
+        paranaque = a[(a["LGU NAME"]=="Parañaque City") & (a.PROVINCE=="Metro Manila")].iloc[0]
+        self.assertIn("Over-expenditure (>100%)", paranaque["Statutory flags"])
+        self.assertEqual(len(self.panels.splits[2024]), 7)
+        self.assertTrue(all(s["kind"] == "spelling_variant" for s in self.panels.splits[2024]))
+        self.assertEqual(len(self.panels.splits[2025]), 63)
+        self.assertTrue(all(s["kind"] == "region_transfer" for s in self.panels.splits[2025]))
         hist = self.panels.history(("CAR","Abra","Boliney","Municipality")).set_index("FY")
         self.assertGreater(hist.loc[2009,"Regular income (PHP)"],0)
         self.assertEqual(hist.loc[2009,"LDRRMF"], "Outside panel coverage")

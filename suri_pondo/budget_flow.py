@@ -86,6 +86,7 @@ class BudgetReview(BaseModel):
     due: date | None = None
     rationale: str = ""
     evidence: str = ""
+    demo: bool = False
 
 
 def reconciliation(allotment, release, receipt):
@@ -277,7 +278,7 @@ def save_budget_review(request: Request, row_id: str, decision: BudgetReview):
     try:
         request.app.state.reviews.save(
             case_id(row_id), {"year": YEAR, "source": SOURCE, **detail},
-            demo=False, **decision.model_dump(),
+            **decision.model_dump(),
         )
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc

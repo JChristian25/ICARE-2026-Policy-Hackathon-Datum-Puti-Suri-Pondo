@@ -126,14 +126,15 @@ def brief(panels, reviews, selected):
                     f"{money(selected['Program gap (PHP)'])} gap from reported spending?")
         records = ("Request the annual work plan, activity status, outstanding obligations and carryover records. "
                    "Reconcile closing entries with the special trust fund ledger.")
-    qrf_note = "Before interpreting unused Quick Response Fund (QRF) money, establish whether an event called for a drawdown."
+    qrf_note = ("Before interpreting unused Quick Response Fund (QRF) money, establish whether a Sanggunian or "
+                "Presidential State of Calamity declaration authorized a drawdown (RA 10121 §21; JMC No. 2013-1).")
     inc, inc_status = panels.income(year, key)
     scaled = selected["Gap / ARI (%)"]
     scaled_text = "N/A" if pd.isna(scaled) else f"{scaled:.2f}%"
     context = (f"FY{year} annual regular income (ARI) · {money(inc)}. "
                f"Program gap as a share of ARI · {scaled_text}. {inc_status}.")
     income_sources = [f"FY{year} ARI · {ref['source_file']} · Sheet {ref['source_sheet']}"
-                      for ref in panels.lookup("ARI", year, key)]
+                      for ref in panels.income_rows(year, key)[0]]
     history = panels.history(key)
     prior = history[history.FY == year - 2]
     prior_text = "Outside source coverage"

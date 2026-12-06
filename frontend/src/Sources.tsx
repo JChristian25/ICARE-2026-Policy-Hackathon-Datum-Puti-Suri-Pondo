@@ -1,6 +1,12 @@
 import { useEffect, useState } from "react";
 import { BarChart } from "@mui/x-charts/BarChart";
 import { ArrowDownToLine } from "lucide-react";
+import { PageHeader } from "./components/ui/PageHeader";
+import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+} from "./components/ui/StatePanel";
 
 type Row = Record<string, string | number | null>;
 type SourcePage = {
@@ -60,39 +66,49 @@ function useReport<T>(url: string) {
 }
 
 function LoadStatus({ error, retry }: { error?: string; retry: () => void }) {
-  if (error)
-    return (
-      <div className="panel" role="alert">
-        <p>{error}</p>
-        <button className="btn" onClick={retry}>
-          Try again
-        </button>
-      </div>
-    );
-  return (
-    <div className="loading-shell" role="status">
-      <div className="skeleton skeleton-row" />
-      <p className="muted">Loading records…</p>
-    </div>
-  );
+  if (error) return <ErrorState message={error} onRetry={retry} />;
+  return <LoadingState label="Loading records…" />;
+}
+
+function isYearColumn(column: string): boolean {
+  return column === "FY" || column === "fiscal_year";
+}
+
+function isNumericColumn(rows: Row[], column: string): boolean {
+  if (isYearColumn(column)) return false;
+  return rows.some((row) => typeof row[column] === "number");
 }
 
 function DataTable({
   rows,
   columns,
   label,
+  dense = false,
 }: {
   rows: Row[];
   columns: string[];
   label: string;
+  dense?: boolean;
 }) {
+  const numericCols = new Set(
+    columns.filter((col) => isNumericColumn(rows, col)),
+  );
   return (
-    <div className="table-scroll" tabIndex={0} role="region" aria-label={label}>
-      <table aria-label={label}>
+    <div
+      className={dense ? "table-scroll" : "table-scroll is-bordered"}
+      tabIndex={0}
+      role="region"
+      aria-label={label}
+    >
+      <table aria-label={label} className={dense ? "table-dense" : undefined}>
         <thead>
           <tr>
             {columns.map((column) => (
-              <th scope="col" key={column}>
+              <th
+                scope="col"
+                key={column}
+                className={numericCols.has(column) ? "numeric" : undefined}
+              >
                 {column}
               </th>
             ))}
@@ -104,17 +120,18 @@ function DataTable({
               {columns.map((column) => {
                 const value = row[column];
                 const numeric = typeof value === "number";
-                const year = column === "FY" || column === "fiscal_year";
+                const year = isYearColumn(column);
+                const monoCol =
+                  column === "source_file" || column === "source_sheet";
                 return (
                   <td
                     key={column}
-                    style={
-                      numeric
-                        ? {
-                            textAlign: "right",
-                            fontVariantNumeric: "tabular-nums",
-                          }
-                        : undefined
+                    className={
+                      numericCols.has(column)
+                        ? "numeric"
+                        : monoCol
+                          ? "mono"
+                          : undefined
                     }
                   >
                     {numeric && !year
@@ -175,176 +192,242 @@ export function Sources() {
 
   return (
     <section aria-labelledby="source-title">
-      <div className="title-row">
-        <div>
-          <h1 id="source-title">Source filings</h1>
-          <p className="muted">
-            Read-only BLGF workbooks indexed by LGU identity, fiscal year, and
-            source sheet.
-          </p>
-        </div>
-        <a className="btn primary" download href={`/api/source.csv?${query}`}>
-          <ArrowDownToLine size={15} aria-hidden="true" /> Export {dataset}{" "}
-          filings
-        </a>
+      <PageHeader
+        title="Source filings"
+        titleId="source-title"
+        subtitle="Read-only BLGF workbooks indexed by LGU identity, fiscal year, and source sheet."
+        actions={
+          <a
+            className="btn btn-primary"
+            download
+            href={`/api/source.csv?${query}`}
+          >
+            <ArrowDownToLine size={15} aria-hidden="true" /> Export {dataset}{" "}
+            filings
+          </a>
+        }
+      />
+
+      <div className="filter-bar" aria-label="Source filing filters">
+        <label className="field">
+          Dataset
+          <select
+            aria-label="Dataset"
+            value={dataset}
+            onChange={(e) => changeDataset(e.target.value as Dataset)}
+          >
+            {Object.entries(datasets).map(([key, item]) => (
+              <option key={key} value={key}>
+                {item.name} ({key})
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="field">
+          Fiscal year
+          <select
+            aria-label="Fiscal year"
+            value={year}
+            onChange={(e) => {
+              setYear(e.target.value);
+              setPage(1);
+            }}
+          >
+            <option value="">All years</option>
+            {options?.years.map((fy) => (
+              <option key={fy} value={fy}>
+                {fy}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="field">
+          Region
+          <select
+            aria-label="Region"
+            value={region}
+            onChange={(e) => {
+              setRegion(e.target.value);
+              setPage(1);
+            }}
+          >
+            <option value="">All regions</option>
+            {options?.regions.map((area) => (
+              <option key={area}>{area}</option>
+            ))}
+          </select>
+        </label>
+        <label className="field">
+          Find LGU
+          <input
+            type="search"
+            aria-label="Find LGU"
+            value={search}
+            placeholder="LGU name"
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
+          />
+        </label>
       </div>
-      <div className="panel">
-        <div className="source-filters">
-          <label className="field">
-            Dataset
-            <select
-              value={dataset}
-              onChange={(e) => changeDataset(e.target.value as Dataset)}
-            >
-              {Object.entries(datasets).map(([key, item]) => (
-                <option key={key} value={key}>
-                  {item.name} ({key})
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="field">
-            Fiscal year
-            <select
-              value={year}
-              onChange={(e) => {
-                setYear(e.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="">All years</option>
-              {options?.years.map((fy) => (
-                <option key={fy} value={fy}>
-                  {fy}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="field">
-            Region
-            <select
-              value={region}
-              onChange={(e) => {
-                setRegion(e.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="">All regions</option>
-              {options?.regions.map((area) => (
-                <option key={area}>{area}</option>
-              ))}
-            </select>
-          </label>
-          <label className="field">
-            Find LGU
-            <input
-              type="search"
-              value={search}
-              placeholder="LGU name"
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
-            />
-          </label>
-        </div>
-        <p className="muted">
-          <span className="badge badge-neutral">BLGF Parquet</span>{" "}
-          {datasets[dataset].file}
+
+      {dataset === "ARI" ? (
+        <p className="muted" style={{ fontSize: 13, marginBottom: 14 }}>
+          Amounts use the data dictionary’s nominal pesos (source unit labels
+          are preserved). FY2017 contains 1,649 rows (~68 fewer LGUs; treat
+          aggregates as lower bounds). IRA became NTA in FY2022 (Mandanas–Garcia
+          structural break). FY2025 filings are preliminary. Source: ICARE 2026
+          Policy Hackathon Open Data Repository (UP-NCPAG GRIT Labs) / BLGF
+          eSRE &amp; LIFT.
         </p>
-        {dataset === "ARI" && (
-          <p className="muted">
-            Amounts use the data dictionary’s nominal pesos. Source unit labels
-            are preserved. IRA became NTA in FY2022. FY2025 figures are
-            preliminary.
-          </p>
-        )}
-        {!data ? (
-          <LoadStatus error={error} retry={retry} />
-        ) : (
-          <>
-            <p aria-live="polite">
+      ) : (
+        <p className="muted" style={{ fontSize: 13, marginBottom: 14 }}>
+          FY2025 filings are preliminary and subject to BLGF audit, and reflect
+          RA 12000 Negros Island Region reclassifications. Source: ICARE 2026
+          Policy Hackathon Open Data Repository (UP-NCPAG GRIT Labs) / BLGF
+          LIFT.
+        </p>
+      )}
+
+      {!data ? (
+        <LoadStatus error={error} retry={retry} />
+      ) : data.rows.length === 0 ? (
+        <EmptyState message="No filings match these filters." />
+      ) : (
+        <div className="data-table-card">
+          <div className="data-table-head">
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <h2>{datasets[dataset].name}</h2>
+              <span className="badge badge-neutral">BLGF Parquet</span>
+              <span className="mono muted" style={{ fontSize: 12 }}>
+                {datasets[dataset].file}
+              </span>
+            </div>
+            <span className="data-table-meta" aria-live="polite">
               <strong>{count.format(data.total)}</strong> matching filings ·{" "}
               {data.columns.length} source columns
-            </p>
-            {data.rows.length ? (
-              <>
-                <DataTable
-                  rows={data.rows}
-                  columns={columns}
-                  label={`${dataset} source filings`}
-                />
-                <nav className="pager" aria-label="Filing pages">
-                  <button
-                    className="btn"
-                    disabled={page <= 1}
-                    onClick={() => setPage(page - 1)}
-                  >
-                    Previous
-                  </button>
-                  <span>
-                    Page {count.format(page)} of {count.format(pages)}
-                  </span>
-                  <button
-                    className="btn"
-                    disabled={page >= pages}
-                    onClick={() => setPage(page + 1)}
-                  >
-                    Next
-                  </button>
-                </nav>
-              </>
-            ) : (
-              <p>No filings match these filters.</p>
-            )}
-          </>
-        )}
-      </div>
+            </span>
+          </div>
+
+          <DataTable
+            rows={data.rows}
+            columns={columns}
+            label={`${dataset} source filings`}
+            dense
+          />
+
+          <nav className="table-footer" aria-label="Filing pages">
+            <span>
+              Page {count.format(page)} of {count.format(pages)}
+            </span>
+            <div className="pager">
+              <button
+                type="button"
+                className="btn btn-sm"
+                disabled={page <= 1}
+                onClick={() => setPage(page - 1)}
+              >
+                Previous
+              </button>
+              <button
+                type="button"
+                className="btn btn-sm"
+                disabled={page >= pages}
+                onClick={() => setPage(page + 1)}
+              >
+                Next
+              </button>
+            </div>
+          </nav>
+        </div>
+      )}
     </section>
   );
 }
 
 export function Coverage() {
   const { data, error, retry } = useReport<CoverageReport>("/api/coverage");
+  const [inventoryFilter, setInventoryFilter] = useState<"ALL" | Dataset>(
+    "ALL",
+  );
+
+  const filteredAnnual = data
+    ? inventoryFilter === "ALL"
+      ? data.annual
+      : data.annual.filter((row) => row.Dataset === inventoryFilter)
+    : [];
+
   return (
     <section aria-labelledby="coverage-title">
-      <h1 id="coverage-title">Panel coverage</h1>
-      <p className="muted">
-        Completeness and identity-matching summary across both BLGF datasets and
-        all adjacent-year screens.
-      </p>
+      <PageHeader
+        title="Panel coverage"
+        titleId="coverage-title"
+        subtitle="Completeness and identity-matching summary across both BLGF datasets and all adjacent-year screens."
+        actions={
+          <>
+            <a className="btn" href="/api/coverage.csv" download>
+              <ArrowDownToLine size={15} aria-hidden="true" /> Export period
+              coverage
+            </a>
+            <a className="btn" href="/api/all-periods.csv" download>
+              <ArrowDownToLine size={15} aria-hidden="true" /> Export screening
+              across all periods
+            </a>
+          </>
+        }
+      />
+
       {!data ? (
         <LoadStatus error={error} retry={retry} />
       ) : (
         <>
-          <div className="coverage-stats">
+          <section className="summary-band" aria-label="Panel totals">
             {Object.keys(datasets).map((dataset) => {
               const total = data.annual
                 .filter((row) => row.Dataset === dataset)
                 .reduce((sum, row) => sum + Number(row["Source rows"]), 0);
               return (
-                <div className="coverage-stat" key={dataset}>
-                  <span>{datasets[dataset as Dataset].name} ({dataset})</span>
-                  <strong>{count.format(total)} filings</strong>
+                <div className="summary-cell" key={dataset}>
+                  <span className="summary-label">
+                    {datasets[dataset as Dataset].name} ({dataset})
+                  </span>
+                  <strong className="summary-value">
+                    {count.format(total)} filings
+                  </strong>
+                  <span className="summary-sub mono">
+                    {datasets[dataset as Dataset].file}
+                  </span>
                 </div>
               );
             })}
-            <div className="coverage-stat">
-              <span>Adjacent-year screens</span>
-              <strong>{data.periods.length} review periods</strong>
+            <div className="summary-cell">
+              <span className="summary-label">Adjacent-year screens</span>
+              <strong className="summary-value">
+                {data.periods.length} review periods
+              </strong>
+              <span className="summary-sub">
+                Exact LGU name, type, province &amp; region keys
+              </span>
             </div>
-          </div>
+          </section>
 
-          <section className="panel">
-            <h2>Adjacent-year screening</h2>
-            <p className="muted">
-              Each period matches LGU name, type, province and region across two
-              years. Cases with missing income remain in the screen.
-            </p>
+          <section className="surface" style={{ marginBottom: 20 }}>
+            <div className="surface-head">
+              <div>
+                <h2>Adjacent-year screening</h2>
+                <p>
+                  Each period matches LGU name, type, province and region across
+                  two years. Cases with missing income remain in the screen.
+                </p>
+              </div>
+            </div>
             {data.periods.length > 0 && (
-              <div style={{ marginBlock: "14px 18px" }}>
+              <div style={{ marginBlock: "10px 18px" }}>
                 <BarChart
-                  height={230}
+                  height={235}
+                  borderRadius={4}
+                  grid={{ horizontal: true }}
                   skipAnimation
                   xAxis={[
                     {
@@ -362,7 +445,7 @@ export function Coverage() {
                     {
                       data: data.periods.map((p) => Number(p["Meets rule"])),
                       label: "Meets rule",
-                      color: "#194ea8",
+                      color: "#1d4ed8",
                     },
                     {
                       data: data.periods.map((p) =>
@@ -380,25 +463,41 @@ export function Coverage() {
               columns={Object.keys(data.periods[0] ?? {})}
               label="Adjacent-year screening"
             />
-            <div className="toolbar">
-              <a className="btn" href="/api/coverage.csv" download>
-                <ArrowDownToLine size={15} aria-hidden="true" /> Export period
-                coverage
-              </a>
-              <a className="btn" href="/api/all-periods.csv" download>
-                <ArrowDownToLine size={15} aria-hidden="true" /> Export screening
-                across all periods
-              </a>
-            </div>
           </section>
 
-          <section className="panel">
-            <h2>Annual source inventory</h2>
-            <p className="muted">
-              Source row counts include filings with incomplete LGU identities.
-            </p>
+          <section className="surface">
+            <div className="surface-head">
+              <div>
+                <h2>Annual source inventory</h2>
+                <p>
+                  Source row counts include filings with incomplete LGU
+                  identities. Note: FY2017 ARI has 1,649 rows (~68 fewer LGUs);
+                  FY2022 marks the IRA-to-NTA Mandanas–Garcia transition; FY2025
+                  is preliminary and reflects RA 12000 Negros Island Region
+                  shifts in LDRRMF. Source: ICARE 2026 Policy Hackathon Open Data
+                  Repository (UP-NCPAG GRIT Labs).
+                </p>
+              </div>
+              <div
+                className="segmented-tabs"
+                role="group"
+                aria-label="Inventory filter"
+              >
+                {(["ALL", "LDRRMF", "ARI"] as const).map((key) => (
+                  <button
+                    key={key}
+                    type="button"
+                    className="segmented-tab"
+                    aria-pressed={inventoryFilter === key}
+                    onClick={() => setInventoryFilter(key)}
+                  >
+                    {key === "ALL" ? "All datasets" : key}
+                  </button>
+                ))}
+              </div>
+            </div>
             <DataTable
-              rows={data.annual}
+              rows={filteredAnnual}
               columns={Object.keys(data.annual[0] ?? {})}
               label="Annual source inventory"
             />

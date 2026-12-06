@@ -1,35 +1,173 @@
-# ICARE 2026 POLICY HACKATHON — OPEN DATA REPOSITORY
-## Debugging the Bureaucracy: Decision Support Systems for Enhancing Public Sector Accountability
+# Suri-Pondo: Local Disaster Fund Utilization Review & Budget Flow PDSS
 
-Welcome to the official open data repository for the **ICARE 2026 Policy Hackathon**. This repository houses curated, cleaned, and consolidated datasets designed to help participants build automated, evidence-based decision-support tools for better policy making.
+**ICARE 2026 Policy Hackathon — Team Datum Puti**  
+*Theme: “Debugging the Bureaucracy: Decision Support Systems for Enhancing Public Sector Accountability”*
 
 ---
 
-## Suri-Pondo local review tool
+## 1. Project Title and Overview
 
-Suri-Pondo is a web-based Python policy decision support system (PDSS) for disaster-fund hearings. A council reviewer can identify recurring program spending gaps, request records to explain them and track follow-up through closure. The React interface and Python API share one local address. From the repository root, with a Python virtual environment active and Bun installed, run the following commands.
+**Suri-Pondo** (*suri* — examine; *pondo* — fund) is a local, web-based **Policy Decision Support System (PDSS)** designed to strengthen pre-budget oversight of Philippine Local Government Unit (LGU) disaster funds and track National Tax Allotment (NTA) fund flows.
 
-```sh
+Every fiscal year, hundreds of LGUs spend less than half of their mandated 70% pre-disaster mitigation and preparedness allocation (`70% LDRRMF`), while unexpended balances accumulate across fiscal cycles without systematic hearing triage linking annual financial returns to activity status, obligations, and Special Trust Fund (STF) ledgers. At the same time, council reviewers and oversight bodies lack a lightweight, reproducible workflow to distinguish true implementation bottlenecks from unassessable filings, cross-year name/region shifts, or over-expenditure anomalies.
+
+Suri-Pondo operationalizes a disciplined pre-budget hearing workflow for Local Disaster Risk Reduction and Management Councils (LDRRMCs) and regional oversight teams:
+
+- **Triage & Screening (`Overview` & `Review queue`):** Evaluates every adjacent fiscal-year pair in the BLGF LDRRMF panel (`FY2018–FY2025`), highlights LGUs spending strictly below 50% of their 70% program appropriation across **two consecutive years**, lets policymakers simulate thresholds (`40%`, `50%`, `60%`, or custom `10%–90%`), surfaces single-year sharp declines and cross-year identity splits, and preserves unmatched/invalid records transparently under **Unable to assess**.
+- **Cited 1-Page Hearing Brief (`LGU brief`):** Generates a printable, single-page fiscal dossier per LGU containing exact workbook/sheet provenance, 70%/30%/Total figures, regular income (`ARI`) scaling, multi-year utilization history, statutory reconciliation prompts (RA 10121 §21, COA Circular No. 2012-002, JMC No. 2013-1, RA 7160 §305(a)), and an atomic local SQLite decision log for evidence requests, follow-ups, and redacted-evidence closures.
+- **FY2026 NTA Accountability (`Budget Flow`):** Reconciles DBM's official FY2026 National Tax Allotment across 43,709 LGU entries (provinces, cities, municipalities, and barangays) on an offline-ready Leaflet map and links documented DBM releases, LGU receipts, verified compliance findings, and inter-LGU transfers to the same local review ledger.
+
+---
+
+## 2. Team Members
+
+- **John Christian Linaban** — [Role / Degree Program or Affiliation — verify & complete before submission]
+- **Jemar John Lumingkit** — [Role / Degree Program or Affiliation — verify & complete before submission]
+- **Francis Miguel Garcia** — [Role / Degree Program or Affiliation — verify & complete before submission]
+- *[Add 4th Member Name & Role / Degree Program if competing in Student Track]*
+- *[Add Faculty Adviser Name & Department / Institution if competing in Student Track]*
+
+---
+
+## 3. Policy Overview
+
+### Target Public Sector Institutions
+- **Primary Decision-Makers:** Local Disaster Risk Reduction and Management Councils (**LDRRMCs**), Local Disaster Risk Reduction and Management Offices (**LDRRMOs**), Local Finance Committees / Accounting Offices, and Local *Sanggunians* (Provincial, City, Municipal).
+- **Oversight & Support Agencies:** Regional DRRMCs, Bureau of Local Government Finance (**BLGF**), Department of the Interior and Local Government (**DILG**), Department of Budget and Management (**DBM**), and Commission on Audit (**COA**).
+
+### Statutory & Governance Grounding
+1. **Republic Act No. 10121, Section 21 (Philippine DRRM Act of 2010):**
+   - Mandates LGUs to set aside **not less than 5% of estimated revenue from regular sources** as the LDRRMF, with **30% allocated as a Quick Response Fund (QRF)** for immediate relief/recovery and **70% for pre-disaster prevention, mitigation, preparedness, response, rehabilitation, and recovery**.
+   - Designates the **LDRRMC** to monitor and evaluate LDRRMF use and disbursement against the Local DRRM Plan and Annual Work and Financial Plan.
+   - Directs that unexpended LDRRMF balances accrue to a **Special Trust Fund (STF)** solely for DRRM activities for **five (5) years**, after which unutilized balances revert to the General Fund for social services identified by the *Sanggunian*.
+2. **COA Circular No. 2012-002 (§§4.4, 5.1.10, 5.1.11) & Local Government Code (RA 7160, §322):**
+   - Distinguishes accounting treatment by expense class: unexpended/unobligated **QRF and DRRMF-MOOE** transfer to the **Special Trust Fund** (*Trust Liability–DRRM*, §5.1.10), whereas unexpended/unobligated **DRRMF Capital Outlay (CO)** remains a **continuing appropriation** in the General Fund until project completion (§5.1.11; RA 7160 §322). Annual BLGF filings report appropriations and reported expenditures—not verified cash balances or STF/CO splits.
+3. **NDRRMC–DBM–DILG Joint Memorandum Circular (JMC) No. 2013-1:**
+   - Governs LDRRMF allocation and utilization; QRF drawdowns and inter-LGU calamity assistance require a formal **State of Calamity** declaration by the local *Sanggunian* (or the President) upon recommendation of the LDRRMO/LCE. Zero QRF spending in a peaceful year is legally normal and must never be conflated with underspending of the 70% mitigation program fund.
+4. **Local Government Code (RA 7160, §§284–286, §305(a), §324(d), §§451–452), Mandanas–Garcia Ruling, & DBM LBM No. 92-B:**
+   - **Section 286(a)** requires the National Tax Allotment (NTA, post-2022 Mandanas–Garcia base) to be released **automatically and directly** to provincial, city, municipal, and barangay treasurers without holdbacks; inter-LGU transfers remain outside primary allotment totals.
+   - **Section 305(a)** prohibits disbursements without an appropriation ordinance; reported expenditure exceeding 100% of current-year appropriation requires verification for prior-year STF charges or supplemental appropriations.
+   - **Sections 451–452** recognize 38 independent cities (33 Highly Urbanized Cities and 5 Independent Component Cities) fiscally independent of provinces.
+5. **RA 7924 (MMDA), RA 12000 (Negros Island Region), RA 11993 / Local Barangay Restructuring, & RA 10173 (Data Privacy Act):**
+   - Metro Manila's entry on DBM's Provinces sheet represents the **MMDA** share under RA 7924, not a provincial LGU.
+   - **RA 12000** reclassified Negros Occidental, Negros Oriental, and Siquijor into the **Negros Island Region (NIR)** in FY2025 BLGF LDRRMF filings while FY2024 filings retained Region VI/VII labels.
+   - Under **RA 10173**, Suri-Pondo operates locally without personal identifying information (PII), uses redacted evidence references in council logs, and strips local rationale/evidence notes from exported meeting agendas.
+
+---
+
+## 4. Technology Stack
+
+- **Backend & Analytics:** Python 3, FastAPI, Uvicorn, pandas, PyArrow, SQLite (`sqlite3` transactional WAL/locking), Python `decimal.Decimal` for exact peso comparisons.
+- **Frontend Workspace:** React 19, TypeScript, Vite 8, Tailwind CSS 4, MUI X Charts (`@mui/x-charts`), Radix UI Dialog (`@radix-ui/react-dialog`), Lucide icons, Leaflet (`1.9.4`) with bundled Philippine PSGC GeoJSON polygons (`boundaries.parquet`, no external tile server required).
+- **Reproducible Analysis & QA:** DuckDB / openpyxl (`analysis/suri_pondo_queries.py`), Python `unittest` (`tests/`), Playwright Chromium E2E + Poppler `pdfinfo`/`pdftotext` (`frontend/tests/workspace.spec.ts`), Bun package manager/build runner.
+
+---
+
+## 5. Methodology
+
+### 5.1 Primary LDRRMF Screening & Fiscal Validation (`suri_pondo/panels.py`)
+1. **Identity & Panel Construction:**
+   - Reads `data/LGF/LDRRMF/lgu_ldrrmf_2018_2025.parquet` (`13,150 rows × 16 columns`) read-only, mapping `LGU TYPE` with fallback to `LGU CODE` for the FY2021 header anomaly (`DATA_DICTIONARY_LDRRMF.md §4`).
+   - Preserves source spellings under the exact 4-tuple `(REGION, PROVINCE, LGU NAME, LGU TYPE)` for every adjacent fiscal-year pair (`FY2018–FY2019` through `FY2024–FY2025`; default reference period **`FY2023–FY2024`**). Incomplete identities and duplicate keys are excluded and counted explicitly.
+2. **Fiscal Integrity Checks (`Decimal` precision):**
+   - Each filing must report `source_units == "PHP"`, six finite nonnegative values (`app_70`, `exp_70`, `app_30`, `exp_30`, `app_total`, `exp_total`), `app_70 > 0`, `app_total > 0`, and component sums matching reported totals within **`₱0.02`** (`max(|app_70 + app_30 - app_total|, |exp_70 + exp_30 - exp_total|) <= 0.02`).
+   - Explicit `0` expenditure is valid; missing (`NaN`) values are never imputed as zero.
+3. **Operational Screening Rule & Threshold Simulation:**
+   - Utilization rate: `util_70 = 100 * exp_70 / app_70` (computed in exact `Decimal` prior to 1-decimal display rounding).
+   - **Meets review rule:** Both adjacent years have `util_70 < 50%` (strict inequality).
+   - **Does not meet review rule:** Valid pair in both years where at least one year has `util_70 >= 50%`.
+   - **Unable to assess:** Missing in one year, duplicate key, or failed fiscal check in either year (with explicit year + failure reason).
+   - **Sensitivity Simulator:** Evaluates strict two-year cutoffs at `40%`, `50%`, `60%`, or any custom integer `10%–90%` using raw peso cross-multiplication (`exp_70 * 100 < app_70 * threshold`).
+4. **Cross-Year Identity Splits (Read-Only):**
+   - Scans `Unable to assess` single-year rows to flag both **region reclassifications** (matching normalized province + LGU name + type across differing regions, e.g., RA 12000 Negros Island Region in FY2024–FY2025) and **same-region spelling variants** (`SequenceMatcher >= 0.75`, e.g., `Ozamis City` / `Ozamiz City`, `Roseller T. Lim` / `Roseller Lim`) without mutating official source spellings or baseline denominators.
+
+### 5.2 Annual Regular Income (ARI) Context & Normalization
+- Reads `data/LGF/ARI/lgu_ari_2009_2025.parquet` (`29,107 rows × 37 columns`) read-only using nominal pesos per `DATA_DICTIONARY_ARI.md §6` (ignoring the stale `"PHP_million"` title label and flagging FY2022 `source_units == "unknown"`).
+- Matches the ending fiscal year's positive ARI (`ANNUAL REGULAR INCOME (ARI) | TOTAL OTHER SHARES FROM NATIONAL TAX COLLECTION`) using exact 4-tuple lookup first, with deterministic fallback to the official Data Dictionary composite key `lgu_key` (`province_norm::lgu_norm` + `lgutype` per `DATA_DICTIONARY_ARI.md §8`) when casing, punctuation, or `REGION` labels differ (recovering 62 of 65 unmatched assessable LGUs in FY2024, including all 3 previously unmatched flagged LGUs).
+- Computes `Gap / ARI (%) = 100 * (app_70 - exp_70) / ARI` as a prioritization aid alongside peso gap. Note: Actual ARI cannot verify compliance with RA 10121's 5% floor because the statute uses *estimated* regular revenue.
+
+### 5.3 Supplementary Statutory Indicators (Non-Screening Context)
+- **Over-expenditure (`>100%`):** Flags valid filings where `exp_70 > app_70` or `exp_total > app_total` (RA 7160 §305(a); `DATA_DICTIONARY_LDRRMF.md §9.3`) with a neutral badge and reconciliation note rather than a green pass badge.
+- **QRF Allocation Below 30% (`RA 10121 §21`):** Flags valid latest-year filings where `app_30 < 0.30 * app_total - 0.02` (non-blocking statutory note on the brief and queue).
+- **5-Year Special Trust Fund Reversion Check (`RA 10121 §21`):** When `FY(year - 5)` is present in the panel with a positive unexpended balance (`app_total - exp_total > 0`), prompts the reviewer to verify 5-year STF aging and General Fund reversion.
+
+### 5.4 FY2026 Budget Flow Reconciliation (`suri_pondo/budget_flow.py`)
+- Loads `data/LGF/NTA/allotments.parquet` (`43,709` rows from DBM COMPASS FY2027 export, verified to sum exactly to **₱1,190,509,672,000** per DBM LBM No. 92-B) and `data/LGF/NTA/boundaries.parquet`.
+- Reconciles optional local release, receipt, transfer, and compliance records (`SURI_PONDO_BUDGET_EVIDENCE` JSON) in exact integer centavos (`Reconciled`, `Partial release`, `Partial receipt`, `Amount discrepancy`, or `Missing release/receipt evidence`). Unsupported compliance assertions are constrained to **`Insufficient evidence`**.
+
+### 5.5 Known Structural Caveats
+- **FY2017 ARI gap:** `1,649` rows (~68 fewer LGUs than adjacent years; lower bound).
+- **FY2022 Mandanas–Garcia structural break:** IRA renamed to NTA with expanded national-tax base (`DATA_DICTIONARY_ARI.md §7(a)`).
+- **FY2025 Preliminary data:** Subject to BLGF audit; reflects RA 12000 Negros Island Region shifts in LDRRMF.
+- **Filing gap ≠ verified cash:** Establishing cash availability, implementation delay, or misuse requires work plans, obligation registers, trust-fund ledgers, vouchers, and inspection records.
+
+---
+
+## 6. Insights and Analyses (Policy Recommendations Document)
+
+### Key Empirical Findings
+
+1. **Concentrated, Persistent Underspending (`FY2023–FY2024` Baseline):**
+   - Out of **1,723** distinct LGU keys observed in FY2023–FY2024, **1,686** are assessable (`7` appeared only in FY2023, `16` only in FY2024, and `14` matched pairs failed fiscal checks).
+   - **213 of 1,686 assessable LGUs (`12.6%`)** spent strictly under 50% of their 70% program appropriation in **both** FY2023 and FY2024 (`140` or `8.3%` under a 40% cutoff; `321` or `19.0%` under a 60% cutoff).
+   - Among the 468 LGUs below 50% in FY2023, **45.5% (`213`) stayed below 50%** in FY2024 while `255` moved to `>=50%`; an additional **131** LGUs experienced sharp single-year drops (`>=50%` in FY2023 → `<50%` in FY2024).
+   - Across the 213 recurring cases, the FY2024 unexpended 70% program balance totals **₱11.07 billion** (median **₱8.06 million**; interquartile range **₱4.19 million – ₱38.29 million**).
+2. **Materiality Scaling via Annual Regular Income (`ARI`) Reorders Priority:**
+   - Sorting recurring cases by raw peso gap vs. `Gap / ARI (%)` produces **only 4 overlapping LGUs in the top 10** (`analysis/suri-pondo-dataset-re-audit.pdf`): three smaller municipalities enter the top 10 when scaled by local regular income (among the 210 exact-matched flagged cases in the initial audit, median `Gap / ARI` was **2.56%**).
+   - **Illustrative Case — Boliney, Abra (Municipality, CAR):** Program utilization fell from **90.0%** (FY2022) to **24.8%** (FY2023: `₱1,000,000.00 / ₱4,025,000.00`) and **10.6%** (FY2024: `₱500,000.00 / ₱4,719,197.52`), leaving a FY2024 program gap of **₱4,219,197.52** (`3.70%` of its ₱114.03M FY2024 ARI). Its FY2024 QRF allocation (`₱1,729,458.89` of `₱6,448,656.41`, or `26.8%`) is also below the 30% statutory split, with ₱0 QRF spent.
+3. **Why Separate 70% Program Screening, Statutory Flags, and Identity Preservation Matter:**
+   - **QRF Separation:** In FY2024, **727 of 1,678** assessable LGUs with positive QRF appropriations reported ₱0 QRF spending; flagging zero QRF draws automatically would inject **607** false-positive LGUs into the agenda without disaster-declaration context. Conversely, **244** FY2024 LGUs with `app_total > 0` allocated `<29.5%` to QRF (`8` allocated `0%`), which warrants statutory budget verification under RA 10121 §21.
+   - **Over-Expenditure (`>100%`) Anomalies:** **22** assessable LGUs in FY2023–FY2024 reported `>100%` 70% program spending (e.g., Parañaque City `221.0%` / `-₱475.29M` gap in FY2024), likely reflecting commingled STF disbursements or supplemental budgets that require ledger reconciliation rather than uncritical clearance.
+   - **Identity Fragility & RA 12000 (NIR):** Capitalization and spelling discrepancies (`Maguindanao Del Norte` vs `del Norte`, `Laua-An` vs `Laua-an`, `Island Garden City Of Samal` vs `of Samal`, `Ozamis`/`Ozamiz`, `Roseller T. Lim`/`Roseller Lim`) and the FY2025 Negros Island Region reclassification (**66 LGUs**) break exact-string joins across BLGF workbooks unless normalized `lgu_key` / PSGC codes are used.
+   - **FY2026 NTA Baseline Integrity:** The DBM COMPASS FY2027 export reconciles cleanly to **₱1,190,509,672,000** across 82 provinces + MMDA (`₱273.82B`), 149 cities (`₱274.10B`), 1,491 municipalities (`₱404.49B`), and 41,986 barangay entries (`₱238.10B`, including 73 superseded ₱0 rows).
+
+### Actionable Policy Recommendations
+
+1. **Institutionalize a Two-Year `<50%` Pre-Budget Triage Rule in LDRRMC Hearings (RA 10121 §21):**  
+   Adopt recurring two-year `<50%` program utilization as a standardized, non-punitive agenda filter before annual budget approval—focusing council time on persistent gaps (`213` LGUs) rather than single-year fluctuations, while keeping sharp single-year drops (`131` LGUs) available for optional referral.
+2. **Mandate COA Circular No. 2012-002 Ledger Reconciliation on Flagged Cases:**  
+   Require the LDRRMO and Local Accounting Office to submit a 4-item verification packet for every flagged case: (a) LDRRMF Investment Plan & activity status, (b) obligation register / procurement milestones, (c) Trust Liability–DRRM subsidiary ledger separating MOOE/QRF Special Trust Fund transfers (§5.1.10) from General Fund continuing Capital Outlay (§5.1.11), and (d) 5-year STF reversion status under RA 10121 §21.
+3. **Prioritize Small-Budget LGUs Using `Gap / ARI (%)` & Separate QRF Legal Checks:**  
+   Order regional oversight queues using both peso gap and `Gap / ARI (%)` so high-materiality municipalities are not crowded out by large HUCs. Screen `QRF < 30%` allocations during budget review, and evaluate QRF zero-spending strictly against Sanggunian/Presidential State of Calamity declarations (JMC No. 2013-1).
+4. **Standardize 10-Digit PSGC Keys Across BLGF LIFT / eSRE Submissions:**  
+   Mandate permanent PSGC codes in BLGF LDRRMF, ARI, and SRE exports so spelling edits (`Ozamis`/`Ozamiz`) and regional reorganizations (`RA 12000` NIR) do not sever longitudinal audit trails.
+5. **Pilot Against Existing Regional BLGF/RDRRMC Reviews:**  
+   As recommended in [analysis/suri-pondo-merit-review.pdf](analysis/suri-pondo-merit-review.pdf) and [analysis/suri-pondo-policy-brief.pdf](analysis/suri-pondo-policy-brief.pdf), evaluate Suri-Pondo in a live regional pilot measuring dossier preparation time, share of cases closed with documentary evidence by due date, and milestone completion against existing quarterly BLGF utilization briefings.
+
+---
+
+## 7. Setup and Installation Guide
+
+### Prerequisites
+- Python 3.11+ (with `venv`)
+- [Bun](https://bun.sh/) (for frontend build and Playwright E2E tests)
+- Optional for PDF print verification in E2E tests: Poppler utilities (`pdfinfo`, `pdftotext`)
+
+### Installation & Launch
+From the repository root:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate  # On Windows: .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 (cd frontend && bun install --frozen-lockfile && bun run build)
 python -m uvicorn suri_pondo.web:app --host 127.0.0.1 --port 8000
 ```
 
-Open [Suri-Pondo](http://127.0.0.1:8000) in your browser. **Risk overview** highlights program implementation, year-end carryover and filing reconciliation. Compare regional screening rates and simulate a 40%, 50% or 60% spending threshold to see which LGUs would enter or leave review. Simulations use the original filings and preserve the official agenda and council decisions. In **Review agenda**, use the left panel to choose a year pair, region, province, LGU type and screening result. The counts above the table give the assessable population, the number meeting the rule and the number unable to assess. Changing the screening result narrows the table while those counts stay visible. Order the list by peso gap or gap as a percentage of same-year regular income, then use **Export filtered agenda** beside the title to download that list.
+Open [http://127.0.0.1:8000](http://127.0.0.1:8000) in your browser.
 
-For a worked example, keep FY2023–FY2024 and select CAR, Abra, Municipality and **Meets review rule**. Open Boliney’s brief to see the FY2024 program gap of ₱4,219,197.52, the hearing question and the source workbook and sheet for each year. Use **Print brief** to print the hearing sheet or save it as a PDF. Use the council review form to record an evidence request, assign follow-up, or close the case with a rationale and redacted evidence reference.
+### Workspace Walkthrough & Worked Example
+- **Overview (`/`):** View the FY2023–FY2024 baseline (`213` recurring underspenders, `₱11.07B` reported program gap, `37` filing exceptions), explore **Regional screening rates**, test thresholds in **Rule simulator** (`40%`, `50%`, `60%`, or `10%–90%`), inspect **Sharp declines** (`131`), **Identity splits** (spelling variants and RA 12000 region transfers), and **Multi-year trend** (`FY2018–FY2025`).
+- **Review queue (`/agenda`):** Filter by year pair, region, province, LGU type, screening result, review status, or search text; sort by `Program gap (PHP)`, `Gap / ARI (%)`, or `LGU name`; click **Export filtered agenda** for the filtered meeting docket.
+- **Worked Example (Boliney, Abra):** Keep `FY2023–FY2024`, filter **Region** = `CAR`, **Province** = `Abra`, **LGU type** = `Municipality`, **Screening result** = `Meets review rule`, and open **Boliney**. Inspect its FY2024 program gap (`₱4,219,197.52`, `3.70%` of ARI), source workbooks (`FY2023-LDRRMF-by-LGU.xlsx` / `FY2024-LDRRMF-by-LGU.xlsx`), QRF statutory note, click **Print brief** for the 1-page A4 sheet, and record an evidence request, follow-up, or closure in SQLite.
+- **Budget Flow (`/budget-flow`):** Browse FY2026 NTA allotments across provinces, cities, municipalities, and barangays on the offline Leaflet map and table; drill from provinces to municipalities or cities; optionally set `SURI_PONDO_BUDGET_EVIDENCE=/abs/path/to/evidence.json` (see [`data/LGF/NTA/README.md`](data/LGF/NTA/README.md)) to load release, receipt, transfer, and compliance evidence.
+- **Panel coverage (`/coverage`) & Source filings (`/sources`):** Audit annual row counts, incomplete identities, all 7 screening periods, and export raw LDRRMF (`13,150 × 16`) or ARI (`29,107 × 37`) CSVs.
 
-**Panel coverage** shows all source years and screening denominators. **Source filings** browses and exports every original row and column in either panel, including unmatched records. Choosing **All years** exports the whole selected source when no other filters are active.
+### Environment Variables & Batch CLI
+- `SURI_PONDO_DB`: Override SQLite database path (default: `~/.suri-pondo/reviews.sqlite3`).
+- `SURI_PONDO_BUDGET_EVIDENCE`: Absolute path to an external FY2026 NTA evidence JSON file.
 
-The app reads the supplied LDRRMF (FY2018–2025) and ARI (FY2009–2025) Parquet files locally. The FY2023–2024 opening view is the verified reference period. Seven adjacent periods are available. Raw ARI-only years remain available before FY2018. Exact identities preserve unmatched cases. FY2025 is preliminary. ARI uses the dictionary’s nominal-peso interpretation, including the FY2022 source with an unknown units label. Historical IRA/NTA definitions change in FY2022. [Data rules](specs/disaster-fund-review/data-rules.md) · [ARI dictionary](docs/DATA_DICTIONARY_ARI.md)
-
-SQLite keeps decisions in `~/.suri-pondo/reviews.sqlite3`. Set `SURI_PONDO_DB` to choose another location. The application is designed for local single-reviewer use. Store redacted references to accounting records. Verifying carryovers requires the original ledger and closing entries.
-
-Run the Python suite with `python -m unittest discover -s tests -v`. After building the frontend, run `cd frontend && bunx playwright install chromium && bun run test:e2e` for the browser workflow. The test starts its own server and temporary SQLite database and uses Poppler’s `pdfinfo` and `pdftotext` to inspect the printed brief. Set `PYTHON` to the virtual environment interpreter if it is outside the repository’s `.venv`.
-
-For repeatable Python queries and batch CSV exports:
-
-```sh
+```bash
 python -m suri_pondo coverage
 python -m suri_pondo agenda > all-period-screening.csv
 python -m suri_pondo agenda --year 2024 > fy2023-2024-screening.csv
@@ -37,252 +175,34 @@ python -m suri_pondo ARI > all-ari-filings.csv
 python -m suri_pondo LDRRMF > all-disaster-filings.csv
 ```
 
-## 📊 Included Datasets
-
-### Dataset 1: LGU Fiscal, Disaster, and Education Data (BLGF)
-
-This dataset consolidates 5 distinct Bureau of Local Government Finance (BLGF) data streams (`data/LGF/`) into analysis-ready panels. All datasets share a normalized composite `lgu_key` (`province_norm::lgu_norm`) and `fiscal_year` to allow for robust cross-dataset joins. *(Note: FY 2025 figures are preliminary and subject to BLGF audit.)*
-
-| Sub-Dataset | Raw Folder (`data/LGF/`) | File Prefix (`output/`) | Coverage | Dimensions | Primary Focus |
-| --- | --- | --- | --- | --- | --- |
-| **1. SRE** (Statement of Receipts & Expenditures) | `SRE/` | `lgu_finance_1992_2025` | 1992–2025 | 57,826 × 112 | Comprehensive LGU revenues, expenditures (by sector), and fund balances. |
-| **2. ARI** (Annual Regular Income) | `ARI/` | `lgu_ari_2009_2025` | 2009–2025 | 29,107 × 37 | Local revenue effort, IRA/NTA dependency, and 2025 expanded national tax shares. |
-| **3. LDRRMF** (Local Disaster Risk Reduction & Mgmt Fund) | `LDRRMF/` | `lgu_ldrrmf_2018_2025` | 2018–2025 | 13,150 × 16 | Appropriations and expenditures across the 70% mitigation fund and 30% Quick Response Fund (QRF). |
-| **4. SEF** (Special Education Fund) | `SEF/` | `lgu_sef_2009_2025` | 2009–2025 | 57,848 × 24 | 1% RPT collections for education and school-level/program expenditure breakdowns. |
-| **5. ENRD** (Environment & Natural Resources Data) | `ENR/` | `lgu_enr_2018_2023` | 2018–2023 | ~3,000 × ~25 | Extractive industry payments, national wealth shares, and fund utilization for mining/quarrying LGUs. |
-
----
-
-### Dataset 2: Education and Manpower Development Data (PSA)
-
-This suite consolidates 21 official tables from **Chapter 10 (Education and Manpower Development)** of the Philippine Statistics Authority (PSA) *Philippine Statistical Yearbook* (`data/PSA/Education/`, sourced from DepEd, CHED, TESDA, PRC, Supreme Court, DBM, and PSA FLEMMS) into 8 analysis-ready regional and national datasets. All regional files share standardized `region` codes (`NCR`, `CAR`, `Region I`–`XIII`, `BARMM`, `NIR`, and `PHL`), `is_national_total`, and `fiscal_year` keys for seamless cross-panel joins.
-
-| Sub-Dataset | Raw Folder (`data/PSA/Education/`) | File Prefix (`output/`) | Coverage | Dimensions | Primary Focus |
-| --- | --- | --- | --- | --- | --- |
-| **2.1 Basic Education Panel** | `Region_Basic_Ed/` | `region_basic_ed_2004_2023` | 2004–2023 | 368 × 36 | Regional Net/Gross Enrolment Rates (Kinder–SHS), public schools, teachers, and textbook distribution (`Tables 10.2a–10.5, 10.10–10.12`). |
-| **2.2 Learning Outcomes & Literacy** | `Regional_Learning_Literacy/` | `region_learning_literacy_2013_2024` | 2013–2024 | 144 × 29 | Regional NAT Mean Percentage Scores (G6, G10, G12), Basic & Functional Literacy by sex (`2013, 2019, 2024`), and literacy by attainment (`Tables 10.8–10.9b, 10.13–10.14, 10.16`). |
-| **2.3 Regional TVET & Manpower** | `Region_TVET/` | `region_tvet_2016_2024` | 2016–2024 | 168 × 12 | Regional TVET enrollment, graduates, competency assessments, certifications, and trainers trained (`Tables 10.22–10.24, 10.26`). |
-| **2.4 National Edu & Finance** | `National_Edu_Finance/` | `national_edu_finance_2000_2024` | 2000–2024 | 25 × 46 | National enrolment by sector/level, Gender Parity Index, GAA agency budgets (DepEd/CHED/TESDA/SUCs), and FIES household education outlays (`Tables 10.1a–10.1b, 10.27–10.28`). |
-| **2.5 Functional Literacy by Age** | `National_High_Ed_Skills/` | `national_func_literacy_age_2024` | 2024 | 9 × 13 | 2024 FLEMMS functional literacy headcounts and rates across 8 age cohorts (`10–64`) and sex (`Table 10.15`). |
-| **2.6 CHED Disciplines Panel** | `National_High_Ed_Skills/` | `national_ched_disciplines_2010_2020` | 2010–2020 | 242 × 8 | Higher education enrollment and graduates across 21 discipline groups (`Tables 10.17–10.18`). |
-| **2.7 Bar Exam & Foreign Students** | `National_High_Ed_Skills/` | `national_high_ed_bar_foreign_1994_2024` | 1994–2024 | 30 × 9 | Supreme Court Bar Exam candidates, passers, and pass rates (`1994–2024`) plus foreign student enrolment (`Tables 10.19, 10.21`). |
-| **2.8 PRC Licensure & TVET Sectors** | `National_High_Ed_Skills/` | `national_prc_licensure_2024` & `national_tvet_sectors_2021_2024` | 2021–2024 | 59 × 14 / 100 × 7 | 2024 PRC licensure pass rates by profession/sex (`Table 10.20`) and TVET assessments/certifications across 24 industry sectors (`Table 10.25`). |
-
----
-
-### Dataset 3: Health and Vital Statistics Data (PSA / DOH)
-
-This suite consolidates official tables from **Chapter 9 (Vital, Health and Nutrition Statistics)** of the Philippine Statistics Authority (PSA) *Philippine Statistical Yearbook* (`data/PSA/Health/`, sourced from PSA Civil Registration, DOH, PhilHealth, and FNRI) across 5 thematic modules. All regional tables share standardized `region` codes (`NCR`, `CAR`, `Region I`–`XIII`, `BARMM`, `NIR`, and `PHL`), `is_national_total`, and `fiscal_year` keys.
-
-| Module | Raw Folder (`data/PSA/Health/`) | Primary Focus |
-| --- | --- | --- |
-| **3.1 Health Finance** | `Health_Finance/` | Philippine National Health Accounts (PNHA), PhilHealth benefit claims/payouts, and public vs. out-of-pocket health expenditure. |
-| **3.2 Health Outcomes** | `Health_Outcome/` | Leading causes of morbidity and mortality, child nutritional status, and immunization coverage. |
-| **3.3 Regional Health Infrastructure** | `Region_Health_Infra/` | Licensed public and private hospitals, hospital bed capacity, Barangay Health Stations (BHS), and Rural Health Units (RHUs) by region. |
-| **3.4 Regional Health Workers** | `Region_Health_Workers/` | Regional distribution of government doctors, nurses, midwives, dentists, and medical technologists. |
-| **3.5 Regional Vital & Mortality** | `Region_Vital_Mortality/` | Registered live births, deaths, infant/maternal mortality rates, and life expectancy by region. |
-
----
-
-### Dataset 4: Poverty and Income Statistics Data (PSA)
-
-This suite consolidates official **Small Area Estimates (SAE)**, **Official Poverty Statistics**, and **Family Income and Expenditure Survey (FIES)** tables (`data/PSA/Poverty/`) across national, regional, provincial, and city/municipal tiers, enabling direct joins with BLGF fiscal panels (`lgu_key`) and PSA sectoral datasets (`region`).
-
-| Module | Raw Folder (`data/PSA/Poverty/`) | Primary Focus |
-| --- | --- | --- |
-| **4.1 Official Poverty & Subsistence Incidence** | `Poverty/` | Poverty and subsistence incidence, magnitude of poor families/population, and annual per capita poverty/food thresholds across regions and provinces. |
-| **4.2 Small Area Poverty Estimates (SAE)** | `Poverty/` | City- and municipal-level poverty incidence, standard errors, coefficients of variation, and poor population headcounts (`PSA–World Bank` SAE releases). |
-| **4.3 Family Income, Expenditure & Inequality** | `Poverty/` | Average family income, expenditure, savings, Gini coefficients, and income decile shares by region. |
-
----
-
-### Dataset 5: Environment and Natural Resources Data (PSA / DENR)
-
-This suite consolidates official **Chapter 4 (Environment and Natural Resources)** and environmental economic accounts tables (`data/PSA/Environment/`, sourced from DENR-FMB, DENR-EMB, DENR-MGB, PAGASA, and PSA) across 5 thematic modules.
-
-| Module | Raw Folder (`data/PSA/Environment/`) | Primary Focus |
-| --- | --- | --- |
-| **5.1 Forestry & Land Classification** | `Environment/` | Forest cover, land classification (Alienable & Disposable vs. Forestland), reforestation, and log/lumber production by region. |
-| **5.2 Mineral Resources & Mining** | `Environment/` | Metallic and non-metallic mineral production volume and value, mining tenements, and extractive royalties. |
-| **5.3 Air, Water & Solid Waste Quality** | `Environment/` | Ambient air quality (`TSP` / `PM10` / `PM2.5`), classified water bodies, and municipal solid waste generation/diversion. |
-| **5.4 Climate, Rainfall & Extreme Events** | `Environment/` | Synoptic station rainfall, temperature anomalies, tropical cyclone tracks, and extreme weather damages. |
-| **5.5 Environmental Expenditures & Protected Areas** | `Environment/` | NIPAS protected areas, watershed reserves, and government environmental protection expenditures. |
-
----
-
-### Dataset 6: Agriculture and Crops Production Data (PSA)
-
-This suite consolidates 19 official **PSA OpenSTAT Crops Statistics Division** tables (`data/PSA/Crop/`, covering `1980–2026` for stocks and `2010–2026` for subnational crop panels) into 9 normalized national, regional, and provincial datasets. All subnational panels share standardized `region` codes (`PHL`, `NCR`, `CAR`, `Region I`–`XIII`, `MIMAROPA`, `NIR`, `BARMM`), `geo_level` (`National`, `Region`, `Province`), `fiscal_year`, and `period` (`Quarter 1`–`4`, `Semester 1`–`2`, `Annual`) keys.
-
-| Sub-Dataset | Raw Folder (`data/PSA/Crop/`) | File Prefix (`output/`) | Coverage | Dimensions | Primary Focus |
-| --- | --- | --- | --- | --- | --- |
-| **6.1 Palay & Corn Production & Area** | `Palay_Corn_Production_Area/` | `subnational_palay_corn_production_area_2010_2026` | 2010–2026 | 183,120 × 15 | Provincial/regional Palay & Corn harvest volume (`MT`), area harvested (`ha`), and yield (`MT/ha`) by ecosystem/type (`Irrigated`, `Rainfed`, `White`, `Yellow`). |
-| **6.2 Palay & Corn Fertilizer Use** | `Palay_Corn_Fertilizer/` | `regional_palay_corn_fertilizer_2010_2024` | 2010–2024 | 730 × 13 | Regional inorganic fertilizer application rates (`bags/ha`) and grade shares (`Urea`, `Complete`, `Ammonium Sulfate`, `Ammonium Phosphate`, `Muriate of Potash`). |
-| **6.3 Rice & Corn Inventory Stocks** | `Rice_Corn_Stocks/` | `national_rice_corn_stocks_1980_2026` & `regional_rice_corn_stocks_2024_2026` | 1980–2026 | 1,124 × 12 / 380 × 15 | Monthly Rice & Corn stock inventories (`MT`) across Household, Commercial, and NFA sectors. |
-| **6.4 Non-Food & Industrial Crops** | `NonFood_Industrial_Crops/` | `subnational_nonfood_industrial_crops_2010_2026` | 2010–2026 | 485,037 × 15 | Provincial/regional production (`MT`), area (`ha`), bearing trees (`Coconut`, `Coffee`, `Cacao`, `Rubber`, `Oil Palm`), and yield across `149` product lines and `126` base crops (`Abaca`, `Tobacco`, `Sugarcane`, fibers, ornamentals). |
-| **6.5 Fruit Crops Panel** | `Fruit_Crops/` | `subnational_fruit_crops_2010_2026` | 2010–2026 | 489,946 × 16 | Provincial/regional production (`MT`), orchard area (`ha`), bearing trees/hills/vines, `yield_mt_per_ha`, and `kg_per_bearing_tree` across `83` fruit species/cultivars (`Banana`, `Mango`, `Pineapple`, `Durian`, `Calamansi`, `Papaya`). |
-| **6.6 Vegetables & Root Crops** | `Vegetables_Root_Crops/` | `subnational_vegetables_root_crops_2010_2026` | 2010–2026 | 1,652,081 × 16 | Provincial/regional production (`MT`), area (`ha`), and yield (`MT/ha`) across `142` vegetable, spice, and staple root crop lines (`Cassava`, `Camote`, `Onion`, `Garlic`, `Tomato`, `Potato`, `Cabbage`, `Eggplant`). *(Tracked via Git LFS due to 160.8 MB CSV size.)* |
-| **6.7 Major Crops & Seasonally Adjusted** | `Major_Crops_and_Seasonally_Adjusted/` | `regional_major_crops_2010_2026` & `national_seasonally_adjusted_crops_2016_2026` | 2010–2026 | 114,538 × 16 / 100 × 7 | Regional non-cereal major crops (`49` base crops, `58` product forms, including `NIR`) plus national quarterly seasonally adjusted `Palay`, `Corn`, `Onion`, and `Tomato` volumes and `QoQ` growth rates. |
-
----
-
-### Dataset 7: Public Infrastructure, Elections & National Budget Data (BetterGovPH)
-
-This suite consolidates 4 public accountability data modules from **BetterGov.PH** (`CC0 1.0 Universal` — derived from DPWH, Sumbong sa Pangulo, COMELEC/Ateneo Policy Center, and DBM/COA UACS) into 11 analysis-ready contract, project, political dynasty, and line-item budget datasets. All regional and provincial panels share standardized `region` (`NCR`, `CAR`, `Region I`–`XIII`, `MIMAROPA`, `NIR`, `BARMM`), `province`, and `fiscal_year` keys for direct joins with BLGF and PSA datasets. *(Note: Multi-gigabyte raw archives in `data/BetterGov/*/raw/` are excluded from Git tracking to keep repository clones lightweight and are reproducible from BetterGov.PH).*
-
-| Sub-Dataset | Module Folder | File Prefix (`output/BetterGov_*/`) | Coverage | Dimensions | Primary Focus |
-| --- | --- | --- | --- | --- | --- |
-| **7.1 DPWH Civil Works Contracts** | `BetterGov_DPWH` | `dpwh_contracts_2016_2026` & `dpwh_region_year_panel_2016_2026` | 2016–2026 | 248,220 × 27 / 187 × 14 | Contract-level DPWH infrastructure procurements, ABC vs. award amounts, winning contractors, District Engineering Offices (DEOs), physical accomplishment rates, and regional yearly rollups. |
-| **7.2 Flood Control Projects** | `BetterGov_Flood_Control` | `bettergov_flood_control_projects` & `bettergov_flood_control_region_panel` | 2016–2025 | 9,855 × 29 / ~160 × 14 | Geocoded flood mitigation projects (dikes, river walls, drainage, pumping stations) with coordinates (`lat`/`lon`), legislative districts, contractors, contract costs, and regional aggregates. |
-| **7.3 OpenHalalan Elections & Dynasties** | `BetterGov_OpenHalalan` | `openhalalan_nle_winners_2001_2025`, `openhalalan_political_dynasty_2004_2022`, & `openhalalan_province_election_panel` | 2001–2025 | 157,333 × 18 / 122,367 × 22 / 1,001 × 15 | National and local election winners (`2001–2025`), Ateneo Policy Center dynasty classifications (`fat`/`thin` dynasty flags, clan size, HHI concentration, `2004–2022`), and province-level election panels. |
-| **7.4 Open Budget (GAA & NEP)** | `BetterGov_Open_Budget` | `open_budget_gaa_2020_2026`, `open_budget_gaa_agency_region_panel_2020_2026`, `open_budget_gaa_region_panel_2020_2026`, & `open_budget_nep_vs_gaa_fpap_2020_2026` | 2020–2026 | 4,538,396 × 26 / 7,342 × 14 / 127 × 12 / 835,987 × 13 | Enacted GAA UACS line items (`PS`, `MOOE`, `FinEx`, `CO`), agency-by-region and macro-regional appropriation panels, and PREXC FPAP comparisons between Executive NEP proposals and Enacted GAA budgets. |
-
-👉 *See the `docs/` folder (and `output/BetterGov_*/DATA_DICTIONARY_*.md`) for the official Data Dictionary of each consolidated sub-dataset before running any analysis.*
-
----
-
-## 🛠️ Decision Support Applications (The 2026 Goal)
-
-The core objective of the ICARE 2026 Hackathon is to move beyond descriptive analysis and build **Decision Support Tools**. Participants are challenged to use these datasets to build concrete artifacts—scorecards, early-warning flags, index rankings, and peer-comparison engines.
-
-Depending on the datasets you choose to combine, you can build:
-
-- **Fiscal Autonomy & Mandanas-Garcia Scorecards:** Classify LGUs by structural dependence on national transfers and evaluate pre/post-2022 NTA shifts (`ARI` + `SRE`).
-- **Disaster Fund Readiness & Flood Infrastructure Audits:** Flag LGUs with frozen Quick Response Funds or underutilized mitigation budgets alongside geocoded DPWH flood control project placements and extreme weather damages (`LDRRMF` + `ARI`/`SRE` + `Environment` + `BetterGov_Flood_Control`).
-- **Education Spending Quality & Learning Outcome Indexes:** Link LGU Special Education Fund (`SEF`) burn rates and public school resource inputs (`teachers`, `schools`) with regional NAT mastery and Senior High/TVET absorption (`SEF` + `region_basic_ed` + `region_learning_literacy` + `region_tvet`).
-- **Skills Mismatch & Licensure Quality Monitors:** Benchmark higher education discipline growth and TVET sectoral certifications against PRC licensure pass rates and regional workforce needs (`national_ched_disciplines` + `national_prc_licensure` + `national_tvet_sectors`).
-- **Extractive Revenue Transparency & Utilization Audits:** Track national wealth share disclosures and flag unspent or payroll-heavy mining funds (`ENRD` + `ARI` + `Environment`).
-- **Health Equity & Service Delivery Trackers:** Combine LGU health spending (`SRE` Health/Nutrition/Population sector) with regional hospital bed capacity, health worker density, and vital mortality outcomes (`Dataset 1` + `Dataset 3`).
-- **Poverty Targeting & Spatial Equity Monitors:** Cross-reference municipal/provincial Small Area Poverty Estimates (`SAE`) with LGU fiscal capacity (`ARI`/`SRE`) and basic service delivery (`Education`, `Health`, `Crops`) (`Dataset 1` + `Dataset 4`).
-- **Food Security, Inflation Early-Warning & Agricultural Productivity Indexes:** Combine provincial crop yields (`Palay`, `Corn`, `Onion`, `Tomato`, `Coconut`, `Banana`) and rice/corn buffer stocks with fertilizer intensity, seasonal weather shocks, and rural poverty incidence (`Dataset 6` + `Dataset 4` + `Dataset 5`).
-- **Budget Absorption, Procurement & Political Economy Monitors:** Reconcile enacted DBM GAA infrastructure appropriations against procured DPWH civil-works contracts, contractor concentration, and provincial political dynasty continuity (`BetterGov_Open_Budget` + `BetterGov_DPWH` + `BetterGov_OpenHalalan` + `Dataset 4`).
-
----
-
-## 📂 Repository Structure
-
-```text
-├── data/
-│   ├── LGF/                                       # Dataset 1: Raw BLGF Excel Files
-│   │   ├── ARI/
-│   │   ├── ENR/
-│   │   ├── LDRRMF/
-│   │   ├── SEF/
-│   │   └── SRE/
-│   ├── PSA/
-│   │   ├── Education/                             # Dataset 2: Raw PSA Chapter 10 CSV Files
-│   │   │   ├── National_Edu_Finance/
-│   │   │   ├── National_High_Ed_Skills/
-│   │   │   ├── Regional_Learning_Literacy/
-│   │   │   ├── Region_Basic_Ed/
-│   │   │   └── Region_TVET/
-│   │   ├── Health/                                # Dataset 3: Raw PSA Chapter 9 CSV Files
-│   │   │   ├── Health_Finance/
-│   │   │   ├── Health_Outcome/
-│   │   │   ├── Region_Health_Infra/
-│   │   │   ├── Region_Health_Workers/
-│   │   │   └── Region_Vital_Mortality/
-│   │   ├── Poverty/                               # Dataset 4: Raw PSA Poverty & FIES Files
-│   │   ├── Environment/                           # Dataset 5: Raw PSA Chapter 4 / DENR Files
-│   │   └── Crop/                                  # Dataset 6: Raw PSA OpenSTAT Crops CSV Files
-│   │       ├── Fruit_Crops/
-│   │       ├── Major_Crops_and_Seasonally_Adjusted/
-│   │       ├── NonFood_Industrial_Crops/
-│   │       ├── Palay_Corn_Fertilizer/
-│   │       ├── Palay_Corn_Production_Area/
-│   │       ├── Rice_Corn_Stocks/
-│   │       └── Vegetables_Root_Crops/
-│   └── BetterGov/                                 # Dataset 7: BetterGov.PH Suites (raw/ gitignored)
-│       ├── DPWH_Projects/
-│       ├── Flood_Control/
-│       ├── OpenHalalan/
-│       └── Open_Budget_Data/
-├── docs/                                          # Official Data Dictionaries & Hackathon Materials
-└── requirements.txt                               # Recommended Python dependencies for data analysis
-
-```
-
----
-
-## 🚀 Getting Started
-
-1. **Clone the repository (with Git LFS for large CSVs) and install the recommended data science libraries:**
-
+### Verification Tests
 ```bash
-git lfs install
-git clone [https://github.com/ncpag-gritlabs-upd/ICARE-2026-Policy-Hackathon.git](https://github.com/ncpag-gritlabs-upd/ICARE-2026-Policy-Hackathon.git)
-cd ICARE-2026-Policy-Hackathon
-
-python3 -m venv .venv
-source .venv/bin/activate  # On Windows: .\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-
+python -m unittest discover -s tests -v
+cd frontend && bunx playwright install chromium && bun run test:e2e
 ```
 
-2. **Load the Data (Recommended):**
-Each sub-dataset is distributed in `.parquet`, `.csv`, and `.xlsx` formats in `output/` (with `.parquet` + `.csv` or `.parquet`-only for multi-million-row tables exceeding Excel's 1.04M-row ceiling). Use Parquet for high-performance analysis in pandas, polars, or DuckDB:
+---
 
-```python
-import pandas as pd
+## 8. Data Source(s)
 
-# Dataset 1: BLGF LGU Fiscal Panels
-df_sre = pd.read_parquet("output/lgu_finance_1992_2025.parquet")
-df_sef = pd.read_parquet("output/lgu_sef_2009_2025.parquet")
+### Primary Official ICARE 2026 Datasets
+> *ICARE 2026 Policy Hackathon Open Data Repository, UP-NCPAG GRIT Labs.*
 
-# Dataset 2: PSA Education & Manpower Panels
-df_ed = pd.read_parquet("output/region_basic_ed_2004_2023.parquet")
-df_lit = pd.read_parquet("output/region_learning_literacy_2013_2024.parquet")
+1. **LGU Local Disaster Risk Reduction and Management Fund (LDRRMF) Panel (FY2018–2025)** — [`data/LGF/LDRRMF/lgu_ldrrmf_2018_2025.parquet`](data/LGF/LDRRMF/lgu_ldrrmf_2018_2025.parquet) (`13,150 × 16`). Derived from Bureau of Local Government Finance (BLGF) LIFT System (`https://blgf.gov.ph/lgu-fiscal-data/`). See [`docs/DATA_DICTIONARY_LDRRMF.md`](docs/DATA_DICTIONARY_LDRRMF.md). *(FY2025 figures are preliminary.)*
+2. **LGU Annual Regular Income (ARI) and Dependencies Panel (FY2009–2025)** — [`data/LGF/ARI/lgu_ari_2009_2025.parquet`](data/LGF/ARI/lgu_ari_2009_2025.parquet) (`29,107 × 37`). Derived from BLGF eSRE / LIFT System (`https://blgf.gov.ph/lgu-fiscal-data/`). See [`docs/DATA_DICTIONARY_ARI.md`](docs/DATA_DICTIONARY_ARI.md). *(Nominal pesos per §6; FY2017 partial coverage; FY2022 IRA→NTA Mandanas–Garcia transition; FY2025 preliminary.)*
+3. **Full Repository Reference:** Additional curated datasets in `data/LGF/` (`SRE`, `SEF`, `ENR`), `data/PSA/` (`Education`, `Health`, `Poverty`, `Environment`, `Crop`), and `data/BetterGov/` (`DPWH_Projects`, `Flood_Control`, `OpenHalalan`, `Open_Budget_Data`) were inspected during scope auditing (`analysis/suri_pondo_roster_audit.py`, `analysis/flood_contract_review.md`).
 
-# Dataset 6: PSA Agriculture & Crops Panels
-df_palay = pd.read_parquet("output/Palay_Corn_Production_Area/subnational_palay_corn_production_area_2010_2026.parquet")
-df_stocks = pd.read_parquet("output/Rice_Corn_Stocks/national_rice_corn_stocks_1980_2026.parquet")
+### Supplemental Public Data Sources (Budget Flow Module)
+Per `HACKATHON_GUIDE.md §4.1`, these publicly available government and international sources are cited in both this `README.md` and on the Budget Flow map/interface, and must be disclosed to the ICARE 2026 Organizing Committee:
 
-# Dataset 7: BetterGov Public Infrastructure, Elections & Open Budget
-df_dpwh = pd.read_parquet("output/BetterGov_DPWH/dpwh_contracts_2016_2026.parquet")
-df_flood = pd.read_parquet("output/BetterGov_Flood_Control/bettergov_flood_control_projects.parquet")
-df_dynasty = pd.read_parquet("output/BetterGov_OpenHalalan/openhalalan_political_dynasty_2004_2022.parquet")
-df_gaa = pd.read_parquet("output/BetterGov_Open_Budget/open_budget_gaa_region_panel_2020_2026.parquet")
+1. **Department of Budget and Management (DBM) — FY2026 National Tax Allotment (COMPASS FY2027 Export & LBM No. 92-B):** [`data/LGF/NTA/allotments.parquet`](data/LGF/NTA/allotments.parquet). Source API: `https://api.compass.gov.ph/api/v1/public/nta/export?fy=2027` · DBM Issuance: `https://www.dbm.gov.ph/wp-content/uploads/Issuances/2025/Local-Budget-Memorandum/LOCAL-BUDGET-MEMORANDUM-NO-92B.pdf` (reproducible via [`analysis/build_budget_flow.py`](analysis/build_budget_flow.py)).
+2. **Philippine Administrative Boundaries (PSGC 3Q 2026):** [`data/LGF/NTA/boundaries.parquet`](data/LGF/NTA/boundaries.parquet). Simplified GeoJSON release `v1.1.1` by James Faeldon (`https://github.com/faeldon/philippines-json-maps/releases/tag/v1.1.1`, MIT License in [`data/LGF/NTA/BOUNDARY_LICENSE.txt`](data/LGF/NTA/BOUNDARY_LICENSE.txt)), derived from **NAMRIA** and **PSA** boundaries via **OCHA HDX** Common Operational Dataset (`https://data.humdata.org/dataset/cod-ab-phl`, `CC BY 3.0 IGO`).
 
-```
-
-3. **Review Critical Data Dictionary Caveats Before Modeling:**
-
-* **Summary Row & Hierarchy Filtering (`is_national_total`, `is_crop_total`, `crop_hierarchy_level`, `is_line_item`):**
-* In PSA regional/provincial panels, always filter `is_national_total == 0` (excluding `region == "PHL"`) and `is_regional_total == 0` when summing across subnational units.
-* In Crop panels, filter `is_crop_total == 0` (or `crop_hierarchy_level == 0` in `Vegetables_Root_Crops`) and `is_subprovince_split == 0` (to avoid double-counting `Maguindanao` alongside `Maguindanao del Norte`/`Sur`).
-* In `open_budget_gaa_2020_2026.parquet`, always filter `is_line_item == 1` to exclude structural PREXC header/rollup rows (`amount_thousand_php = 0.0`).
-
-
-* **Multi-Product Area & Bearing Tree Deduplication:** In `NonFood_Industrial_Crops` and `regional_major_crops`, crops with multiple harvested forms (e.g., `Coconut`, `Coffee`, `Rubber`) repeat `area_planted_harvested_ha` and `bearing_trees_hills_vines` across product lines. Deduplicate by `(crop_base, geo_name, fiscal_year, period)`—or filter `is_primary_product == 1`—before summing area or tree counts.
-* **Long/Sparse Stacking (`SEF` & `ENRD`):** Both BLGF datasets stack multiple source sheets vertically. Always filter by `source_sheet` (e.g., `Income` vs. `Expenditures` in SEF) before aggregating, and avoid blanket `.dropna()` calls.
-* **Unit Scaling (`ARI`, `SRE`, PSA & BetterGov UACS Currency Scales):** `ARI` values are stored in raw nominal pesos despite `"In Php Million"` title headers, whereas `SRE` units vary across eras (`source_units`). In `national_edu_finance`, public budgets (`budget_*_k_php`) are in **thousands of PhP** while household education outlays (`fam_edu_exp_total_m_php`) are in **millions of PhP**. In `BetterGov_Open_Budget`, native DBM UACS columns (`*_thousand_php`) are in **thousands of PhP** (`₱'000`) while `*_php` columns express exact nominal pesos.
-* **Structural Breaks & Granularity Caveats:** Account for the 2022 IRA-to-NTA transition (Mandanas-Garcia ruling), the 2025 `ARI` taxonomy expansion, the 2016–2017 K–12 Senior High School rollout, the 2019 DBM cash-budgeting shift (`Table 10.27`), the 2024 FLEMMS functional literacy methodological revision (`Tables 10.13–10.15`), `2026` partial-year crop releases (`Semester 1` / `Q1–Q3` only), and PREXC parent subtotal rows present in `2020` and `2023–2026` NEP JSON extracts (`open_budget_nep_vs_gaa_fpap_2020_2026`).
+### Ethical Use & Legal Compliance
+All findings, risk flags, and thresholds are **exploratory decision-support indicators** for structural accountability—not accusations or proof of wrongdoing against specific LGUs or individuals. See [`ETHICAL_USE.md`](ETHICAL_USE.md) and [`specs/disaster-fund-review/spec.md`](specs/disaster-fund-review/spec.md).
 
 ---
 
-## ⚖️ Ethical and Responsible Use
+## 9. Video Pitch Presentation Link
 
-* All data here is aggregated at the LGU, provincial, regional, or national level and represents public sector information.
-* Interpret results responsibly and avoid making allegations of wrongdoing against specific individuals, schools, farmers, contractors, or LGUs.
-* When building predictive or scoring tools (e.g., "Fiscal Stress", "Learning Poverty Risk", or "Corruption Vulnerability"), the **decision rules** (weights, thresholds, baselines) must be transparently published alongside the tool.
-* Please see `ETHICAL_USE.md` for full guidelines.
-
----
-
-## 📚 Sources & Citation
-
-* **Dataset 1 (BLGF):** Derived from official publications of the **Bureau of Local Government Finance (BLGF)** via the eSRE, LIFT System, and ENRD Management Tool (`https://blgf.gov.ph/lgu-fiscal-data/`).
-* **Dataset 2 (PSA Education):** Derived from the **Philippine Statistics Authority (PSA)** *Philippine Statistical Yearbook, Chapter 10: Education and Manpower Development* via OpenSTAT (`https://openstat.psa.gov.ph/PXWeb/pxweb/en/DB/DB__3S__C10/?tablelist=true`).
-* **Dataset 3 (PSA Health):** Derived from the **Philippine Statistics Authority (PSA)** *Philippine Statistical Yearbook, Chapter 9: Vital, Health and Nutrition Statistics* via OpenSTAT (`https://openstat.psa.gov.ph/PXWeb/pxweb/en/DB/DB__3S__C09/?tablelist=true`).
-* **Dataset 4 (PSA Poverty):** Derived from the **Philippine Statistics Authority (PSA)** *Official Poverty Statistics, Small Area Estimates (SAE), and Family Income and Expenditure Survey (FIES)* via OpenSTAT (`https://openstat.psa.gov.ph`).
-* **Dataset 5 (PSA Environment):** Derived from the **Philippine Statistics Authority (PSA)** *Philippine Statistical Yearbook, Chapter 4: Environment and Natural Resources* and DENR OpenSTAT releases (`https://openstat.psa.gov.ph`).
-* **Dataset 6 (PSA Agriculture & Crops):** Derived from the **Philippine Statistics Authority (PSA)** *OpenSTAT Crops Statistics Database* (`https://openstat.psa.gov.ph`).
-* **Dataset 7 (BetterGov.PH):** Derived from **BetterGov.PH** (`https://bettergov.ph`, `CC0 1.0 Universal`), compiling public records from the Department of Public Works and Highways (`DPWH`), Sumbong sa Pangulo, the Commission on Elections (`COMELEC`), the Ateneo Policy Center Political Dynasties Dataset, the Department of Budget and Management (`DBM`), and the Commission on Audit (`COA` UACS).
-
----
-
-## 📞 Contact
-
-**UP-NCPAG / GRIT Labs**
-
-For questions regarding the datasets or hackathon mechanics, please contact the ICARE 2026 Organizing Committee.
+- `[TODO: Insert Unlisted YouTube URL (max 05:00 runtime) before December 07, 2026, 2:00 PM PHT]`

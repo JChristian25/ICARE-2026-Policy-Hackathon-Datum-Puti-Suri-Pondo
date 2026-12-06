@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { ArrowUpRight, Search, X } from "lucide-react";
 import { navigate } from "./lib/router";
+import { ScreeningBadge } from "./components/ui/StatusBadge";
 
 type SearchItem = {
   case_id: string;
@@ -13,7 +14,6 @@ type SearchItem = {
   "Earlier %": number | null;
   "Latest %": number | null;
   "Program gap (PHP)": number | null;
-  "Review status": string;
 };
 
 const pesos = new Intl.NumberFormat("en-PH", {
@@ -22,19 +22,6 @@ const pesos = new Intl.NumberFormat("en-PH", {
   notation: "compact",
   maximumFractionDigits: 2,
 });
-
-function resultTone(result: string) {
-  if (result === "Meets review rule") return "badge badge-warn";
-  if (result === "Does not meet review rule") return "badge badge-ok";
-  return "badge badge-neutral";
-}
-
-function statusTone(status: string) {
-  if (status === "Closed") return "badge badge-ok";
-  if (status === "Evidence requested" || status === "Follow-up assigned")
-    return "badge badge-info";
-  return "badge badge-neutral";
-}
 
 export function activeYear(): number {
   const fromUrl = Number(new URLSearchParams(window.location.search).get("year"));
@@ -48,8 +35,23 @@ export function activeYear(): number {
   return 2024;
 }
 
-export default function Spotlight() {
-  const [open, setOpen] = useState(false);
+export default function Spotlight({
+  open: controlledOpen,
+  onOpenChange,
+  hideTrigger = false,
+}: {
+  open?: boolean;
+  onOpenChange?: (next: boolean) => void;
+  hideTrigger?: boolean;
+}) {
+  const [internalOpen, setInternalOpen] = useState(false);
+  const open = controlledOpen ?? internalOpen;
+  const setOpen = (next: boolean | ((prev: boolean) => boolean)) => {
+    const resolved = typeof next === "function" ? next(open) : next;
+    if (onOpenChange) onOpenChange(resolved);
+    if (controlledOpen === undefined) setInternalOpen(resolved);
+  };
+
   const [query, setQuery] = useState("");
   const [items, setItems] = useState<SearchItem[]>([]);
   const [loading, setLoading] = useState(false);
@@ -79,10 +81,14 @@ export default function Spotlight() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  });
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      setQuery("");
+      return;
+    }
+    setYear(activeYear());
     const controller = new AbortController();
     setLoading(true);
     setError(false);
@@ -138,17 +144,21 @@ export default function Spotlight() {
         setOpen(next);
       }}
     >
-      <Dialog.Trigger asChild>
-        <button
-          type="button"
-          className="spotlight-trigger brief-no-print"
-          aria-label="Quick jump to LGU brief"
-        >
-          <Search size={15} aria-hidden="true" />
-          <span className="spotlight-trigger-text">Search LGU or province…</span>
-          <kbd aria-hidden="true">⌘K</kbd>
-        </button>
-      </Dialog.Trigger>
+      {!hideTrigger && (
+        <Dialog.Trigger asChild>
+          <button
+            type="button"
+            className="spotlight-trigger brief-no-print"
+            aria-label="Quick jump to LGU brief"
+          >
+            <span className="spotlight-trigger-inner">
+              <Search size={14} aria-hidden="true" />
+              <span className="spotlight-trigger-text">Search LGU…</span>
+            </span>
+            <kbd aria-hidden="true">⌘K</kbd>
+          </button>
+        </Dialog.Trigger>
+      )}
       <Dialog.Portal>
         <Dialog.Overlay className="spotlight-overlay brief-no-print" />
         <Dialog.Content
@@ -160,7 +170,7 @@ export default function Spotlight() {
           }}
         >
           <div className="spotlight-head">
-            <Search size={18} aria-hidden="true" className="spotlight-icon" />
+            <Search size={17} aria-hidden="true" className="spotlight-icon" />
             <Dialog.Title className="sr-only">
               Jump to an LGU fiscal brief
             </Dialog.Title>
@@ -175,7 +185,7 @@ export default function Spotlight() {
               onKeyDown={handleKeyDown}
             />
             <Dialog.Close className="spotlight-close" aria-label="Close search">
-              <X size={16} />
+              <X size={15} />
             </Dialog.Close>
           </div>
           <div className="spotlight-sub">
@@ -186,7 +196,11 @@ export default function Spotlight() {
             </span>
             <span>{items.length} shown</span>
           </div>
-          <div className="spotlight-results" role="listbox" aria-label="Matching LGUs">
+          <div
+            className="spotlight-results"
+            role="listbox"
+            aria-label="Matching LGUs"
+          >
             {error ? (
               <p className="spotlight-empty" role="alert">
                 Could not search LGU filings right now.
@@ -218,19 +232,15 @@ export default function Spotlight() {
                   >
                     <div className="spotlight-item-main">
                       <strong>
-                        {item["LGU NAME"]} <ArrowUpRight size={13} aria-hidden="true" />
+                        {item["LGU NAME"]}{" "}
+                        <ArrowUpRight size={13} aria-hidden="true" />
                       </strong>
                       <span>
                         {item.PROVINCE} · {item.REGION} · {item["LGU TYPE"]}
                       </span>
                     </div>
                     <div className="spotlight-item-meta">
-                      <span className={resultTone(item.Result)}>{item.Result}</span>
-                      {item.Result === "Meets review rule" && (
-                        <span className={statusTone(item["Review status"])}>
-                          {item["Review status"]}
-                        </span>
-                      )}
+                      <ScreeningBadge result={item.Result} />
                       <span className="spotlight-gap">
                         {item["Program gap (PHP)"] == null
                           ? "Gap N/A"

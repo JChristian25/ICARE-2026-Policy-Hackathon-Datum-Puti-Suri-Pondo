@@ -1,7 +1,6 @@
 """Locally served Suri-Pondo policy review workspace."""
 from contextlib import asynccontextmanager
 import json
-import os
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -13,7 +12,6 @@ from pydantic import BaseModel, Field
 
 from .budget_flow import router as budget_flow_router, shared_budget_flow
 from .panels import AMOUNTS, CLEAR, GROUPS, KEY, MEETS, UNABLE, Panels, ratio
-from .reviews import COUNCIL_ACTIONS, EVIDENCE_ITEMS, FINDING_CATEGORIES, Reviews
 
 DIST = Path(__file__).resolve().parents[1] / "frontend" / "dist"
 PAGE_SIZE = 25
@@ -23,7 +21,6 @@ PAGE_SIZE = 25
 async def lifespan(app: FastAPI):
     app.state.panels = Panels()
     app.state.budget_flow = shared_budget_flow()
-    app.state.reviews = Reviews(os.environ.get("SURI_PONDO_DB", Path.home() / ".suri-pondo/reviews.sqlite3"))
     yield
 
 
@@ -47,27 +44,12 @@ def csv_download(frame, name):
                     headers={"Content-Disposition": f'attachment; filename="{name}.csv"'})
 
 
-def review_progress_summary(statuses):
-    counts = statuses.value_counts()
-    total = int(len(statuses))
-    awaiting = int(counts.get("Awaiting review", 0))
-    return {
-        "total": total,
-        "awaiting": awaiting,
-        "evidence_requested": int(counts.get("Evidence requested", 0)),
-        "followup_assigned": int(counts.get("Follow-up assigned", 0)),
-        "closed": int(counts.get("Closed", 0)),
-        "actioned": total - awaiting,
-    }
-
-
 class AgendaQuery(BaseModel):
     year: int = 2024
     region: str = ""
     province: str = ""
     lgu_type: str = ""
     result: str = MEETS
-    status: str = ""
     q: str = ""
     decline: bool = False
     sort: Literal["Program gap (PHP)", "Gap / ARI (%)", "LGU name"] = "Program gap (PHP)"
@@ -80,11 +62,7 @@ def agenda_data(q):
         raise HTTPException(422, "Choose an adjacent review period from the published panel.")
     if q.result not in (MEETS, CLEAR, UNABLE, "All results", "All", ""):
         raise HTTPException(422, "Unknown screening result.")
-    if q.status not in ("", "All", "All statuses", "Awaiting review", "Evidence requested", "Follow-up assigned", "Closed", "N/A"):
-        raise HTTPException(422, "Unknown review status.")
-    frame = panels.agendas[q.year].merge(app.state.reviews.current(), on="case_id", how="left", validate="one_to_one")
-    frame["Review status"] = frame["Review status"].fillna(frame.Result.map({MEETS: "Awaiting review", CLEAR: "N/A", UNABLE: "N/A"}))
-    frame["Demo"] = frame.Demo.map({1: "Illustrative demo"}).fillna("")
+    frame = panels.agendas[q.year]
     options = {"years": panels.periods}
     for field, label, value in (("REGION", "regions", q.region), ("PROVINCE", "provinces", q.province),
                                 ("LGU TYPE", "types", q.lgu_type)):
@@ -97,13 +75,10 @@ def agenda_data(q):
     summary = {"assessable": population - unable, "meets": int(counts.get(MEETS, 0)), "unable": unable}
     decline_mask_all = (frame.Result == CLEAR) & frame["Latest %"].notna() & (frame["Latest %"] < 50)
     decline_count = int(decline_mask_all.sum())
-    review_progress = review_progress_summary(frame.loc[frame.Result == MEETS, "Review status"])
     if q.decline:
         frame = frame[decline_mask_all]
     elif q.result in (MEETS, CLEAR, UNABLE):
         frame = frame[frame.Result == q.result]
-    if q.status and q.status not in ("All", "All statuses"):
-        frame = frame[frame["Review status"] == q.status]
     if q.q.strip():
         needle = q.q.strip()
         mask = (
@@ -119,7 +94,6 @@ def agenda_data(q):
         "counts": summary,
         "population": population,
         "options": options,
-        "review_progress": review_progress,
         "decline_count": decline_count,
     }
 
@@ -153,10 +127,6 @@ def overview(year: int = 2024, threshold: int = 50):
         regions.append({"region": region, "assessable": assessable, "meets": meets,
                         "share": 100 * meets / assessable if assessable else None})
     regions.sort(key=lambda r: (r["share"] is None, -(r["share"] or 0), r["region"]))
-    flagged_reviews = frame.loc[frame.Result.eq(MEETS), ["case_id"]].merge(
-        app.state.reviews.current(), on="case_id", how="left", validate="one_to_one"
-    )
-    review_progress = review_progress_summary(flagged_reviews["Review status"].fillna("Awaiting review"))
     declines = frame.loc[
         frame.Result.eq(CLEAR) & frame["Latest %"].notna() & (frame["Latest %"] < 50)
     ].sort_values(["Program gap (PHP)", *KEY], ascending=[False, True, True, True, True], na_position="last")
@@ -176,8 +146,6 @@ def overview(year: int = 2024, threshold: int = 50):
             "gap": float(valid.loc[baseline, "Program gap (PHP)"].sum()),
             "scenario": int(scenario.sum()),
             "scenario_gap": float(valid.loc[scenario, "Program gap (PHP)"].sum()),
-            "review_progress": review_progress,
-            "pilot_summary": app.state.reviews.pilot_summary(year),
             "sharp_declines_count": int(len(declines)),
             "sharp_declines_gap": float(declines["Program gap (PHP)"].sum()),
             "sharp_declines_top": records(
@@ -193,10 +161,7 @@ def search_lgus(q: str = "", year: int = 2024):
     panels = app.state.panels
     if year not in panels.periods:
         raise HTTPException(422, "Choose a published review period.")
-    frame = panels.agendas[year].merge(app.state.reviews.current(), on="case_id", how="left", validate="one_to_one")
-    frame["Review status"] = frame["Review status"].fillna(
-        frame.Result.map({MEETS: "Awaiting review", CLEAR: "N/A", UNABLE: "N/A"})
-    )
+    frame = panels.agendas[year]
     needle = q.strip()
     if needle:
         mask = (
@@ -219,7 +184,7 @@ def search_lgus(q: str = "", year: int = 2024):
             na_position="last",
         )
     cols = ["case_id", "LGU NAME", "PROVINCE", "REGION", "LGU TYPE", "Result",
-            "Earlier %", "Latest %", "Program gap (PHP)", "Review status"]
+            "Earlier %", "Latest %", "Program gap (PHP)", "Statutory flags"]
     return {"year": year, "items": records(matched[cols].head(15))}
 
 
@@ -257,8 +222,13 @@ def money(value):
 
 
 def citations(dataset, year, key):
+    rows = (
+        app.state.panels.income_rows(year, key)[0]
+        if dataset == "ARI"
+        else app.state.panels.lookup(dataset, year, key)
+    )
     return [f"FY{year} {dataset} · {row['source_file']} · Sheet {row['source_sheet']}"
-            for row in app.state.panels.lookup(dataset, year, key)]
+            for row in rows]
 
 
 def fiscal_brief(year, key, selected):
@@ -303,12 +273,31 @@ def fiscal_brief(year, key, selected):
         question = (f"Program utilization fell from {selected['Earlier %']:.1f}% in FY{year - 1} to "
                     f"{selected['Latest %']:.1f}% in FY{year}, leaving a {money(selected['Program gap (PHP)'])} "
                     f"program gap. What explains this single-year decline?")
-        request = ("Outside the two-year recurring rule, but eligible for council referral. Request the work plan, "
+        request = ("Compare the decline with the annual work plan, "
                    "procurement milestones, activity completion status, outstanding obligations and carryover ledger.")
     elif spelling_match:
-        request = (f"Potential cross-year spelling variant detected: FY{year - 1} '{spelling_match['earlier_name']}' "
-                   f"vs FY{year} '{spelling_match['latest_name']}'. Verify LGU identity and source workbooks before "
-                   "excluding this filing from review.")
+        if spelling_match.get("kind") == "region_transfer":
+            request = (f"Cross-year region reclassification detected ({spelling_match['earlier_region']} → "
+                       f"{spelling_match['latest_region']}, e.g. RA 12000 Negros Island Region). Verify continuity "
+                       "across source workbooks before excluding this filing from review.")
+        else:
+            request = (f"Potential cross-year spelling variant detected: FY{year - 1} '{spelling_match['earlier_name']}' "
+                       f"vs FY{year} '{spelling_match['latest_name']}'. Verify LGU identity and source workbooks before "
+                       "excluding this filing from review.")
+    flags = panels.statutory_flags(year, key)
+    if "Over-expenditure (>100%)" in flags:
+        notes.append(
+            "Reconciliation note (RA 7160 §305(a)): Reported expenditure exceeds current-year appropriation (>100%); "
+            "verify whether prior-year Special Trust Fund disbursements or supplemental appropriations were included."
+        )
+    if "QRF <30% (RA 10121 §21)" in flags:
+        latest_row, _ = panels.filing(year, key)
+        qrf_pct = ratio(latest_row[AMOUNTS[2]], latest_row[AMOUNTS[4]])
+        notes.append(
+            f"Statutory note (RA 10121 §21): FY{year} QRF appropriation is {qrf_pct:.1f}% of total LDRRMF "
+            "(below the 30% statutory allocation)."
+        )
+    stf_note = panels.stf_reversion_note(year, key)
     income, status = panels.income(year, key)
     scaled = selected["Gap / ARI (%)"]
     share = "N/A" if scaled is None else f"{scaled:.2f}%"
@@ -319,48 +308,29 @@ def fiscal_brief(year, key, selected):
         prior_text = f"{prior['Program utilization (%)']:.1f}%"
     return {"year": year, "key": key, "row": selected, "result": result, "reason": selected["Reason"],
             "is_sharp_decline": is_sharp_decline, "spelling_match": spelling_match,
+            "statutory_flags": flags, "stf_reversion_note": stf_note,
             "question": question, "records": request, "figures": figures, "sources": sources, "notes": notes,
             "income_sources": citations("ARI", year, key), "history": history,
             "context": f"FY{year} annual regular income (ARI) · {money(income)}. Program gap as a share of ARI · {share}. {status}.",
             "prior_context": f"FY{year - 2} program utilization · {prior_text}"}
 
 
-def brief_triage(year, case_id):
+def brief_position(year, case_id):
     frame = app.state.panels.agendas[year]
-    flagged = frame[frame.Result.eq(MEETS)].merge(
-        app.state.reviews.current(), on="case_id", how="left", validate="one_to_one"
-    )
-    flagged["Review status"] = flagged["Review status"].fillna("Awaiting review")
-    flagged = flagged.sort_values(
+    flagged = frame[frame.Result.eq(MEETS)].sort_values(
         ["Program gap (PHP)", *KEY],
         ascending=[False, True, True, True, True],
         na_position="last",
-    ).reset_index(drop=True)
-    total_flagged = len(flagged)
-    actioned_count = int(flagged["Review status"].ne("Awaiting review").sum())
-    matches = flagged.index[flagged["case_id"] == case_id].tolist()
-    if not matches:
-        return {
-            "position": None,
-            "total_flagged": total_flagged,
-            "actioned_count": actioned_count,
-            "prev_id": None,
-            "next_id": None,
-            "next_awaiting_id": None,
-        }
-    idx = matches[0]
-    prev_id = str(flagged.iloc[idx - 1]["case_id"]) if idx > 0 else None
-    next_id = str(flagged.iloc[idx + 1]["case_id"]) if idx + 1 < total_flagged else None
-    ordered = pd.concat([flagged.iloc[idx + 1:], flagged.iloc[:idx]], ignore_index=True)
-    awaiting_rows = ordered[ordered["Review status"] == "Awaiting review"]
-    next_awaiting_id = str(awaiting_rows.iloc[0]["case_id"]) if not awaiting_rows.empty else None
+    )
+    ids = flagged["case_id"].tolist()
+    if case_id not in ids:
+        return None
+    index = ids.index(case_id)
     return {
-        "position": idx + 1,
-        "total_flagged": total_flagged,
-        "actioned_count": actioned_count,
-        "prev_id": prev_id,
-        "next_id": next_id,
-        "next_awaiting_id": next_awaiting_id,
+        "position": index + 1,
+        "total_flagged": len(ids),
+        "prev_id": ids[index - 1] if index > 0 else None,
+        "next_id": ids[index + 1] if index + 1 < len(ids) else None,
     }
 
 
@@ -369,13 +339,7 @@ def brief(id: str):
     year, key, selected = locate(id)
     return {
         **fiscal_brief(year, key, selected),
-        "actions": records(app.state.reviews.history(selected["case_id"])),
-        "triage": brief_triage(year, selected["case_id"]),
-        "review_options": {
-            "finding_categories": FINDING_CATEGORIES,
-            "council_actions": COUNCIL_ACTIONS,
-            "evidence_items": EVIDENCE_ITEMS,
-        },
+        "triage": brief_position(year, selected["case_id"]),
     }
 
 
@@ -383,48 +347,6 @@ def brief(id: str):
 def export_history(id: str):
     _, key, _ = locate(id)
     return csv_download(app.state.panels.history(key), "suri-pondo-filing-history")
-
-
-class Decision(BaseModel):
-    id: str
-    token: str = Field(min_length=1)
-    status: str
-    office: str
-    instruction: str = ""
-    due: str | None = None
-    rationale: str = ""
-    evidence: str = ""
-    demo: bool = False
-    referral_basis: str = ""
-    finding_category: str = ""
-    council_action: str = ""
-    evidence_checklist: list[str] = Field(default_factory=list)
-
-
-@app.post("/api/reviews")
-def save_review(decision: Decision):
-    year, key, selected = locate(decision.id)
-    data = fiscal_brief(year, key, selected)
-    basis = decision.referral_basis.strip()
-    if not basis:
-        if selected["Result"] == MEETS:
-            basis = "Recurring gap (<50% both years)"
-        elif data["is_sharp_decline"]:
-            basis = "Sharp decline (<50% latest year)"
-        elif selected["Result"] == UNABLE:
-            basis = "Filing discrepancy / spelling split"
-        else:
-            basis = "Manual council referral"
-    snapshot = {"rule": "Program spending below 50% in both years", "referral_basis": basis,
-                "figures": data["figures"], "sources": data["sources"] + data["income_sources"],
-                "income_context": data["context"]}
-    payload = decision.model_dump(exclude={"id"})
-    payload["referral_basis"] = basis
-    try:
-        app.state.reviews.save(selected["case_id"], snapshot, **payload)
-    except ValueError as exc:
-        raise HTTPException(422, str(exc)) from exc
-    return {"status": "saved"}
 
 
 class SourceQuery(BaseModel):

@@ -33,4 +33,12 @@ The 50% cutoff, two-year window and ₱0.02 reconciliation tolerance are screeni
 
 ## Full-panel income context
 
-Read all source rows and columns from both datasets. ARI spans FY2009–FY2025 and LDRRMF spans FY2018–FY2025. The screening series starts with FY2018–FY2019. Match the ending fiscal year and exact geographic key to one positive ARI value. Compute 100 × latest program gap / ARI. For FY2022 the source label is unknown; the amount uses the dictionary’s nominal-peso interpretation and the brief flags the unit assumption. Unmatched, duplicate and unusable ARI records leave the income comparison unavailable. Earlier ARI filings and incomplete source identities are accessible in Source filings. [ARI dictionary](../../docs/DATA_DICTIONARY_ARI.md)
+Read all source rows and columns from both datasets. ARI spans FY2009–FY2025 and LDRRMF spans FY2018–FY2025. The screening series starts with FY2018–FY2019. Match the ending fiscal year and exact geographic key first, falling back to the official Data Dictionary composite `lgu_key` (`province_norm::lgu_norm` + `lgutype` per `DATA_DICTIONARY_ARI.md §8`) to recover casing, punctuation, and region-label mismatches against one positive ARI value. Compute 100 × latest program gap / ARI. For FY2022 the source label is unknown; the amount uses the dictionary’s nominal-peso interpretation and the brief flags the unit assumption. Unmatched, duplicate and unusable ARI records leave the income comparison unavailable. Earlier ARI filings and incomplete source identities are accessible in Source filings. [ARI dictionary](../../docs/DATA_DICTIONARY_ARI.md)
+
+## Supplementary statutory and identity notes
+
+Without altering the baseline screening counts (`Meets review rule`, `Does not meet review rule`, `Unable to assess`), expose non-screening reconciliation signals:
+- Flag valid filings with `exp_70 > app_70` or `exp_total > app_total` as **Over-expenditure (>100%)** (RA 7160 §305(a); LDRRMF dictionary §9.3) using a neutral badge rather than green.
+- Flag valid latest-year filings with `app_30 < 0.30 * app_total - 0.02` as **QRF <30% (RA 10121 §21)**.
+- When `FY(year - 5)` is present with unexpended LDRRMF (`app_total - exp_total > 0`), display a 5-year Special Trust Fund reversion verification prompt (RA 10121 §21).
+- Detect cross-year identity splits across both same-region spelling variants and statutory region transfers (e.g., RA 12000 Negros Island Region) read-only.

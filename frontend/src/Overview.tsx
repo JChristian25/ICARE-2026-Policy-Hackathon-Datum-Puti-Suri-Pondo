@@ -1,15 +1,18 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { BarChart } from "@mui/x-charts/BarChart";
 import {
   ArrowRight,
   ArrowUpRight,
-  BarChart3,
   GitCompareArrows,
   Info,
   SlidersHorizontal,
   TrendingDown,
   TrendingUp,
 } from "lucide-react";
+import { PageHeader } from "./components/ui/PageHeader";
+import { ErrorState, LoadingState } from "./components/ui/StatePanel";
+import { ReviewStatusBadge } from "./components/ui/StatusBadge";
+import { UtilMeter } from "./components/ui/UtilMeter";
 import { navigate } from "./lib/router";
 import "./overview.css";
 
@@ -49,14 +52,6 @@ type ReviewProgress = {
   actioned: number;
 };
 
-type PilotSummary = {
-  cases_with_actions: number;
-  referrals_actioned: number;
-  documented_findings: number;
-  council_actions_chosen: number;
-  closed_cases: number;
-};
-
 type SharpDecline = {
   case_id: string;
   "LGU NAME": string;
@@ -70,7 +65,10 @@ type SharpDecline = {
 };
 
 type SpellingSplit = {
+  kind?: "region_transfer" | "spelling_variant";
   region: string;
+  earlier_region?: string;
+  latest_region?: string;
   province: string;
   lgu_type: string;
   earlier_name: string;
@@ -84,6 +82,19 @@ type SpellingSplit = {
   similarity: number;
 };
 
+type PriorityCase = {
+  case_id: string;
+  "LGU NAME": string;
+  PROVINCE: string;
+  REGION: string;
+  "LGU TYPE": string;
+  Result: string;
+  "Earlier %": number | null;
+  "Latest %": number | null;
+  "Program gap (PHP)": number | null;
+  "Review status": string;
+};
+
 interface Report {
   years: number[];
   year: number;
@@ -95,7 +106,6 @@ interface Report {
   gap: number;
   scenario_gap: number;
   review_progress: ReviewProgress;
-  pilot_summary?: PilotSummary;
   sharp_declines_count?: number;
   sharp_declines_gap?: number;
   sharp_declines_top?: SharpDecline[];
@@ -105,7 +115,7 @@ interface Report {
   changes: Change[];
 }
 
-type DockTab = "regions" | "simulator" | "declines" | "splits" | "trend";
+type DockTab = "simulator" | "declines" | "splits" | "trend";
 
 const digits = new Intl.NumberFormat("en-PH");
 const pesos = new Intl.NumberFormat("en-PH", {
@@ -136,20 +146,120 @@ function useReducedMotion() {
   return reduced;
 }
 
-function Meter({ pct, cutoff }: { pct: number; cutoff: number }) {
-  const clamped = Math.min(100, Math.max(0, pct));
-  const below = pct < cutoff;
+function MetricTrend({
+  trend,
+  year,
+  field,
+}: {
+  trend: TrendPoint[];
+  year: number;
+  field: "meets" | "gap" | "unable";
+}) {
+  const gradient = useId();
+  const first = trend[0];
+  const last = trend.at(-1);
+  if (!first || !last) return null;
+
+  const peak = Math.max(1, ...trend.map((period) => period[field]));
+  const step = 10 ** Math.floor(Math.log10(peak));
+  const ceiling = Math.ceil(peak / step) * step;
+  const lastX = trend.length > 1 ? 295 : 5;
+  const points = trend.map((period, index) => ({
+    x: 5 + (290 * index) / Math.max(trend.length - 1, 1),
+    y: 64 - (56 * period[field]) / ceiling,
+    year: period.year,
+  }));
+  const coordinates = points.map(({ x, y }) => `${x},${y}`).join(" ");
+  const selected = points.find((point) => point.year === year);
+  const format = field === "gap" ? pesos : digits;
+
   return (
-    <div className="micro-meter" aria-hidden="true">
+    <div className={`metric-trend metric-trend-${field}`} aria-hidden="true">
+      <div className="metric-trend-plot">
+        <div className="metric-trend-scale">
+          <span>{format.format(ceiling)}</span>
+          <span>{format.format(0)}</span>
+        </div>
+        <svg viewBox="0 0 300 70" preserveAspectRatio="none" focusable="false">
+          <defs>
+            <linearGradient id={gradient} x2="0" y2="1">
+              <stop offset="0" stopColor="currentColor" stopOpacity="0.24" />
+              <stop offset="1" stopColor="currentColor" stopOpacity="0.04" />
+            </linearGradient>
+          </defs>
+          <path
+            className="metric-trend-grid"
+            d="M 0 8 H 300 M 0 36 H 300 M 0 64 H 300"
+          />
+          <polygon
+            points={`5,64 ${coordinates} ${lastX},64`}
+            fill={`url(#${gradient})`}
+          />
+          <polyline className="metric-trend-line" points={coordinates} />
+          {selected && (
+            <>
+              <line
+                className="metric-trend-selection"
+                x1={selected.x}
+                x2={selected.x}
+                y1="8"
+                y2="64"
+              />
+              <circle
+                className="metric-trend-point"
+                cx={selected.x}
+                cy={selected.y}
+                r="4"
+              />
+            </>
+          )}
+        </svg>
+      </div>
+      <div className="metric-trend-periods">
+        <span>FY{first.year}</span>
+        <span>Period ending</span>
+        <span>
+          FY{last.year}{last.year === 2025 ? "*" : ""}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function ReadinessChart({ progress }: { progress: ReviewProgress }) {
+  const active = progress.evidence_requested + progress.followup_assigned;
+  const closedThrough = (100 * progress.closed) / (progress.total || 1);
+  const activeThrough = (100 * progress.actioned) / (progress.total || 1);
+  const segments = [
+    `var(--ok-bar) 0 ${closedThrough}%`,
+    `var(--info-bar) ${closedThrough}% ${activeThrough}%`,
+    `var(--readiness-awaiting) ${activeThrough}% 100%`,
+  ];
+  const statuses = [
+    { label: "Awaiting", count: progress.awaiting },
+    { label: "Active", count: active },
+    { label: "Closed", count: progress.closed },
+  ];
+
+  return (
+    <div className="readiness-chart">
       <div
-        className={
-          below
-            ? "micro-meter-fill micro-meter-warn"
-            : "micro-meter-fill micro-meter-ok"
-        }
-        style={{ width: `${clamped}%` }}
+        className="readiness-ring"
+        aria-hidden="true"
+        style={{
+          backgroundImage: progress.total
+            ? `conic-gradient(${segments.join(", ")})`
+            : undefined,
+        }}
       />
-      <div className="micro-meter-cutoff" style={{ left: `${cutoff}%` }} />
+      <ul className="readiness-legend">
+        {statuses.map(({ label, count }) => (
+          <li key={label}>
+            <span className={`readiness-key readiness-key-${label.toLowerCase()}`} />
+            {label} <strong>{digits.format(count)}</strong>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -158,8 +268,9 @@ export default function Overview() {
   const [year, setYear] = useState(2024);
   const [threshold, setThreshold] = useState(50);
   const [showAllRegions, setShowAllRegions] = useState(false);
-  const [dockTab, setDockTab] = useState<DockTab>("regions");
+  const [dockTab, setDockTab] = useState<DockTab>("simulator");
   const [report, setReport] = useState<Report>();
+  const [priorityCases, setPriorityCases] = useState<PriorityCase[]>([]);
   const [failure, setFailure] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const reducedMotion = useReducedMotion();
@@ -192,21 +303,25 @@ export default function Overview() {
     return () => controller.abort();
   }, [year, threshold, attempt]);
 
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch(`/api/search?q=&year=${year}`, { signal: controller.signal })
+      .then((res) => (res.ok ? res.json() : Promise.reject()))
+      .then((data: { year: number; items: PriorityCase[] }) => {
+        if (!controller.signal.aborted) setPriorityCases(data.items.slice(0, 8));
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setPriorityCases([]);
+      });
+    return () => controller.abort();
+  }, [year, attempt]);
+
   const syncing =
     !report || report.year !== year || report.threshold !== threshold;
   const active = report;
   const displayYear = active?.year ?? year;
   const displayThreshold = active?.threshold ?? threshold;
   const progress = active?.review_progress;
-  const closedPct =
-    progress && progress.total > 0
-      ? (100 * progress.closed) / progress.total
-      : 0;
-  const activePct =
-    progress && progress.total > 0
-      ? (100 * (progress.evidence_requested + progress.followup_assigned)) /
-        progress.total
-      : 0;
   const scenarioDelta = active ? active.scenario - active.baseline : 0;
   const flaggedShare =
     active && active.assessable > 0
@@ -223,10 +338,9 @@ export default function Overview() {
   const dockTabs: {
     id: DockTab;
     label: string;
-    icon: typeof BarChart3;
+    icon: typeof SlidersHorizontal;
     count?: number;
   }[] = [
-    { id: "regions", label: "Regional rates", icon: BarChart3 },
     { id: "simulator", label: "Rule simulator", icon: SlidersHorizontal },
     ...(declinesCount > 0
       ? [
@@ -242,7 +356,7 @@ export default function Overview() {
       ? [
           {
             id: "splits" as const,
-            label: "Spelling splits",
+            label: "Identity splits",
             icon: GitCompareArrows,
             count: splitsCount,
           },
@@ -255,180 +369,307 @@ export default function Overview() {
 
   return (
     <article className="overview">
-      <header className="overview-head">
-        <div className="overview-head-title">
-          <h1>Disaster fund overview</h1>
-          <div className="overview-meta-row">
-            <span className="muted">
-              FY{displayYear - 1}–FY{displayYear} BLGF screening
-            </span>
-            {year === 2025 && (
-              <span className="badge badge-info">Preliminary</span>
-            )}
-          </div>
-        </div>
-        <div className="overview-head-actions">
-          <label className="field overview-period-field">
-            <span className="sr-only">Review period</span>
-            <select
-              aria-label="Review period"
-              value={year}
-              onChange={(e) => setYear(Number(e.target.value))}
+      <PageHeader
+        title="Disaster fund overview"
+        subtitle={`FY${displayYear - 1}–FY${displayYear} · BLGF LDRRMF screening`}
+        badge={
+          year === 2025 ? (
+            <span className="badge badge-info">Preliminary</span>
+          ) : undefined
+        }
+        actions={
+          <>
+            <label className="field overview-period-field">
+              <span className="sr-only">Review period</span>
+              <select
+                aria-label="Review period"
+                value={year}
+                onChange={(e) => setYear(Number(e.target.value))}
+              >
+                {(
+                  active?.years ?? [2019, 2020, 2021, 2022, 2023, 2024, 2025]
+                ).map((y) => (
+                  <option key={y} value={y}>
+                    FY{y - 1}–FY{y}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <a
+              className="btn btn-primary"
+              href={agenda(displayYear, { status: "Awaiting review" })}
             >
-              {(
-                active?.years ?? [2019, 2020, 2021, 2022, 2023, 2024, 2025]
-              ).map((y) => (
-                <option key={y} value={y}>
-                  FY{y - 1}–FY{y}
-                </option>
-              ))}
-            </select>
-          </label>
-          <a
-            className="btn primary"
-            href={agenda(displayYear, { status: "Awaiting review" })}
-          >
-            Start review queue <ArrowRight size={15} aria-hidden="true" />
-          </a>
-        </div>
-      </header>
+              Start review queue <ArrowRight size={15} aria-hidden="true" />
+            </a>
+          </>
+        }
+      />
 
       {failure ? (
-        <div className="panel" role="alert">
-          <p>
-            The fiscal overview could not load.{" "}
-            <button className="btn" onClick={() => setAttempt((a) => a + 1)}>
-              Retry
-            </button>
-          </p>
-        </div>
+        <ErrorState
+          message="The fiscal overview could not load."
+          onRetry={() => setAttempt((a) => a + 1)}
+        />
       ) : !active ? (
-        <div className="loading-shell" role="status">
-          <div className="skeleton skeleton-row" />
-          <p className="muted">Loading fiscal indicators…</p>
-        </div>
+        <LoadingState label="Loading fiscal indicators…" />
       ) : (
         <div className={syncing ? "overview-body is-syncing" : "overview-body"}>
-          {progress && (
-            <section
-              className="readiness-bar"
-              aria-label="Council hearing readiness"
+          <section
+            className="summary-band metric-grid"
+            aria-label="Key screening signals and readiness"
+          >
+            <a className="summary-cell" href={agenda(displayYear)}>
+              <div className="summary-cell-top">
+                <span className="summary-label">Recurring underspend</span>
+                <ArrowUpRight
+                  size={14}
+                  className="summary-arrow"
+                  aria-hidden="true"
+                />
+              </div>
+              <strong className="summary-value summary-value-warn">
+                {digits.format(active.baseline)} LGUs
+              </strong>
+              <span className="summary-sub">
+                {flaggedShare.toFixed(1)}% of {digits.format(active.assessable)}{" "}
+                assessable · &lt;50% both years
+              </span>
+              <MetricTrend
+                trend={active.trend}
+                year={displayYear}
+                field="meets"
+              />
+            </a>
+
+            <a
+              className="summary-cell"
+              href={agenda(displayYear, { sort: "Program gap (PHP)" })}
             >
-              <div className="readiness-nums">
-                <strong>
+              <div className="summary-cell-top">
+                <span className="summary-label">Reported program gap</span>
+                <ArrowUpRight
+                  size={14}
+                  className="summary-arrow"
+                  aria-hidden="true"
+                />
+              </div>
+              <strong className="summary-value">
+                {pesos.format(active.gap)}
+              </strong>
+              <span className="summary-sub" title={exactPesos.format(active.gap)}>
+                FY{displayYear} appropriation less spending for flagged LGUs
+              </span>
+              <MetricTrend
+                trend={active.trend}
+                year={displayYear}
+                field="gap"
+              />
+            </a>
+
+            <a
+              className="summary-cell"
+              href={agenda(displayYear, { result: "Unable to assess" })}
+            >
+              <div className="summary-cell-top">
+                <span className="summary-label">Filing exceptions</span>
+                <ArrowUpRight
+                  size={14}
+                  className="summary-arrow"
+                  aria-hidden="true"
+                />
+              </div>
+              <strong className="summary-value">
+                {digits.format(active.unable)} LGUs
+              </strong>
+              <span className="summary-sub">
+                {unableShare.toFixed(1)}% of observed LGUs · unable to assess
+              </span>
+              <MetricTrend
+                trend={active.trend}
+                year={displayYear}
+                field="unable"
+              />
+            </a>
+
+            {progress && (
+              <div
+                className="summary-cell"
+                role="region"
+                aria-label="Council hearing readiness"
+              >
+                <div className="summary-cell-top">
+                  <span className="summary-label">Hearing readiness</span>
+                </div>
+                <strong className="summary-value">
                   {digits.format(progress.actioned)} /{" "}
                   {digits.format(progress.total)}
                 </strong>
-                <span className="muted">flagged LGUs actioned</span>
+                <span className="summary-sub">
+                  Flagged LGUs with a recorded action
+                </span>
+                <ReadinessChart progress={progress} />
               </div>
-              <div className="readiness-track">
-                <div className="triage-bar" aria-hidden="true">
-                  <div
-                    className="triage-bar-closed"
-                    style={{ width: `${closedPct}%` }}
-                  />
-                  <div
-                    className="triage-bar-active"
-                    style={{ width: `${activePct}%` }}
-                  />
+            )}
+          </section>
+          <p className="metric-grid-note">* FY2025 filings are preliminary.</p>
+
+          <div className="overview-primary-grid">
+            <section
+              className="surface"
+              aria-label="Priority flagged LGUs"
+            >
+              <div className="surface-head">
+                <div>
+                  <h2>Priority flagged LGUs</h2>
+                  <p>
+                    Largest FY{displayYear} unexpended gaps (&lt;50% both
+                    years)
+                  </p>
                 </div>
+                <a className="btn btn-sm" href={agenda(displayYear)}>
+                  All {digits.format(active.baseline)} in queue{" "}
+                  <ArrowUpRight size={13} aria-hidden="true" />
+                </a>
               </div>
-              <div className="readiness-counts">
-                <span>
-                  <b>{digits.format(progress.awaiting)}</b> awaiting
-                </span>
-                <span>
-                  <b>
-                    {digits.format(
-                      progress.evidence_requested + progress.followup_assigned,
+              <div className="table-scroll is-bordered priority-table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>LGU</th>
+                      <th className="numeric">FY{displayYear - 1}</th>
+                      <th className="numeric">FY{displayYear}</th>
+                      <th className="numeric">Program gap</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {priorityCases.map((item) => (
+                      <tr key={item.case_id}>
+                        <td>
+                          <a
+                            className="case-link"
+                            href={
+                              "/brief?id=" + encodeURIComponent(item.case_id)
+                            }
+                          >
+                            {item["LGU NAME"]}
+                          </a>
+                          <small>
+                            {item.PROVINCE} · {item["LGU TYPE"]}
+                          </small>
+                        </td>
+                        <td className="numeric">
+                          {item["Earlier %"] == null
+                            ? "N/A"
+                            : `${item["Earlier %"].toFixed(1)}%`}
+                        </td>
+                        <td className="numeric">
+                          {item["Latest %"] == null
+                            ? "N/A"
+                            : `${item["Latest %"].toFixed(1)}%`}
+                        </td>
+                        <td className="numeric">
+                          <strong>
+                            {item["Program gap (PHP)"] == null
+                              ? "N/A"
+                              : pesos.format(item["Program gap (PHP)"])}
+                          </strong>
+                        </td>
+                        <td>
+                          <ReviewStatusBadge status={item["Review status"]} />
+                        </td>
+                      </tr>
+                    ))}
+                    {priorityCases.length === 0 && (
+                      <tr>
+                        <td colSpan={5} className="muted">
+                          Loading priority flagged LGUs…
+                        </td>
+                      </tr>
                     )}
-                  </b>{" "}
-                  active
-                </span>
-                <span>
-                  <b>{digits.format(progress.closed)}</b> closed
-                </span>
+                  </tbody>
+                </table>
               </div>
             </section>
-          )}
 
-          <section
-            className="signal-strip reveal-stagger"
-            aria-label="Key screening signals"
-          >
-            <a className="signal-tile" href={agenda(displayYear)}>
-              <div className="signal-top">
-                <span className="signal-label">Recurring underspend</span>
-                <ArrowUpRight
-                  size={15}
-                  className="signal-arrow"
-                  aria-hidden="true"
-                />
-              </div>
-              <strong className="signal-value signal-warn">
-                {digits.format(active.baseline)} LGUs
-              </strong>
-              <div className="micro-meter" aria-hidden="true">
-                <div
-                  className="micro-meter-fill micro-meter-warn"
-                  style={{ width: `${Math.min(100, flaggedShare)}%` }}
-                />
-              </div>
-              <span className="signal-sub">
-                {flaggedShare.toFixed(1)}% of assessable · &lt;50% both years
-              </span>
-            </a>
-
-            <a
-              className="signal-tile"
-              href={agenda(displayYear, { sort: "Program gap (PHP)" })}
+            <section
+              className="surface"
+              aria-label="Regional screening rates"
             >
-              <div className="signal-top">
-                <span className="signal-label">Year-end carryover</span>
-                <ArrowUpRight
-                  size={15}
-                  className="signal-arrow"
-                  aria-hidden="true"
-                />
-              </div>
-              <strong className="signal-value">
-                {pesos.format(active.gap)}
-              </strong>
-              <span className="signal-sub" title={exactPesos.format(active.gap)}>
-                FY{displayYear} unexpended · {digits.format(active.baseline)}{" "}
-                flagged LGUs
-              </span>
-            </a>
-
-            <a
-              className="signal-tile"
-              href={agenda(displayYear, { result: "Unable to assess" })}
-            >
-              <div className="signal-top">
-                <span className="signal-label">Filing exceptions</span>
-                <ArrowUpRight
-                  size={15}
-                  className="signal-arrow"
-                  aria-hidden="true"
-                />
-              </div>
-              <strong className="signal-value">
-                {digits.format(active.unable)} LGUs
-              </strong>
-              <div className="micro-meter" aria-hidden="true">
+              <div className="surface-head">
+                <div>
+                  <h2>Regional screening rates</h2>
+                  <p>Click any bar to filter the review queue.</p>
+                </div>
                 <div
-                  className="micro-meter-fill"
-                  style={{
-                    width: `${Math.min(100, unableShare)}%`,
-                    background: "#64748b",
-                  }}
-                />
+                  className="segmented-tabs"
+                  role="group"
+                  aria-label="Region chart scope"
+                >
+                  <button
+                    type="button"
+                    className="segmented-tab"
+                    aria-pressed={!showAllRegions}
+                    onClick={() => setShowAllRegions(false)}
+                  >
+                    Top 5
+                  </button>
+                  <button
+                    type="button"
+                    className="segmented-tab"
+                    aria-pressed={showAllRegions}
+                    onClick={() => setShowAllRegions(true)}
+                  >
+                    All {active.regions.length}
+                  </button>
+                </div>
               </div>
-              <span className="signal-sub">
-                {unableShare.toFixed(1)}% of observed · missing or unmatched
-              </span>
-            </a>
-          </section>
+              <RegionalChart
+                report={active}
+                showAll={showAllRegions}
+                reducedMotion={reducedMotion}
+              />
+              <details className="chart-surface-details">
+                <summary>
+                  Region table ({active.regions.length} regions)
+                </summary>
+                <div className="table-scroll is-bordered" style={{ marginTop: 8 }}>
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Region</th>
+                        <th className="numeric">Meet rule</th>
+                        <th className="numeric">Assessable</th>
+                        <th className="numeric">Share</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {active.regions.map((r) => (
+                        <tr key={r.region}>
+                          <td>
+                            <a
+                              href={agenda(displayYear, { region: r.region })}
+                            >
+                              {r.region}
+                            </a>
+                          </td>
+                          <td className="numeric">{digits.format(r.meets)}</td>
+                          <td className="numeric">
+                            {digits.format(r.assessable)}
+                          </td>
+                          <td className="numeric">
+                            {r.share === null
+                              ? "N/A"
+                              : r.share.toFixed(1) + "%"}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </details>
+            </section>
+          </div>
 
           <details className="method-note">
             <summary>
@@ -437,121 +678,50 @@ export default function Overview() {
             </summary>
             <p>
               Flags LGUs spending under 50% of their 70% LDRRMF program
-              appropriation in two consecutive years. BLGF filings reflect
-              appropriations and reported spending only; establishing misuse
-              requires vouchers, work plans, trust-fund ledgers, and proof of
-              delivery.
+              appropriation in two consecutive years. Under RA 10121 §21 and COA
+              Circular No. 2012-002 (§§5.1.10–5.1.11), only unexpended QRF and
+              DRRMF-MOOE accrue to the 5-year Special Trust Fund (reverting to
+              the General Fund after 5 years if unused); unexpended Capital
+              Outlay remains a continuing General Fund appropriation (RA 7160
+              §322). BLGF filings show appropriations and reported spending
+              only—not verified cash—and cannot establish misuse without
+              vouchers, work plans, trust-fund ledgers, and proof of delivery.
             </p>
           </details>
 
           <section className="analysis-dock" aria-label="Fiscal analysis">
-            <div className="dock-tabs" role="tablist" aria-label="Analysis views">
-              {dockTabs.map(({ id, label, icon: Icon, count }) => (
-                <button
-                  key={id}
-                  type="button"
-                  role="tab"
-                  id={`tab-${id}`}
-                  aria-selected={dockTab === id}
-                  aria-controls={`panel-${id}`}
-                  className={
-                    dockTab === id ? "dock-tab is-active" : "dock-tab"
-                  }
-                  onClick={() => setDockTab(id)}
-                >
-                  <Icon size={15} aria-hidden="true" />
-                  <span>{label}</span>
-                  {count !== undefined && (
-                    <span className="dock-count">{digits.format(count)}</span>
-                  )}
-                </button>
-              ))}
-            </div>
-
-            {dockTab === "regions" && (
+            <div className="dock-header">
               <div
-                key="regions"
-                id="panel-regions"
-                role="tabpanel"
-                aria-labelledby="tab-regions"
-                className="dock-panel"
+                className="segmented-tabs"
+                role="tablist"
+                aria-label="Analysis views"
               >
-                <div className="chart-head">
-                  <div>
-                    <h2>Regional screening rates</h2>
-                    <p className="muted">
-                      Click any bar to open that region&apos;s review queue.
-                    </p>
-                  </div>
-                  <div
-                    className="segmented"
-                    role="group"
-                    aria-label="Region chart scope"
+                {dockTabs.map(({ id, label, icon: Icon, count }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    role="tab"
+                    id={`tab-${id}`}
+                    aria-selected={dockTab === id}
+                    aria-controls={`panel-${id}`}
+                    className={
+                      dockTab === id
+                        ? "segmented-tab is-active"
+                        : "segmented-tab"
+                    }
+                    onClick={() => setDockTab(id)}
                   >
-                    <button
-                      type="button"
-                      aria-pressed={!showAllRegions}
-                      onClick={() => setShowAllRegions(false)}
-                    >
-                      Top 5
-                    </button>
-                    <button
-                      type="button"
-                      aria-pressed={showAllRegions}
-                      onClick={() => setShowAllRegions(true)}
-                    >
-                      All {active.regions.length}
-                    </button>
-                  </div>
-                </div>
-                <RegionalChart
-                  report={active}
-                  showAll={showAllRegions}
-                  reducedMotion={reducedMotion}
-                />
-                <details className="dock-details">
-                  <summary>
-                    Region table ({active.regions.length} regions)
-                  </summary>
-                  <div className="table-scroll">
-                    <table>
-                      <thead>
-                        <tr>
-                          <th>Region</th>
-                          <th className="numeric">Meet rule</th>
-                          <th className="numeric">Assessable</th>
-                          <th className="numeric">Share</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {active.regions.map((r) => (
-                          <tr key={r.region}>
-                            <td>
-                              <a
-                                href={agenda(displayYear, { region: r.region })}
-                              >
-                                {r.region}
-                              </a>
-                            </td>
-                            <td className="numeric">
-                              {digits.format(r.meets)}
-                            </td>
-                            <td className="numeric">
-                              {digits.format(r.assessable)}
-                            </td>
-                            <td className="numeric">
-                              {r.share === null
-                                ? "N/A"
-                                : r.share.toFixed(1) + "%"}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </details>
+                    <Icon size={14} aria-hidden="true" />
+                    <span>{label}</span>
+                    {count !== undefined && (
+                      <span className="segmented-count">
+                        {digits.format(count)}
+                      </span>
+                    )}
+                  </button>
+                ))}
               </div>
-            )}
+            </div>
 
             {dockTab === "simulator" && (
               <div
@@ -564,8 +734,10 @@ export default function Overview() {
                 <div className="sim-layout">
                   <div className="sim-controls">
                     <h2>Rule threshold simulator</h2>
-                    <p className="muted">
-                      Test how a different two-year cutoff changes the queue.
+                    <p>
+                      Test how adjusting the two-year spending cutoff changes
+                      the review queue without altering official screening
+                      records.
                     </p>
                     <fieldset className="threshold">
                       <legend>Quick presets</legend>
@@ -595,6 +767,11 @@ export default function Overview() {
                         onChange={(e) => setThreshold(Number(e.target.value))}
                       />
                     </label>
+                    <p className="sim-caption">
+                      {digits.format(active.scenario)} of{" "}
+                      {digits.format(active.assessable)} assessable LGUs fall
+                      below {displayThreshold}% in both years.
+                    </p>
                   </div>
                   <div className="sim-results">
                     <div className="sim-impact">
@@ -621,6 +798,8 @@ export default function Overview() {
                       height={155}
                       layout="horizontal"
                       hideLegend
+                      borderRadius={4}
+                      grid={{ vertical: true }}
                       skipAnimation={reducedMotion}
                       yAxis={[
                         {
@@ -637,7 +816,7 @@ export default function Overview() {
                         {
                           data: [active.baseline, active.scenario],
                           label: "LGUs",
-                          color: displayThreshold > 50 ? "#d97706" : "#194ea8",
+                          color: displayThreshold > 50 ? "#d97706" : "#1d4ed8",
                         },
                       ]}
                     />
@@ -645,15 +824,17 @@ export default function Overview() {
                 </div>
 
                 {active.changes.length > 0 && (
-                  <div className="sim-affected" aria-live="polite">
-                    <div className="title-row">
-                      <h3>
-                        {digits.format(active.changes.length)} LGUs{" "}
-                        {displayThreshold > 50 ? "entering" : "leaving"} review
-                      </h3>
-                    </div>
+                  <div
+                    id="affected"
+                    className="sim-affected"
+                    aria-live="polite"
+                  >
+                    <h3>
+                      {digits.format(active.changes.length)} LGUs that would{" "}
+                      {displayThreshold > 50 ? "enter" : "leave"} review
+                    </h3>
                     <div
-                      className="table-scroll affected-list"
+                      className="table-scroll is-bordered affected-list"
                       tabIndex={0}
                       role="region"
                       aria-label="Affected LGUs"
@@ -673,6 +854,7 @@ export default function Overview() {
                             <tr key={r.case_id}>
                               <td>
                                 <a
+                                  className="case-link"
                                   href={
                                     "/brief?" +
                                     new URLSearchParams({ id: r.case_id })
@@ -687,14 +869,14 @@ export default function Overview() {
                               </td>
                               <td className="numeric">
                                 {r["Earlier %"].toFixed(1)}%
-                                <Meter
+                                <UtilMeter
                                   pct={r["Earlier %"]}
                                   cutoff={displayThreshold}
                                 />
                               </td>
                               <td className="numeric">
                                 {r["Latest %"].toFixed(1)}%
-                                <Meter
+                                <UtilMeter
                                   pct={r["Latest %"]}
                                   cutoff={displayThreshold}
                                 />
@@ -722,10 +904,10 @@ export default function Overview() {
                 aria-labelledby="tab-declines"
                 className="dock-panel"
               >
-                <div className="title-row dock-panel-head">
+                <div className="dock-panel-head">
                   <div>
                     <h2>Sharp single-year declines</h2>
-                    <p className="muted">
+                    <p>
                       ≥50% in FY{displayYear - 1} → &lt;50% in FY{displayYear} (
                       {pesos.format(active.sharp_declines_gap ?? 0)} gap).
                     </p>
@@ -738,7 +920,7 @@ export default function Overview() {
                     <ArrowUpRight size={14} aria-hidden="true" />
                   </a>
                 </div>
-                <div className="table-scroll">
+                <div className="table-scroll is-bordered">
                   <table>
                     <thead>
                       <tr>
@@ -753,6 +935,7 @@ export default function Overview() {
                         <tr key={d.case_id}>
                           <td>
                             <a
+                              className="case-link"
                               href={
                                 "/brief?" +
                                 new URLSearchParams({ id: d.case_id })
@@ -792,13 +975,17 @@ export default function Overview() {
                 className="dock-panel"
               >
                 <div className="dock-panel-head">
-                  <h2>Potential spelling-split filings</h2>
-                  <p className="muted">
-                    Unmatched pairs in the same province across FY
-                    {displayYear - 1} and FY{displayYear}.
-                  </p>
+                  <div>
+                    <h2>Potential spelling-split and region-transfer filings</h2>
+                    <p>
+                      Unmatched pairs in the same province across FY
+                      {displayYear - 1} and FY{displayYear}, including statutory
+                      region reclassifications (e.g., RA 12000 Negros Island
+                      Region).
+                    </p>
+                  </div>
                 </div>
-                <div className="table-scroll">
+                <div className="table-scroll is-bordered">
                   <table>
                     <thead>
                       <tr>
@@ -812,6 +999,7 @@ export default function Overview() {
                         <tr key={s.earlier_case_id + s.latest_case_id}>
                           <td>
                             <a
+                              className="case-link"
                               href={
                                 "/brief?" +
                                 new URLSearchParams({ id: s.earlier_case_id })
@@ -827,6 +1015,7 @@ export default function Overview() {
                           </td>
                           <td>
                             <a
+                              className="case-link"
                               href={
                                 "/brief?" +
                                 new URLSearchParams({ id: s.latest_case_id })
@@ -847,12 +1036,23 @@ export default function Overview() {
                               <span className="badge badge-warn">
                                 Both &lt;50%
                               </span>
+                            ) : s.kind === "region_transfer" ? (
+                              <span className="badge badge-info">
+                                Region change
+                              </span>
                             ) : (
                               <span className="badge badge-neutral">
                                 Name variant
                               </span>
                             )}
-                            <small>{s.province}</small>
+                            <small>
+                              {s.province}
+                              {s.kind === "region_transfer" &&
+                              s.earlier_region &&
+                              s.latest_region
+                                ? ` · ${s.earlier_region} → ${s.latest_region}`
+                                : ""}
+                            </small>
                           </td>
                         </tr>
                       ))}
@@ -871,14 +1071,21 @@ export default function Overview() {
                 className="dock-panel"
               >
                 <div className="dock-panel-head">
-                  <h2>Multi-year national trajectory</h2>
-                  <p className="muted">
-                    LGUs meeting the 50% two-year rule. Click any bar to switch
-                    period.
-                  </p>
+                  <div>
+                    <h2>Multi-year national trajectory</h2>
+                    <p>
+                      LGUs meeting the 50% two-year rule. Click any bar to
+                      switch review period. Post-FY2022 periods reflect the
+                      Mandanas–Garcia NTA baseline; FY2024–FY2025 is preliminary
+                      and reflects RA 12000 Negros Island Region
+                      reclassifications.
+                    </p>
+                  </div>
                 </div>
                 <BarChart
                   height={250}
+                  borderRadius={4}
+                  grid={{ horizontal: true }}
                   skipAnimation={reducedMotion}
                   xAxis={[
                     {
@@ -891,7 +1098,7 @@ export default function Overview() {
                     {
                       data: active.trend.map((pt) => pt.meets),
                       label: "Meets review rule",
-                      color: "#194ea8",
+                      color: "#1d4ed8",
                     },
                   ]}
                   onItemClick={(_, item) => {
@@ -899,13 +1106,58 @@ export default function Overview() {
                     if (chosen) setYear(chosen.year);
                   }}
                 />
+                <details className="chart-surface-details">
+                  <summary>Screening figures by period</summary>
+                  <div className="table-scroll is-bordered">
+                    <table aria-label="National screening figures by period">
+                      <thead>
+                        <tr>
+                          <th scope="col">Review period</th>
+                          <th scope="col" className="numeric">Assessable LGUs</th>
+                          <th scope="col" className="numeric">
+                            Recurring underspend
+                          </th>
+                          <th scope="col" className="numeric">
+                            Reported program gap
+                          </th>
+                          <th scope="col" className="numeric">
+                            Filing exceptions
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {active.trend.map((period) => (
+                          <tr key={period.year}>
+                            <th scope="row">
+                              {period.period}
+                              {period.year === 2025 ? " (preliminary)" : ""}
+                            </th>
+                            <td className="numeric">
+                              {digits.format(period.assessable)}
+                            </td>
+                            <td className="numeric">
+                              {digits.format(period.meets)}
+                            </td>
+                            <td className="numeric">
+                              {exactPesos.format(period.gap)}
+                            </td>
+                            <td className="numeric">
+                              {digits.format(period.unable)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </details>
               </div>
             )}
           </section>
 
-          <footer>
-            Source · BLGF LDRRMF filings, FY{displayYear - 1}–FY{displayYear}.{" "}
-            <a href="/sources">Browse original filings</a>
+          <footer className="overview-footer">
+            Source · ICARE 2026 Policy Hackathon Open Data Repository (UP-NCPAG
+            GRIT Labs) / BLGF LDRRMF filings, FY{displayYear - 1}–FY
+            {displayYear}. <a href="/sources">Browse original filings</a>
           </footer>
         </div>
       )}
@@ -926,15 +1178,17 @@ function RegionalChart({
   const shown = showAll ? validRegions : validRegions.slice(0, 5);
   return (
     <BarChart
-      height={showAll ? Math.max(300, shown.length * 28) : 235}
+      height={showAll ? Math.max(300, shown.length * 26) : 230}
       layout="horizontal"
       hideLegend
+      borderRadius={4}
+      grid={{ vertical: true }}
       skipAnimation={reducedMotion}
       yAxis={[
         {
           scaleType: "band",
           data: shown.map((r) => r.region),
-          width: showAll ? 148 : 138,
+          width: showAll ? 140 : 126,
         },
       ]}
       xAxis={[{ min: 0, label: "Share of assessable LGUs (%)" }]}
@@ -942,7 +1196,7 @@ function RegionalChart({
         {
           data: shown.map((r) => r.share),
           label: "Meet review rule",
-          color: "#194ea8",
+          color: "#315477",
           valueFormatter: (v) => (v === null ? "N/A" : v.toFixed(1) + "%"),
         },
       ]}
