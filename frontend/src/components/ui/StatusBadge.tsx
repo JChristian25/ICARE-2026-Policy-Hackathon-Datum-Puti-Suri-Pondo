@@ -16,9 +16,12 @@ export function screeningBadgeClass(
   result: BadgeValue,
   flags?: BadgeValue,
 ): string {
-  if (String(flags ?? "").includes("Over-expenditure")) return "badge badge-neutral";
   if (result === "Meets review rule") return "badge badge-warn";
-  if (result === "Does not meet review rule") return "badge badge-ok";
+  if (result === "Does not meet review rule") {
+    return String(flags ?? "").includes("Over-expenditure")
+      ? "badge badge-neutral"
+      : "badge badge-ok";
+  }
   return "badge badge-neutral";
 }
 
