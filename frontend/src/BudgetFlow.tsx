@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { BarChart } from "@mui/x-charts/BarChart";
 import { PieChart } from "@mui/x-charts/PieChart";
 import { ArrowUpRight } from "lucide-react";
@@ -10,13 +10,24 @@ import BudgetMap, {
   type MapData,
   type MapKind,
   type MapRow,
+  type MapScopeKind,
   type Metric,
 } from "./BudgetMap";
 import { PageHeader } from "./components/ui/PageHeader";
+import { SourceCitationPill } from "./components/ui/SourceCitationPill";
 import { ErrorState, LoadingState } from "./components/ui/StatePanel";
 import { AuthorityTag, ComplianceBadge } from "./components/ui/StatusBadge";
+import { Tooltip } from "./components/ui/Tooltip";
+import { queryClient, queryKeys } from "./lib/api";
 import { navigate, useLocationState } from "./lib/router";
 import "./budget-flow.css";
+import "./explore.css";
+import "./flood-contracts.css";
+
+const ExploreMap = lazy(() => import("./ExploreMap"));
+const FloodRegionMap = lazy(() => import("./FloodRegionMap"));
+
+type MapLayerTab = "nta" | "ldrrmf" | "dpwh";
 
 const endpoint = "/api/budget-flow";
 const mapKinds: MapKind[] = [
@@ -99,15 +110,31 @@ async function read<T>(url: string, options?: RequestInit): Promise<T> {
   return response.json() as Promise<T>;
 }
 
-function useData<T>(url: string, key = url, attempt = 0) {
+function useData<T>(
+  url: string,
+  key = url,
+  attempt = 0,
+  cachedKey?: readonly unknown[],
+) {
+  const compositeKey = `${key}#${attempt}`;
+  const cached =
+    attempt === 0 && cachedKey
+      ? queryClient.getQueryData<T>(cachedKey)
+      : undefined;
   const [result, setResult] = useState<{
     key: string;
     data?: T;
     error?: string;
-  }>();
-  const compositeKey = `${key}#${attempt}`;
+  } | undefined>(() =>
+    cached !== undefined ? { key: compositeKey, data: cached } : undefined,
+  );
+
   useEffect(() => {
     if (!url) return;
+    if (cached !== undefined) {
+      setResult({ key: compositeKey, data: cached });
+      return;
+    }
     const controller = new AbortController();
     read<T>(url, { signal: controller.signal })
       .then((data) => setResult({ key: compositeKey, data }))
@@ -117,7 +144,7 @@ function useData<T>(url: string, key = url, attempt = 0) {
         }
       });
     return () => controller.abort();
-  }, [url, compositeKey]);
+  }, [url, compositeKey, cached]);
   return result?.key === compositeKey ? result : undefined;
 }
 
@@ -307,7 +334,7 @@ function LGUDetail({
             series={[
               {
                 data: amounts.map(({ value }) => value),
-                color: "#1d4ed8",
+                color: "#18181b",
                 valueFormatter: (v) => (v == null ? "No record" : pesos.format(v)),
               },
             ]}
@@ -410,11 +437,13 @@ export default function BudgetFlow() {
     `${endpoint}?${filters}`,
     `${endpoint}?${filters}`,
     attempt,
+    filters.size === 0 ? queryKeys.budgetFlow("") : undefined,
   );
   const map = useData<MapData>(
     `${endpoint}/map?${mapQuery}`,
     `${endpoint}/map?${mapQuery}`,
     attempt,
+    mapQuery === "" ? queryKeys.budgetFlowMap("") : undefined,
   );
 
   const selected = get("lgu");
@@ -468,8 +497,8 @@ export default function BudgetFlow() {
     });
   }
 
-  const mapKind = mapKinds.find((tier) => tier === kind);
-  const legend = mapKind ? mapLegend(mapKind, metric) : [];
+  const mapKind: MapScopeKind = mapKinds.find((tier) => tier === kind) ?? "All LGU types";
+  const legend = mapLegend(mapKind, metric);
   const evidence = data?.evidence_coverage;
   const hasEvidence = evidence?.has_supplemental_evidence;
   const nonCompliantCount = data?.statuses["Confirmed non-compliance"] || 0;
@@ -478,16 +507,40 @@ export default function BudgetFlow() {
     ? Object.entries(data.statuses).filter(([, v]) => v > 0)
     : [];
 
+  const rawLayer = get("layer");
+  const layer: MapLayerTab = rawLayer === "ldrrmf" || rawLayer === "dpwh" ? rawLayer : "nta";
+  const [ldrrmfYear, setLdrrmfYear] = useState(2024);
+  const [ldrrmfTier, setLdrrmfTier] = useState("Province");
+  const [ldrrmfCohort, setLdrrmfCohort] = useState("All results");
+
+  function setLayer(nextLayer: MapLayerTab) {
+    const next = new URLSearchParams();
+    if (nextLayer !== "nta") next.set("layer", nextLayer);
+    navigate(next.size ? `${pathname}?${next}` : pathname);
+  }
+
   return (
     <div className="budget-flow">
       <PageHeader
-        title="Fiscal Context"
+        title="Map & Fiscal Context"
         authority={
-          <AuthorityTag>FY2026 DBM NTA · Statutory allotment context</AuthorityTag>
+          <AuthorityTag>
+            {layer === "dpwh"
+              ? "National DPWH · FY2021–FY2024"
+              : layer === "ldrrmf"
+                ? `Local LDRRMF · FY${ldrrmfYear - 1}–FY${ldrrmfYear}`
+                : "FY2026 DBM NTA · Statutory allotment context"}
+          </AuthorityTag>
         }
-        subtitle="FY2026 National Tax Allotment · Statutory LGU allotments (DBM COMPASS / LBM No. 92-B)"
+        subtitle={
+          layer === "dpwh"
+            ? "Regional flood control allocations, flagged projects, and all-sector DPWH budget mix."
+            : layer === "ldrrmf"
+              ? "Local disaster fund utilization, reported program gaps, and per-resident scale."
+              : "FY2026 National Tax Allotment · Statutory LGU allotments (DBM COMPASS / LBM No. 92-B)"
+        }
         actions={
-          data ? (
+          layer === "nta" && data ? (
             <a className="btn" href={data.memo}>
               DBM final allotment memorandum{" "}
               <ArrowUpRight size={14} aria-hidden="true" />
@@ -495,6 +548,69 @@ export default function BudgetFlow() {
           ) : undefined
         }
       />
+
+      <div className="bf-layer-bar">
+        <div className="bf-layer-switch" role="group" aria-label="Map dataset layer">
+          <Tooltip content="Map the FY2026 National Tax Allotment shares published by DBM.">
+            <button type="button" aria-pressed={layer === "nta"} onClick={() => setLayer("nta")}>
+              NTA Statutory Allotments
+            </button>
+          </Tooltip>
+          <Tooltip content="Map how much LGUs reported spending from their local disaster funds and how much remained unspent.">
+            <button type="button" aria-pressed={layer === "ldrrmf"} onClick={() => setLayer("ldrrmf")}>
+              Local Disaster Funds (LDRRMF)
+            </button>
+          </Tooltip>
+          <Tooltip content="Compare regional flood-control allocations, flagged contracts, and the DPWH budget by sector.">
+            <button type="button" aria-pressed={layer === "dpwh"} onClick={() => setLayer("dpwh")}>
+              DPWH Flood Control &amp; Sectors
+            </button>
+          </Tooltip>
+        </div>
+      </div>
+
+      {layer === "dpwh" ? (
+        <Suspense fallback={<LoadingState label="Loading regional flood control map…" />}>
+          <FloodRegionMap
+            threshold="90"
+            onInspectRegion={(region) => navigate(`/infrastructure?region=${encodeURIComponent(region)}`)}
+          />
+        </Suspense>
+      ) : layer === "ldrrmf" ? (
+        <div className="bf-ldrrmf-wrap">
+          <div className="filter-bar" aria-label="LDRRMF map filters">
+            <label className="field">
+              Review period
+              <select value={ldrrmfYear} onChange={(e) => setLdrrmfYear(Number(e.target.value))}>
+                {[2019, 2020, 2021, 2022, 2023, 2024, 2025].map((y) => (
+                  <option key={y} value={y}>FY{y - 1}–FY{y}</option>
+                ))}
+              </select>
+            </label>
+            <label className="field">
+              Result cohort
+              <select value={ldrrmfCohort} onChange={(e) => setLdrrmfCohort(e.target.value)}>
+                {["All results", "Meets review rule", "Does not meet review rule", "Unable to assess", "Fell below 50%"].map((c) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <Suspense fallback={<LoadingState label="Loading LGU disaster fund map…" />}>
+            <ExploreMap
+              year={ldrrmfYear}
+              threshold={50}
+              scope={new URLSearchParams({ year: String(ldrrmfYear), lgu_type: ldrrmfTier })}
+              cohort={ldrrmfCohort}
+              search=""
+              onTier={(tier) => setLdrrmfTier(tier)}
+              restoreId={null}
+              clearRestore={() => undefined}
+            />
+          </Suspense>
+        </div>
+      ) : (
+        <>
 
       <div className="filter-bar" aria-label="Budget Flow filters">
         <Filter
@@ -563,274 +679,17 @@ export default function BudgetFlow() {
         </div>
       )}
 
-      {data && (
-        <>
-          <section className="summary-band" aria-label="Budget Flow summary">
-            <div className="summary-cell">
-              <span className="summary-label">Allotment in selection</span>
-              <strong className="summary-value">
-                {pesos.format(data.allotment)}
-              </strong>
-              <span className="summary-sub">
-                FY2026 statutory National Tax Allotment
-              </span>
-            </div>
-            <div className="summary-cell">
-              <span className="summary-label">LGU records</span>
-              <strong className="summary-value">
-                {data.total.toLocaleString()}
-              </strong>
-              <span className="summary-sub">{kind} scope</span>
-            </div>
-            {hasEvidence && (
-              <>
-                <button
-                  type="button"
-                  className="summary-cell"
-                  onClick={() =>
-                    change({
-                      status:
-                        get("status") === "Confirmed non-compliance"
-                          ? ""
-                          : "Confirmed non-compliance",
-                    })
-                  }
-                >
-                  <div className="summary-cell-top">
-                    <span className="summary-label">Confirmed non-compliance</span>
-                    <ArrowUpRight
-                      size={14}
-                      className="summary-arrow"
-                      aria-hidden="true"
-                    />
-                  </div>
-                  <strong
-                    className={
-                      nonCompliantCount > 0
-                        ? "summary-value summary-value-danger"
-                        : "summary-value"
-                    }
-                  >
-                    {nonCompliantCount.toLocaleString()}
-                  </strong>
-                  <span className="summary-sub">
-                    {get("status") === "Confirmed non-compliance"
-                      ? "Filtered · click to clear"
-                      : "Click to isolate non-compliant LGUs"}
-                  </span>
-                </button>
-                <div className="summary-cell">
-                  <span className="summary-label">Insufficient evidence</span>
-                  <strong className="summary-value">
-                    {insufficientCount.toLocaleString()}
-                  </strong>
-                  <span className="summary-sub">Awaiting release/receipt proof</span>
-                </div>
-              </>
-            )}
-          </section>
-
-          {hasEvidence ? (
-            <section
-              className="visual-card bf-compliance-summary"
-              aria-label="Budget Flow visual summary"
-            >
-              <div className="visual-card-head">
-                <h2>Compliance breakdown</h2>
-                <span className="visual-card-meta">
-                  Click slice to filter status
-                </span>
-              </div>
-              {statusEntries.length > 0 ? (
-                <div className="visual-donut-layout">
-                  <div className="chart-frame" style={{ flex: "0 0 auto" }}>
-                    <PieChart
-                      width={116}
-                      height={116}
-                      hideLegend
-                      skipAnimation
-                      margin={{ top: 4, right: 4, bottom: 4, left: 4 }}
-                      series={[
-                        {
-                          data: statusEntries.map(([label, value]) => ({
-                            id: label,
-                            label,
-                            value,
-                            color: statusColors[label] || "#94a3b8",
-                          })),
-                          innerRadius: 30,
-                          outerRadius: 52,
-                          paddingAngle: 2,
-                          cornerRadius: 3,
-                          highlightScope: { fade: "global", highlight: "item" },
-                        },
-                      ]}
-                      onItemClick={(_, item) => {
-                        const chosen = statusEntries[item.dataIndex];
-                        if (chosen) {
-                          change({
-                            status:
-                              get("status") === chosen[0] ? "" : chosen[0],
-                          });
-                        }
-                      }}
-                    />
-                  </div>
-                  <ul className="visual-donut-legend">
-                    {statusEntries.map(([label, value]) => (
-                      <li key={label}>
-                        <span
-                          className="visual-legend-dot"
-                          style={{
-                            backgroundColor: statusColors[label] || "#94a3b8",
-                          }}
-                        />
-                        <span>{label}</span>
-                        <strong>{value.toLocaleString()}</strong>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : (
-                <p className="muted" style={{ fontSize: 12.5, margin: 0 }}>
-                  No records in current selection.
-                </p>
-              )}
-            </section>
-          ) : (
-            <section className="bf-evidence-coverage" aria-label="Evidence coverage">
-              <p>
-                <strong>Release &amp; receipt evidence: Not loaded</strong>{" "}
-                (0 of {(evidence?.total_records ?? data.total).toLocaleString()} LGUs evidenced).{" "}
-                Zero confirmed non-compliance findings does not establish release compliance.
-              </p>
-            </section>
-          )}
-        </>
-      )}
-
       <div className="bf-workspace">
-        <section
-          className="data-table-card bf-list-card"
-          aria-label="Budget Flow table"
-        >
-          <div className="data-table-head">
-            <h2>LGU breakdown</h2>
-            {data && (
-              <span className="data-table-meta">
-                {data.total.toLocaleString()} records
-              </span>
-            )}
-          </div>
-          {!list ? (
-            <div style={{ padding: 16 }}>
-              <LoadingState label="Loading allotments…" />
-            </div>
-          ) : (
-            data && (
-              <>
-                <div className="table-scroll">
-                  <table className="bf-table">
-                    <thead>
-                      <tr>
-                        <th scope="col">LGU</th>
-                        <th scope="col" className="numeric">
-                          FY2026 Allotment
-                        </th>
-                        <th scope="col">Evidence status</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {data.rows.map((row) => (
-                        <tr
-                          key={row.id}
-                          className={
-                            row.id === selected ? "bf-row-selected" : undefined
-                          }
-                        >
-                          <th scope="row">
-                            <button
-                              type="button"
-                              className="bf-row-btn"
-                              aria-pressed={row.id === selected}
-                              onClick={() => change({ lgu: row.id }, false)}
-                            >
-                              {row.name}
-                            </button>
-                            <small>
-                              {row.kind === "Barangay"
-                                ? `${row.locality}, ${row.province}`
-                                : row.kind === "Province"
-                                  ? row.region
-                                  : row.geographic_province || row.region}
-                            </small>
-                          </th>
-                          <td className="numeric">
-                            {pesos.format(row.allotment)}
-                            {hasEvidence && (
-                              <>
-                                <small>
-                                  Released:{" "}
-                                  {row.release ? pesos.format(row.release.centavos / 100) : "—"}
-                                </small>
-                                <small>
-                                  Received:{" "}
-                                  {row.receipt ? pesos.format(row.receipt.centavos / 100) : "—"}
-                                </small>
-                              </>
-                            )}
-                          </td>
-                          <td>
-                            <ComplianceBadge status={row.status} />
-                          </td>
-                        </tr>
-                      ))}
-                      {!data.rows.length && (
-                        <tr>
-                          <td colSpan={3} className="muted">
-                            No LGU records match these filters.
-                          </td>
-                        </tr>
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-                <div className="table-footer">
-                  <span>
-                    Page {data.page} of{" "}
-                    {Math.max(1, Math.ceil(data.total / data.page_size))}
-                  </span>
-                  <div className="pager">
-                    <button
-                      type="button"
-                      className="btn btn-sm"
-                      disabled={data.page <= 1}
-                      onClick={() =>
-                        change({ page: String(data.page - 1) }, false)
-                      }
-                    >
-                      Previous
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-sm"
-                      disabled={data.page * data.page_size >= data.total}
-                      onClick={() =>
-                        change({ page: String(data.page + 1) }, false)
-                      }
-                    >
-                      Next
-                    </button>
-                  </div>
-                </div>
-              </>
-            )
-          )}
-        </section>
-
         <section className="surface bf-map-card" aria-label="Budget Flow map">
           <div className="bf-map-head">
-            <h2>LGU map</h2>
+            <div>
+              <h2>LGU map</h2>
+              {mapKind === "All LGU types" && !get("locality") && !get("search") && (
+                <p className="bf-map-scope-note">
+                  Showing provinces, cities, and municipalities. Filter by locality or search to map barangays.
+                </p>
+              )}
+            </div>
             <label className="bf-metric-select">
               Map shows
               <select
@@ -857,7 +716,7 @@ export default function BudgetFlow() {
               ))}
             </ul>
           )}
-          {mapKind && mapData?.features.length ? (
+          {mapData?.features.length ? (
             <BudgetMap
               data={mapData}
               kind={mapKind}
@@ -870,14 +729,12 @@ export default function BudgetFlow() {
           ) : (
             <div className="budget-map-placeholder" role="status">
               {map?.error
-                ? "Boundaries are unavailable. Select an LGU in the table."
+                ? "Boundaries are unavailable. Select an LGU in the table below."
                 : mapData?.needs_locality
                   ? "Choose a region and a city or municipality to map its barangays."
-                  : mapData?.needs_kind
-                    ? "Choose one LGU type to see its boundaries."
-                    : mapData
-                      ? "No matched boundaries for these filters."
-                      : "Loading boundaries…"}
+                  : mapData
+                    ? "No matched boundaries for these filters."
+                    : "Loading boundaries…"}
             </div>
           )}
           {data && (
@@ -886,17 +743,423 @@ export default function BudgetFlow() {
                 {data.unmapped.toLocaleString()} records without a matched
                 boundary
               </span>
-              <p>
-                Source: <a href={data.source}>DBM COMPASS FY2027 NTA Export</a>{" / "}
-                <a href={data.memo}>LBM No. 92-B</a>; Boundaries: NAMRIA/PSA via{" "}
-                <a href="https://data.humdata.org/dataset/cod-ab-phl">OCHA HDX</a>{" "}
-                (<a href="https://creativecommons.org/licenses/by/3.0/igo/">CC BY 3.0 IGO</a>)
-                {" · "}<a href={data.boundaries}>J. Faeldon (MIT)</a>
-              </p>
+              <SourceCitationPill
+                label="Sources: DBM & OCHA HDX"
+                content={
+                  <span>
+                    DBM COMPASS FY2027 NTA Export / LBM No. 92-B; Boundaries:
+                    NAMRIA/PSA via OCHA HDX (CC BY 3.0 IGO) · J. Faeldon (MIT).
+                  </span>
+                }
+              />
             </div>
           )}
         </section>
+
+        <aside className="bf-overview-column" aria-label="Selection overview and LGU ranking">
+          <section className="surface bf-overview-card">
+            {data ? (
+              <>
+                <div className="bf-overview-head">
+                  <div>
+                    <h2>
+                      {selectedDetail ? selectedDetail.name : "Selection overview"}
+                    </h2>
+                    <p className="bf-overview-sub">
+                      {selectedDetail
+                        ? [
+                            selectedDetail.kind,
+                            selectedDetail.locality,
+                            selectedDetail.province,
+                            selectedDetail.region,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")
+                        : `${kind} · ${data.total.toLocaleString()} LGU records`}
+                    </p>
+                  </div>
+                  {selectedDetail && (
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      onClick={() => change({ lgu: "" }, false)}
+                    >
+                      Overview
+                    </button>
+                  )}
+                </div>
+
+                <div className="bf-overview-kpis">
+                  {selectedDetail ? (
+                    <>
+                      <div className="bf-overview-kpi">
+                        <span>FY2026 Allotment</span>
+                        <strong>{pesos.format(selectedDetail.allotment)}</strong>
+                      </div>
+                      <div className="bf-overview-kpi">
+                        <span>Evidence status</span>
+                        <div>
+                          <ComplianceBadge status={selectedDetail.status} />
+                        </div>
+                      </div>
+                      <div className="bf-overview-kpi">
+                        <span>Released</span>
+                        <strong>
+                          {selectedDetail.release
+                            ? pesos.format(selectedDetail.release.centavos / 100)
+                            : "No release record"}
+                        </strong>
+                      </div>
+                      <div className="bf-overview-kpi">
+                        <span>Received</span>
+                        <strong>
+                          {selectedDetail.receipt
+                            ? pesos.format(selectedDetail.receipt.centavos / 100)
+                            : "No receipt record"}
+                        </strong>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="bf-overview-kpi">
+                        <span>Allotment in selection</span>
+                        <strong>{pesos.format(data.allotment)}</strong>
+                      </div>
+                      <div className="bf-overview-kpi">
+                        <span>LGU records</span>
+                        <strong>{data.total.toLocaleString()}</strong>
+                      </div>
+                      {hasEvidence ? (
+                        <>
+                          <button
+                            type="button"
+                            className="bf-overview-kpi bf-overview-kpi-btn"
+                            onClick={() =>
+                              change({
+                                status:
+                                  get("status") === "Confirmed non-compliance"
+                                    ? ""
+                                    : "Confirmed non-compliance",
+                              })
+                            }
+                          >
+                            <span className="bf-kpi-label-row">
+                              Confirmed non-compliance
+                              <ArrowUpRight size={13} aria-hidden="true" />
+                            </span>
+                            <strong>{nonCompliantCount.toLocaleString()}</strong>
+                          </button>
+                          <div className="bf-overview-kpi">
+                            <span>Insufficient evidence</span>
+                            <strong>{insufficientCount.toLocaleString()}</strong>
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          <div className="bf-overview-kpi">
+                            <span>Release &amp; receipt</span>
+                            <strong>No records</strong>
+                          </div>
+                          <div className="bf-overview-kpi">
+                            <span>Scope</span>
+                            <strong>{kind}</strong>
+                          </div>
+                        </>
+                      )}
+                    </>
+                  )}
+                </div>
+
+                {hasEvidence ? (
+                  <div className="bf-overview-compliance">
+                    <div className="bf-overview-compliance-head">
+                      <span>Compliance breakdown</span>
+                      <span className="muted">Click slice to filter</span>
+                    </div>
+                    {statusEntries.length > 0 ? (
+                      <div className="visual-donut-layout">
+                        <div className="chart-frame" style={{ flex: "0 0 auto" }}>
+                          <PieChart
+                            width={104}
+                            height={104}
+                            hideLegend
+                            skipAnimation
+                            margin={{ top: 4, right: 4, bottom: 4, left: 4 }}
+                            series={[
+                              {
+                                data: statusEntries.map(([label, value]) => ({
+                                  id: label,
+                                  label,
+                                  value,
+                                  color: statusColors[label] || "#94a3b8",
+                                })),
+                                innerRadius: 26,
+                                outerRadius: 46,
+                                paddingAngle: 2,
+                                cornerRadius: 3,
+                                highlightScope: { fade: "global", highlight: "item" },
+                              },
+                            ]}
+                            onItemClick={(_, item) => {
+                              const chosen = statusEntries[item.dataIndex];
+                              if (chosen) {
+                                change({
+                                  status:
+                                    get("status") === chosen[0] ? "" : chosen[0],
+                                });
+                              }
+                            }}
+                          />
+                        </div>
+                        <ul className="visual-donut-legend">
+                          {statusEntries.map(([label, value]) => (
+                            <li key={label}>
+                              <span
+                                className="visual-legend-dot"
+                                style={{
+                                  backgroundColor: statusColors[label] || "#94a3b8",
+                                }}
+                              />
+                              <span>{label}</span>
+                              <strong>{value.toLocaleString()}</strong>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ) : (
+                      <p className="muted" style={{ fontSize: 12.5, margin: 0 }}>
+                        No records in current selection.
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <p className="bf-overview-note">
+                    No release or receipt records are included for this selection (0 of{" "}
+                    {(evidence?.total_records ?? data.total).toLocaleString()} LGUs with evidence).
+                    Zero confirmed findings does not establish compliance.
+                  </p>
+                )}
+              </>
+            ) : (
+              <LoadingState label="Loading selection summary…" />
+            )}
+          </section>
+
+          <section className="surface bf-ranking-card" aria-label="Compact LGU ranking">
+            <div className="bf-ranking-head">
+              <h3>LGU ranking</h3>
+              {data && (
+                <span className="bf-ranking-meta">
+                  Page {data.page} · {data.total.toLocaleString()} total
+                </span>
+              )}
+            </div>
+            {!list ? (
+              <div style={{ padding: 12 }}>
+                <LoadingState label="Loading ranking…" />
+              </div>
+            ) : data && data.rows.length > 0 ? (
+              <>
+                {(() => {
+                  const maxAllotment = Math.max(
+                    1,
+                    ...data.rows.map((r) => r.allotment),
+                  );
+                  return (
+                    <ul className="bf-compact-list">
+                      {data.rows.map((row) => {
+                        const pct = Math.max(
+                          4,
+                          Math.round((row.allotment / maxAllotment) * 100),
+                        );
+                        const subtitle =
+                          row.kind === "Barangay"
+                            ? `${row.locality}, ${row.province}`
+                            : row.kind === "Province"
+                              ? row.region
+                              : row.geographic_province || row.region;
+                        return (
+                          <li key={row.id}>
+                            <button
+                              type="button"
+                              className={`bf-compact-row${row.id === selected ? " is-selected" : ""}`}
+                              aria-pressed={row.id === selected}
+                              onClick={() => change({ lgu: row.id }, false)}
+                            >
+                              <div className="bf-compact-top">
+                                <span className="bf-compact-name">
+                                  <strong>{row.name}</strong>
+                                  <small>{subtitle}</small>
+                                </span>
+                                <span className="bf-compact-amount">
+                                  {pesos.format(row.allotment)}
+                                </span>
+                              </div>
+                              <div className="bf-bar-track" aria-hidden="true">
+                                <span style={{ width: `${pct}%` }} />
+                              </div>
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  );
+                })()}
+                <div className="bf-ranking-foot">
+                  <span>
+                    Page {data.page} of{" "}
+                    {Math.max(1, Math.ceil(data.total / data.page_size))}
+                  </span>
+                  <div className="pager">
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      disabled={data.page <= 1}
+                      onClick={() =>
+                        change({ page: String(data.page - 1) }, false)
+                      }
+                    >
+                      Prev
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      disabled={data.page * data.page_size >= data.total}
+                      onClick={() =>
+                        change({ page: String(data.page + 1) }, false)
+                      }
+                    >
+                      Next
+                    </button>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <p className="muted" style={{ fontSize: 12.5, margin: 0 }}>
+                No LGU records match these filters.
+              </p>
+            )}
+          </section>
+        </aside>
       </div>
+
+      <section
+        className="data-table-card bf-list-card"
+        aria-label="LGU breakdown table"
+      >
+        <div className="data-table-head">
+          <h2>LGU breakdown</h2>
+          {data && (
+            <span className="data-table-meta">
+              {data.total.toLocaleString()} records
+            </span>
+          )}
+        </div>
+        {!list ? (
+          <div style={{ padding: 16 }}>
+            <LoadingState label="Loading allotments…" />
+          </div>
+        ) : (
+          data && (
+            <>
+              <div className="table-scroll">
+                <table className="bf-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">LGU</th>
+                      <th scope="col" className="numeric">
+                        FY2026 Allotment
+                      </th>
+                      <th scope="col">Evidence status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.rows.map((row) => (
+                      <tr
+                        key={row.id}
+                        className={
+                          row.id === selected ? "bf-row-selected" : undefined
+                        }
+                      >
+                        <th scope="row">
+                          <button
+                            type="button"
+                            className="bf-row-btn"
+                            aria-pressed={row.id === selected}
+                            onClick={() => change({ lgu: row.id }, false)}
+                          >
+                            {row.name}
+                          </button>
+                          <small>
+                            {row.kind === "Barangay"
+                              ? `${row.locality}, ${row.province}`
+                              : row.kind === "Province"
+                                ? row.region
+                                : row.geographic_province || row.region}
+                          </small>
+                        </th>
+                        <td className="numeric">
+                          {pesos.format(row.allotment)}
+                          {hasEvidence && (
+                            <>
+                              <small>
+                                Released:{" "}
+                                {row.release ? pesos.format(row.release.centavos / 100) : "—"}
+                              </small>
+                              <small>
+                                Received:{" "}
+                                {row.receipt ? pesos.format(row.receipt.centavos / 100) : "—"}
+                              </small>
+                            </>
+                          )}
+                        </td>
+                        <td>
+                          <ComplianceBadge status={row.status} />
+                        </td>
+                      </tr>
+                    ))}
+                    {!data.rows.length && (
+                      <tr>
+                        <td colSpan={3} className="muted">
+                          No LGU records match these filters.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+              <div className="table-footer">
+                <span>
+                  Page {data.page} of{" "}
+                  {Math.max(1, Math.ceil(data.total / data.page_size))}
+                </span>
+                <div className="pager">
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    disabled={data.page <= 1}
+                    onClick={() =>
+                      change({ page: String(data.page - 1) }, false)
+                    }
+                  >
+                    Previous
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    disabled={data.page * data.page_size >= data.total}
+                    onClick={() =>
+                      change({ page: String(data.page + 1) }, false)
+                    }
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+            </>
+          )
+        )}
+      </section>
 
       {detail?.error && (
         <div style={{ marginTop: 16 }}>
@@ -917,6 +1180,8 @@ export default function BudgetFlow() {
           detail={selectedDetail}
           drill={drill}
         />
+      )}
+        </>
       )}
     </div>
   );

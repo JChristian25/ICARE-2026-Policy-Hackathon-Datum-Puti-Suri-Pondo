@@ -29,6 +29,7 @@ export interface AgendaCaseItem {
   recommendedQuestions?: StructuredPrompt[];
   recommendedRequests?: StructuredPrompt[];
   sources?: string[];
+  deferred?: boolean;
   addedAt: string;
 }
 
@@ -42,11 +43,16 @@ export interface InfrastructureAgendaItem {
   contractCostPhp: number | null;
   maxVarianceDays: number | null;
   awardRatioPct: number | null;
+  thresholdDays?: number;
   selectedQuestionIds: string[];
   customQuestions: string[];
   selectedRequestIds: string[];
   customRequests: string[];
   notes: string;
+  recommendedQuestions?: StructuredPrompt[];
+  recommendedRequests?: StructuredPrompt[];
+  sources?: string[];
+  deferred?: boolean;
   addedAt: string;
 }
 
@@ -75,6 +81,9 @@ function defaultState(): HearingAgendaState {
   };
 }
 
+type AgendaSaveStatus = "idle" | "saved" | "unsaved";
+let saveStatus: AgendaSaveStatus = "idle";
+
 function loadInitialState(): HearingAgendaState {
   const base = defaultState();
   try {
@@ -88,6 +97,7 @@ function loadInitialState(): HearingAgendaState {
       if (typeof parsed.openingNote === "string") base.openingNote = parsed.openingNote;
       if (Array.isArray(parsed.localCases)) base.localCases = parsed.localCases;
       if (Array.isArray(parsed.nationalContracts)) base.nationalContracts = parsed.nationalContracts;
+      saveStatus = "saved";
     }
   } catch {
     // Ignore storage read errors in restricted contexts.
@@ -115,9 +125,14 @@ function persistAndNotify() {
   try {
     const { compareIds: _cmp, ...agendaOnly } = state;
     window.localStorage.setItem(AGENDA_STORAGE_KEY, JSON.stringify(agendaOnly));
+    saveStatus = "saved";
   } catch {
-    // Storage may be full or restricted.
+    saveStatus = "unsaved";
   }
+  persistCompareAndNotify();
+}
+
+function persistCompareAndNotify() {
   try {
     window.sessionStorage.setItem(COMPARE_STORAGE_KEY, JSON.stringify(state.compareIds));
   } catch {
@@ -139,8 +154,17 @@ export function useHearingAgenda(): HearingAgendaState {
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 }
 
+function getSaveStatus() {
+  return saveStatus;
+}
+
+export function useAgendaSaveStatus(): AgendaSaveStatus {
+  return useSyncExternalStore(subscribe, getSaveStatus, getSaveStatus);
+}
+
 export const agendaStore = {
   getState: getSnapshot,
+  retrySave: persistAndNotify,
 
   updateMetadata(
     patch: Partial<
@@ -158,17 +182,11 @@ export const agendaStore = {
     if (state.localCases.some((c) => c.caseId === item.caseId)) {
       return false;
     }
-    const defaultQuestions =
-      item.selectedQuestionIds ??
-      (item.recommendedQuestions?.map((q) => q.id) ?? ["q_work_plan"]);
-    const defaultRequests =
-      item.selectedRequestIds ??
-      (item.recommendedRequests?.map((r) => r.id) ?? ["r_aip_wfp"]);
     const nextItem: AgendaCaseItem = {
       ...item,
-      selectedQuestionIds: defaultQuestions,
+      selectedQuestionIds: item.selectedQuestionIds ?? [],
       customQuestions: item.customQuestions ?? [],
-      selectedRequestIds: defaultRequests,
+      selectedRequestIds: item.selectedRequestIds ?? [],
       customRequests: item.customRequests ?? [],
       notes: item.notes ?? "",
       addedAt: new Date().toISOString(),
@@ -182,6 +200,24 @@ export const agendaStore = {
     state = {
       ...state,
       localCases: state.localCases.filter((c) => c.caseId !== caseId),
+    };
+    persistAndNotify();
+  },
+
+  restoreLocalCase(item: AgendaCaseItem, index: number) {
+    if (state.localCases.some((entry) => entry.caseId === item.caseId)) return;
+    const localCases = [...state.localCases];
+    localCases.splice(index, 0, item);
+    state = { ...state, localCases };
+    persistAndNotify();
+  },
+
+  toggleDeferLocalCase(caseId: string) {
+    state = {
+      ...state,
+      localCases: state.localCases.map((c) =>
+        c.caseId === caseId ? { ...c, deferred: !c.deferred } : c,
+      ),
     };
     persistAndNotify();
   },
@@ -261,9 +297,9 @@ export const agendaStore = {
     }
     const nextItem: InfrastructureAgendaItem = {
       ...item,
-      selectedQuestionIds: item.selectedQuestionIds ?? ["q_schedule", "q_price"],
+      selectedQuestionIds: item.selectedQuestionIds ?? [],
       customQuestions: item.customQuestions ?? [],
-      selectedRequestIds: item.selectedRequestIds ?? ["r_coa_dpwh"],
+      selectedRequestIds: item.selectedRequestIds ?? [],
       customRequests: item.customRequests ?? [],
       notes: item.notes ?? "",
       addedAt: new Date().toISOString(),
@@ -278,6 +314,24 @@ export const agendaStore = {
       ...state,
       nationalContracts: state.nationalContracts.filter(
         (c) => c.contractId !== contractId,
+      ),
+    };
+    persistAndNotify();
+  },
+
+  restoreNationalContract(item: InfrastructureAgendaItem, index: number) {
+    if (state.nationalContracts.some((entry) => entry.contractId === item.contractId)) return;
+    const nationalContracts = [...state.nationalContracts];
+    nationalContracts.splice(index, 0, item);
+    state = { ...state, nationalContracts };
+    persistAndNotify();
+  },
+
+  toggleDeferNationalContract(contractId: string) {
+    state = {
+      ...state,
+      nationalContracts: state.nationalContracts.map((c) =>
+        c.contractId === contractId ? { ...c, deferred: !c.deferred } : c,
       ),
     };
     persistAndNotify();
@@ -329,25 +383,25 @@ export const agendaStore = {
         ...state,
         compareIds: state.compareIds.filter((id) => id !== caseId),
       };
-      persistAndNotify();
+      persistCompareAndNotify();
       return { added: false, limitReached: false };
     }
     if (state.compareIds.length >= 4) {
       return { added: false, limitReached: true };
     }
     state = { ...state, compareIds: [...state.compareIds, caseId] };
-    persistAndNotify();
+    persistCompareAndNotify();
     return { added: true, limitReached: false };
   },
 
   setCompareIds(ids: string[]) {
     const unique = Array.from(new Set(ids)).slice(0, 4);
     state = { ...state, compareIds: unique };
-    persistAndNotify();
+    persistCompareAndNotify();
   },
 
   clearCompare() {
     state = { ...state, compareIds: [] };
-    persistAndNotify();
+    persistCompareAndNotify();
   },
 };

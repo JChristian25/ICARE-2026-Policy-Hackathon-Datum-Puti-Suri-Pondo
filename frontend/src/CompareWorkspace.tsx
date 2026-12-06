@@ -22,11 +22,12 @@ function searchOptions(name: string) {
   };
 }
 
-export function LguPicker({ label, selected, onAdd, disabled = false }: {
+export function LguPicker({ label, selected, onAdd, disabled = false, inputRef }: {
   label: string;
   selected: string[];
   onAdd: (row: ExploreRow) => void;
   disabled?: boolean;
+  inputRef?: React.Ref<HTMLInputElement>;
 }) {
   const [term, setTerm] = useState("");
   const [search, setSearch] = useState("");
@@ -41,7 +42,7 @@ export function LguPicker({ label, selected, onAdd, disabled = false }: {
     <div className="pdss-picker">
       <label className="field">
         {label}
-        <input value={term} type="search" placeholder="Search FY2024 LGUs" disabled={disabled}
+        <input ref={inputRef} value={term} type="search" placeholder="Search FY2024 LGUs" disabled={disabled}
           onChange={(event) => setTerm(event.target.value)} />
       </label>
       {enabled && (
@@ -188,7 +189,7 @@ function ComparisonMatrix({ items, localIds }: { items: CompareItem[]; localIds:
             margin={{ left: 0, right: 28, top: 12, bottom: 0 }}
             xAxis={[{ scaleType: "point", data: years, tickLabelStyle: { fontSize: 10 }, valueFormatter: (year: number) => String(year), tickLabelInterval: (year: number) => year === 2018 || year === 2025 }]}
             yAxis={[{ min: 0, max: yMax, width: 56, tickInterval: [0, yMax / 2, yMax], tickLabelStyle: { fontSize: 10 }, valueFormatter: (value: number) => `${value}%` }]}
-            series={[{ data, label: item.lgu_name, color: "#164e63", connectNulls: false, showMark: true, valueFormatter: (value) => formatPct(value) }]} />
+            series={[{ data, label: item.lgu_name, color: "#18181b", connectNulls: false, showMark: true, valueFormatter: (value) => formatPct(value) }]} />
           {data.every((value) => value == null) && <figcaption>Unavailable</figcaption>}
         </figure>;
       } },

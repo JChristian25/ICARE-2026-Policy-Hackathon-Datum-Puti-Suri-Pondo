@@ -119,12 +119,12 @@ export function infrastructureHref(params: Record<string, string | number | unde
   return qs ? `/infrastructure?${qs}` : "/infrastructure";
 }
 
-export function contractHref(contractId: string): string {
-  return `/infrastructure?contract=${encodeURIComponent(contractId)}`;
+export function contractHref(contractId: string, thresholdDays = 90): string {
+  return infrastructureHref({ contract: contractId, threshold_days: thresholdDays === 90 ? undefined : thresholdDays });
 }
 
-export function hearingAgendaHref(): string {
-  return "/hearing-agenda";
+export function hearingAgendaHref(authority: "local" | "national" = "local"): string {
+  return authority === "national" ? "/hearing-agenda?packet=national" : "/hearing-agenda";
 }
 
 export function fiscalContextHref(params: Record<string, string | number | undefined> = {}): string {

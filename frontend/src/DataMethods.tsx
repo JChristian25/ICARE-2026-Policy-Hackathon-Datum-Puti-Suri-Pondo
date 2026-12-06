@@ -11,6 +11,7 @@ import { LineChart } from "@mui/x-charts/LineChart";
 import { ArrowDownToLine } from "lucide-react";
 import { PageHeader } from "./components/ui/PageHeader";
 import { AuthorityTag } from "./components/ui/StatusBadge";
+import { Tooltip } from "./components/ui/Tooltip";
 import {
   EmptyState,
   ErrorState,
@@ -53,6 +54,11 @@ const datasets = {
   ARI: { name: "Annual regular income", file: "lgu_ari_2009_2025.parquet" },
 };
 type Dataset = keyof typeof datasets;
+const inventoryDescriptions = {
+  ALL: "Compare filing counts for both datasets by fiscal year.",
+  LDRRMF: "Show only Local Disaster Risk Reduction and Management Fund filings.",
+  ARI: "Show only Annual Regular Income filings.",
+};
 const count = new Intl.NumberFormat("en-PH");
 const amount = new Intl.NumberFormat("en-PH", {
   minimumFractionDigits: 2,
@@ -441,7 +447,7 @@ function PanelCoverage({ onReport }: { onReport: (report: CoverageReport) => voi
           {
             data: annualYears.map((fy) => annualLookup("LDRRMF", fy)),
             label: "LDRRMF filings",
-            color: "#164e63",
+            color: "#18181b",
           },
           {
             data: annualYears.map((fy) => annualLookup("ARI", fy)),
@@ -453,7 +459,7 @@ function PanelCoverage({ onReport }: { onReport: (report: CoverageReport) => voi
           {
             data: annualYears.map((fy) => annualLookup(inventoryFilter, fy)),
             label: `${inventoryFilter} filings`,
-            color: inventoryFilter === "ARI" ? "#0f766e" : "#1d4ed8",
+            color: inventoryFilter === "ARI" ? "#52525b" : "#18181b",
           },
         ];
 
@@ -587,7 +593,7 @@ function PanelCoverage({ onReport }: { onReport: (report: CoverageReport) => voi
                         {
                           data: data.periods.map((p) => p.Assessable),
                           label: "Assessable",
-                          color: "#164e63",
+                          color: "#18181b",
                         },
                         {
                           data: data.periods.map((p) => p["Meets rule"]),
@@ -696,15 +702,16 @@ function PanelCoverage({ onReport }: { onReport: (report: CoverageReport) => voi
                 aria-label="Inventory filter"
               >
                 {(["ALL", "LDRRMF", "ARI"] as const).map((key) => (
-                  <button
-                    key={key}
-                    type="button"
-                    className="segmented-tab"
-                    aria-pressed={inventoryFilter === key}
-                    onClick={() => setInventoryFilter(key)}
-                  >
-                    {key === "ALL" ? "All datasets" : key}
-                  </button>
+                  <Tooltip key={key} content={inventoryDescriptions[key]}>
+                    <button
+                      type="button"
+                      className="segmented-tab"
+                      aria-pressed={inventoryFilter === key}
+                      onClick={() => setInventoryFilter(key)}
+                    >
+                      {key === "ALL" ? "All datasets" : key}
+                    </button>
+                  </Tooltip>
                 ))}
               </div>
             </div>
@@ -755,10 +762,22 @@ function PanelCoverage({ onReport }: { onReport: (report: CoverageReport) => voi
 }
 
 const methodTabs = {
-  registry: "Source Registry & Compliance",
-  coverage: "Panel Coverage & Exclusions",
-  methods: "Methodology & Formulas",
-  filings: "Raw Source Filings",
+  registry: {
+    label: "Source Registry & Compliance",
+    description: "Check where each dataset came from, its terms of use, and its recorded checksum.",
+  },
+  coverage: {
+    label: "Panel Coverage & Exclusions",
+    description: "See which LGU records could be assessed, which were excluded, and why.",
+  },
+  methods: {
+    label: "Methodology & Formulas",
+    description: "See how spending rates, program gaps, and review flags are calculated.",
+  },
+  filings: {
+    label: "Raw Source Filings",
+    description: "Search and download the underlying budget and regular-income filing records.",
+  },
 };
 type MethodsTab = keyof typeof methodTabs;
 
@@ -888,9 +907,11 @@ export default function DataMethods({ initialTab = "registry" }: { initialTab?: 
       <PageHeader title="Data & Methods" subtitle="Review source provenance, panel coverage, screening formulas, and the underlying filings." />
       <Tabs.Root value={tab} onValueChange={(value) => navigate(dataMethodsHref(value as MethodsTab))}>
         <Tabs.List className="ui-tabs-list" aria-label="Data and methods sections">
-          {(Object.entries(methodTabs) as [MethodsTab, string][]).map(([value, label]) =>
-            <Tabs.Trigger className="ui-tabs-tab" value={value} key={value}>{label}</Tabs.Trigger>,
-          )}
+          {Object.entries(methodTabs).map(([value, { label, description }]) => (
+            <Tooltip content={description} key={value}>
+              <Tabs.Trigger className="ui-tabs-tab" value={value}>{label}</Tabs.Trigger>
+            </Tooltip>
+          ))}
         </Tabs.List>
         <Tabs.Content value="registry">
           {registry.data ? <SourceRegistry data={registry.data} /> : <LoadStatus error={registry.error?.message} retry={() => void registry.refetch()} />}

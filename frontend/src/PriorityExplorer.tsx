@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { flexRender } from "@tanstack/react-table";
 import { getCoreRowModel, useLegacyTable, type LegacyColumnDef } from "@tanstack/react-table/legacy";
@@ -20,12 +20,25 @@ import { compareHref, consumeAgendaSelection, navigate, rememberAgenda, useLocat
 import type { ExploreResponse, ExploreRow } from "./lib/types";
 import "./explore.css";
 
-const ExploreMap = lazy(() => import("./ExploreMap"));
-
 const basisOptions = [
-  { id: "gap_php", sort: "Program gap (PHP)", label: "Largest reported gap (PHP)" },
-  { id: "gap_ari", sort: "Gap / ARI (%)", label: "Gap / Regular income (%)" },
-  { id: "gap_per_resident", sort: "Gap per resident (PHP)", label: "Gap per resident (PHP)" },
+  {
+    id: "gap_php",
+    sort: "Program gap (PHP)",
+    label: "Largest reported gap (PHP)",
+    description: "Ranks LGUs by program budget minus reported spending, in pesos.",
+  },
+  {
+    id: "gap_ari",
+    sort: "Gap / ARI (%)",
+    label: "Gap / Regular income (%)",
+    description: "Ranks LGUs by the reported gap as a share of Annual Regular Income (ARI).",
+  },
+  {
+    id: "gap_per_resident",
+    sort: "Gap per resident (PHP)",
+    label: "Gap per resident (PHP)",
+    description: "Divides the reported gap by the 2024 PSA population to compare LGUs of different sizes.",
+  },
 ] as const;
 const results = ["Meets review rule", "Fell below 50%", "Unable to assess", "Assessable", "Does not meet review rule", "All results"];
 const periods = [2019, 2020, 2021, 2022, 2023, 2024, 2025];
@@ -69,7 +82,6 @@ export default function PriorityExplorer() {
     ?? basisOptions.find((option) => option.id === basisParam || option.sort === basisParam)
     ?? basisOptions[0];
   const sort = sortParam === "LGU name" ? sortParam : basis.sort;
-  const view = locationParams.get("view") === "map" ? "map" : "list";
   const requestedThreshold = Number(locationParams.get("threshold") ?? 50);
   const threshold = Number.isInteger(requestedThreshold) && requestedThreshold >= 10 && requestedThreshold <= 90
     ? requestedThreshold : 50;
@@ -99,7 +111,6 @@ export default function PriorityExplorer() {
   const rows = useQuery({
     queryKey: queryKeys.explore(rowParams.toString()),
     queryFn: ({ signal }) => fetchAgenda(rowParams.toString(), threshold, signal),
-    enabled: view === "list",
   }, queryClient);
   const baseline = useQuery({
     queryKey: queryKeys.overview(2024, 50),
@@ -128,12 +139,12 @@ export default function PriorityExplorer() {
   }, [search, year]);
 
   useEffect(() => {
-    if (view !== "list" || !rows.data || !restoreId) return;
+    if (!rows.data || !restoreId) return;
     const link = caseLinks.current.get(restoreId);
     setRestoreId(null);
     link?.scrollIntoView({ block: "nearest", inline: "nearest" });
     link?.focus({ preventScroll: true });
-  }, [rows.data, view, restoreId]);
+  }, [rows.data, restoreId]);
 
   function change(patch: Record<string, string | null>, replace = false) {
     const params = new URLSearchParams(window.location.search);
@@ -160,7 +171,7 @@ export default function PriorityExplorer() {
   const columns = useMemo<LegacyColumnDef<ExploreRow>[]>(() => [
     {
       id: "select",
-      header: () => <span className="sr-only">Select for comparison</span>,
+      header: () => <span>Compare</span>,
       cell: ({ row }) => {
         const selected = compareIds.includes(row.id);
         return (
@@ -253,6 +264,7 @@ export default function PriorityExplorer() {
         <CaseActions
           id={row.id}
           name={row.original["LGU NAME"]}
+          showCompare
           restoreFocus
           caseLinkRef={(node) => {
             if (node) caseLinks.current.set(row.id, node);
@@ -289,25 +301,17 @@ export default function PriorityExplorer() {
       <div className="explore-basis-bar brief-no-print">
         <div className="segmented-control" role="group" aria-label="Prioritization basis">
           {basisOptions.map((option) => (
-            <button
-              key={option.id}
-              type="button"
-              aria-pressed={sort === option.sort}
-              onClick={() => change({ sort: option.sort, basis: null })}
-            >
-              {option.label}
-            </button>
+            <Tooltip key={option.id} content={option.description}>
+              <button
+                type="button"
+                aria-pressed={sort === option.sort}
+                onClick={() => change({ sort: option.sort, basis: null })}
+              >
+                {option.label}
+              </button>
+            </Tooltip>
           ))}
           {sort === "LGU name" && <button type="button" aria-pressed="true">LGU name</button>}
-          <Tooltip content="Hazard integration is deferred to Phase 2. No hazard indicator contributes to the ranking.">
-            <button type="button" aria-disabled="true" className="explore-hazard">
-              Hazard context <small>Unavailable (P2 deferred)</small>
-            </button>
-          </Tooltip>
-        </div>
-        <div className="segmented-control" role="group" aria-label="View mode">
-          <button type="button" aria-pressed={view === "list"} onClick={() => change({ view: "list" })}>Ranked list</button>
-          <button type="button" aria-pressed={view === "map"} onClick={() => change({ view: "map" })}>Geographic map</button>
         </div>
       </div>
 
@@ -401,64 +405,48 @@ export default function PriorityExplorer() {
         <ErrorState message={counts.error.message} onRetry={() => void counts.refetch()} />
       ) : <LoadingState compact label="Loading population counts…" />}
 
-      {view === "map" ? (
-        <Suspense fallback={<LoadingState label="Loading geographic explorer…" />}>
-          <ExploreMap
-            year={year}
-            threshold={threshold}
-            scope={scope}
-            cohort={result}
-            search={q}
-            onList={() => change({ view: "list" })}
-            onTier={(tier) => change({ lgu_type: tier })}
-            restoreId={restoreId}
-            clearRestore={() => setRestoreId(null)}
-          />
-        </Suspense>
-      ) : (
-        <section className="explore-results" aria-labelledby="ranked-results">
-          <div className="explore-results-heading">
-            <h2 id="ranked-results">Ranked list</h2>
-            {rows.data && <p className="explore-note">{formatInt(total)} matching LGUs · Select up to four cases to compare</p>}
-          </div>
-          {rows.isPending && <LoadingState compact label="Loading ranked jurisdictions…" />}
-          {rows.isError && (counts.error !== rows.error) &&
-            <ErrorState message={rows.error.message} onRetry={() => void rows.refetch()} />}
-          {rows.data && (rows.data.rows.length ? (
-            <>
-              <div className="explore-table-wrap" tabIndex={0} role="region" aria-label="Scrollable ranked jurisdictions">
-                <table className="explore-table">
-                  <thead>
-                    {table.getHeaderGroups().map((group) => (
-                      <tr key={group.id}>
-                        {group.headers.map((header) => (
-                          <th key={header.id} scope="col" data-column={header.column.id}>
-                            {flexRender(header.column.columnDef.header, header.getContext())}
-                          </th>
-                        ))}
-                      </tr>
-                    ))}
-                  </thead>
-                  <tbody>
-                    {table.getRowModel().rows.map((row) => (
-                      <tr key={row.id} data-selected={compareIds.includes(row.id)}>
-                        {row.getVisibleCells().map((cell) => (
-                          <td key={cell.id} data-column={cell.column.id}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</td>
-                        ))}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <nav className="explore-pagination brief-no-print" aria-label="Results pages">
-                <Button variant="outline" size="sm" disabled={currentPage <= 1} onClick={() => change({ page: String(currentPage - 1) })}>Prev</Button>
-                <span>Page {formatInt(currentPage)} of {formatInt(pageCount)}</span>
-                <Button variant="outline" size="sm" disabled={currentPage >= pageCount} onClick={() => change({ page: String(currentPage + 1) })}>Next</Button>
-              </nav>
-            </>
-          ) : <EmptyState message="No jurisdictions match this cohort and filter combination." />)}
-        </section>
-      )}
+      <section className="explore-results" aria-labelledby="ranked-results">
+        <div className="explore-results-heading">
+          <h2 id="ranked-results">Ranked list</h2>
+          {rows.data && <p className="explore-note">{formatInt(total)} matching LGUs · Select up to four cases to compare</p>}
+        </div>
+        {rows.isPending && <LoadingState compact label="Loading ranked jurisdictions…" />}
+        {rows.isError && (counts.error !== rows.error) &&
+          <ErrorState message={rows.error.message} onRetry={() => void rows.refetch()} />}
+        {rows.data && (rows.data.rows.length ? (
+          <>
+            <div className="explore-table-wrap" tabIndex={0} role="region" aria-label="Scrollable ranked jurisdictions">
+              <table className="explore-table">
+                <thead>
+                  {table.getHeaderGroups().map((group) => (
+                    <tr key={group.id}>
+                      {group.headers.map((header) => (
+                        <th key={header.id} scope="col" data-column={header.column.id}>
+                          {flexRender(header.column.columnDef.header, header.getContext())}
+                        </th>
+                      ))}
+                    </tr>
+                  ))}
+                </thead>
+                <tbody>
+                  {table.getRowModel().rows.map((row) => (
+                    <tr key={row.id} data-selected={compareIds.includes(row.id)}>
+                      {row.getVisibleCells().map((cell) => (
+                        <td key={cell.id} data-column={cell.column.id}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <nav className="explore-pagination brief-no-print" aria-label="Results pages">
+              <Button variant="outline" size="sm" disabled={currentPage <= 1} onClick={() => change({ page: String(currentPage - 1) })}>Prev</Button>
+              <span>Page {formatInt(currentPage)} of {formatInt(pageCount)}</span>
+              <Button variant="outline" size="sm" disabled={currentPage >= pageCount} onClick={() => change({ page: String(currentPage + 1) })}>Next</Button>
+            </nav>
+          </>
+        ) : <EmptyState message="No jurisdictions match this cohort and filter combination." />)}
+      </section>
 
       <AnimatePresence>
         {compareIds.length > 0 && (

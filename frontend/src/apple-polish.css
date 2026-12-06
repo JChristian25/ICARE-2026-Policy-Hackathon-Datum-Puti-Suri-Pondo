@@ -1,0 +1,309 @@
+/* ==========================================================================
+   Apple-inspired UI/UX Polish & Material Layering
+   - Functional controls/bars use translucent material (Liquid Glass pattern)
+   - Content cards, tables, and charts stay crisp and opaque
+   - Reduced transparency, high contrast, and print fallbacks included
+   ========================================================================== */
+
+:root {
+  --apple-border: rgb(21 34 53 / 0.085);
+  --apple-border-strong: rgb(21 34 53 / 0.14);
+  --apple-shadow-card:
+    0 1px 2px rgb(15 23 42 / 0.03),
+    0 6px 18px -6px rgb(15 23 42 / 0.05);
+  --apple-shadow-hover:
+    0 2px 6px rgb(15 23 42 / 0.04),
+    0 12px 26px -8px rgb(15 23 42 / 0.08);
+  --apple-shadow-float:
+    0 6px 20px rgb(15 23 42 / 0.08),
+    0 20px 48px -12px rgb(15 23 42 / 0.18);
+  --apple-ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* GSAP orchestrates view entrances cleanly without double CSS keyframes */
+.view-stage {
+  animation: none;
+}
+
+/* Typography refinement */
+h1 {
+  letter-spacing: -0.028em;
+}
+
+h2 {
+  letter-spacing: -0.018em;
+}
+
+/* Content layer: clean opaque alabaster surfaces with hairline borders */
+.surface,
+.filter-bar,
+.queue-bar,
+.flood-chart-card,
+.overview-leads,
+.metric-strip {
+  border-color: var(--apple-border);
+  box-shadow: var(--apple-shadow-card);
+}
+
+.surface,
+.filter-bar,
+.queue-bar,
+.flood-chart-card {
+  border-radius: 14px;
+}
+
+.metric-strip {
+  border: 1px solid var(--apple-border);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.summary-band {
+  border-color: var(--apple-border);
+  border-radius: 14px;
+  box-shadow: var(--apple-shadow-card);
+}
+
+.overview-leads {
+  border: 1px solid var(--apple-border);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.overview-leads li {
+  transition: background-color 160ms var(--apple-ease-spring);
+}
+
+.overview-leads li:hover {
+  background: rgb(241 245 249 / 0.65);
+}
+
+.overview-regions a {
+  padding-inline: 8px;
+  border-radius: 10px;
+  transition:
+    background-color 160ms var(--apple-ease-spring),
+    transform 160ms var(--apple-ease-spring);
+}
+
+.overview-regions a:hover {
+  background: rgb(241 245 249 / 0.85);
+  text-decoration: none;
+}
+
+.overview-cutoff-tile {
+  border-radius: 12px;
+  border-color: var(--apple-border);
+  transition:
+    background-color 160ms var(--apple-ease-spring),
+    border-color 160ms var(--apple-ease-spring),
+    box-shadow 160ms var(--apple-ease-spring),
+    transform 120ms var(--apple-ease-spring);
+}
+
+.overview-cutoff-tile:hover {
+  box-shadow: var(--apple-shadow-hover);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .btn:active,
+  a.btn:active,
+  .overview-cutoff-tile:active,
+  .segmented-tab:active,
+  .overview-segmented .ui-tabs-tab:active {
+    transform: scale(0.985);
+  }
+}
+
+/* Segmented controls & inset tracks */
+.segmented-tabs,
+.overview-segmented {
+  background: rgb(226 232 240 / 0.58);
+  border-color: rgb(21 34 53 / 0.06);
+  border-radius: 10px;
+}
+
+.segmented-tab,
+.overview-segmented .ui-tabs-tab {
+  border-radius: 7px;
+  transition:
+    background-color 150ms var(--apple-ease-spring),
+    color 150ms var(--apple-ease-spring),
+    box-shadow 150ms var(--apple-ease-spring),
+    transform 120ms var(--apple-ease-spring);
+}
+
+.segmented-tab.is-active,
+.segmented-tab[aria-pressed="true"],
+.segmented-tab[aria-selected="true"],
+.overview-segmented .ui-tabs-tab[data-state="active"] {
+  box-shadow:
+    0 1px 3px rgb(15 23 42 / 0.1),
+    0 1px 1px rgb(15 23 42 / 0.04);
+}
+
+/* Functional layer: translucent glass on floating bars, popovers, dialogs & sticky headers */
+.mobile-topbar {
+  background: rgb(255 255 255 / 0.8);
+  -webkit-backdrop-filter: blur(20px) saturate(1.45);
+  backdrop-filter: blur(20px) saturate(1.45);
+  border-bottom-color: var(--apple-border);
+}
+
+.spotlight-overlay {
+  background: rgb(15 23 42 / 0.34);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+.spotlight-dialog {
+  border-radius: 14px;
+  border-color: var(--apple-border-strong);
+  box-shadow: var(--apple-shadow-float);
+}
+
+.ui-popover {
+  background: rgb(255 255 255 / 0.9);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+  border-radius: 12px;
+  border-color: var(--apple-border-strong);
+  box-shadow: var(--apple-shadow-float);
+}
+
+.ui-tooltip {
+  border-radius: 8px;
+  box-shadow: 0 8px 22px -6px rgb(15 23 42 / 0.28);
+}
+
+/* Tables: sticky translucent headers, gentle striping, crisp hover, tabular digits */
+.explore-table-wrap,
+.flood-table-scroll,
+.table-wrap {
+  border-radius: 12px;
+  border: 1px solid var(--apple-border);
+  background: var(--bg-surface);
+  box-shadow: var(--apple-shadow-card);
+}
+
+.explore-table,
+.flood-queue-table,
+.bf-table,
+.compare-matrix,
+.flood-comp-table,
+.brief-awards-table {
+  font-variant-numeric: tabular-nums;
+}
+
+.explore-table thead th,
+.flood-queue-table thead th,
+.bf-table thead th,
+.table-wrap thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: rgb(248 250 252 / 0.88);
+  -webkit-backdrop-filter: blur(10px) saturate(1.3);
+  backdrop-filter: blur(10px) saturate(1.3);
+  border-bottom: 1px solid var(--apple-border-strong);
+}
+
+.explore-table tbody tr,
+.flood-queue-table tbody tr,
+.bf-table tbody tr,
+.table-wrap tbody tr {
+  transition: background-color 140ms var(--apple-ease-spring);
+}
+
+.explore-table tbody tr:nth-child(even),
+.flood-queue-table tbody tr:nth-child(even),
+.bf-table tbody tr:nth-child(even) {
+  background: rgb(248 250 252 / 0.55);
+}
+
+.explore-table tbody tr:hover,
+.flood-queue-table tbody tr:hover,
+.bf-table tbody tr:hover,
+.table-wrap tbody tr:hover {
+  background: rgb(236 244 247 / 0.72);
+}
+
+/* Graphs & charts: crisp gridlines, tabular ticks, smooth mark hover */
+.MuiChartsSurface-root .MuiChartsGrid-line {
+  stroke: rgb(21 34 53 / 0.08);
+  stroke-dasharray: 2 3;
+}
+
+.MuiChartsSurface-root .MuiChartsAxis-tickLabel {
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  fill: var(--ink-secondary);
+}
+
+.MuiChartsSurface-root [class*="MuiBarElement"],
+.MuiChartsSurface-root [class*="MuiPieArc"] {
+  transition: opacity 150ms ease;
+}
+
+.MuiChartsSurface-root [class*="MuiBarElement"]:hover,
+.MuiChartsSurface-root [class*="MuiPieArc"]:hover {
+  opacity: 0.86;
+}
+
+/* Reduced transparency & high contrast fallbacks */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .mobile-topbar,
+  .ui-popover,
+  .explore-table thead th,
+  .flood-queue-table thead th,
+  .bf-table thead th,
+  .table-wrap thead th {
+    background: var(--bg-surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .spotlight-overlay {
+    background: rgb(15 23 42 / 0.55);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .surface,
+  .filter-bar,
+  .queue-bar,
+  .metric-strip,
+  .summary-band,
+  .overview-leads,
+  .explore-table-wrap,
+  .flood-table-scroll,
+  .table-wrap {
+    border-color: var(--border-strong);
+  }
+}
+
+@media print {
+  .surface,
+  .filter-bar,
+  .queue-bar,
+  .metric-strip,
+  .summary-band,
+  .overview-leads,
+  .explore-table-wrap,
+  .flood-table-scroll,
+  .table-wrap {
+    box-shadow: none;
+  }
+
+  .explore-table thead th,
+  .flood-queue-table thead th,
+  .bf-table thead th,
+  .table-wrap thead th {
+    position: static;
+    background: #ffffff;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}

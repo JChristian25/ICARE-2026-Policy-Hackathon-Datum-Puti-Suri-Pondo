@@ -61,7 +61,11 @@ export function CaseActions({ id, name, showCompare = false, restoreFocus = fals
   const selected = compareIds.includes(id);
   const limitReached = !selected && compareIds.length >= 4;
 
-  async function add() {
+  async function toggleAgenda() {
+    if (inAgenda) {
+      agendaStore.removeLocalCase(id);
+      return;
+    }
     setAdding(true);
     setError(false);
     try {
@@ -103,9 +107,18 @@ export function CaseActions({ id, name, showCompare = false, restoreFocus = fals
           </Button>
         </Tooltip>
       )}
-      <Button variant="ghost" size="xs" disabled={adding || inAgenda} onClick={() => void add()}>
-        {inAgenda ? "On agenda" : adding ? "Adding…" : "+ Agenda"}
-      </Button>
+      <Tooltip content={inAgenda ? "Click to remove from Hearing Agenda" : "Add this case to Hearing Agenda"}>
+        <Button
+          variant={inAgenda ? "secondary" : "ghost"}
+          size="xs"
+          disabled={adding}
+          aria-pressed={inAgenda}
+          aria-label={inAgenda ? `Remove ${name} from agenda` : `Add ${name} to agenda`}
+          onClick={() => void toggleAgenda()}
+        >
+          {inAgenda ? "On agenda ×" : adding ? "Adding…" : "+ Agenda"}
+        </Button>
+      </Tooltip>
       {error && !inAgenda && <span className="case-action-error" role="alert">Could not add this case. Try again.</span>}
     </div>
   );

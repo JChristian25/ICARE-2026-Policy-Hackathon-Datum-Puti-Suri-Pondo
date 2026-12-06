@@ -36,6 +36,7 @@ export const queryKeys = {
   budgetFlow: (query: string) => ["budget-flow", query] as const,
   budgetFlowMap: (query: string) => ["budget-flow-map", query] as const,
   budgetFlowDetail: (id: string) => ["budget-flow-detail", id] as const,
+  simulator: (query: string) => ["simulator", query] as const,
   registry: () => ["registry"] as const,
   coverage: () => ["coverage"] as const,
   source: (query: string) => ["source", query] as const,

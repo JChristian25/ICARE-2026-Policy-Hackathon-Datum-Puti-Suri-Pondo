@@ -1,16 +1,19 @@
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
+import { useWorkspaceMotion } from "../lib/gsapMotion";
 import {
   CalendarDays,
   GitCompareArrows,
   Database,
   FileText,
+  Info,
   Landmark,
   ListChecks,
   Map,
   Menu,
   ScanSearch,
   Search,
+  SlidersHorizontal,
   Waves,
   X,
 } from "lucide-react";
@@ -18,11 +21,14 @@ import Spotlight from "../Spotlight";
 import { useHearingAgenda } from "../lib/agendaStore";
 import { useLocationState } from "../lib/router";
 import { AuthorityTag } from "./ui/StatusBadge";
+import { Tooltip } from "./ui/Tooltip";
 
 interface AppShellProps {
   path: string;
   onBrief?: boolean;
   onContract?: boolean;
+  motionReady?: boolean;
+  routeKey?: string;
   children: ReactNode;
 }
 
@@ -43,11 +49,13 @@ function NavLinks({
     { href: "/", title: "Decision Overview", icon: ScanSearch, active: path === "/" },
     { href: "/explore", title: "Priority Explorer", icon: ListChecks, active: ["/explore", "/agenda"].includes(path) },
     { href: "/infrastructure", title: "Infrastructure Review", icon: Waves, active: !contractActive && ["/infrastructure", "/flood-contracts"].includes(path) },
+    { href: "/simulator", title: "Policy Simulator", icon: SlidersHorizontal, active: path === "/simulator" },
     { href: "/hearing-agenda", title: "Hearing Agenda", icon: CalendarDays, active: path === "/hearing-agenda", count },
   ];
   const reference = [
-    { href: "/fiscal-context", title: "Fiscal Context", icon: Map, active: ["/fiscal-context", "/budget-flow"].includes(path) },
+    { href: "/fiscal-context", title: "Map & Fiscal Context", icon: Map, active: ["/fiscal-context", "/budget-flow"].includes(path) },
     { href: "/data-methods", title: "Data & Methods", icon: Database, active: ["/data-methods", "/coverage", "/sources"].includes(path) },
+    { href: "/about", title: "About", icon: Info, active: path === "/about" },
   ];
   return (
     <>
@@ -96,6 +104,8 @@ export function AppShell({
   path,
   onBrief,
   onContract = false,
+  motionReady = true,
+  routeKey = path,
   children,
 }: AppShellProps) {
   const { search } = useLocationState();
@@ -104,6 +114,9 @@ export function AppShell({
     (["/infrastructure", "/flood-contracts"].includes(path) && Boolean(new URLSearchParams(search).get("contract")));
   const [searchOpen, setSearchOpen] = useState(false);
   const [navDrawerOpen, setNavDrawerOpen] = useState(false);
+  const mainRef = useRef<HTMLElement>(null);
+
+  useWorkspaceMotion(mainRef, { enabled: motionReady, routeKey });
 
   return (
     <div className="app-shell">
@@ -112,16 +125,18 @@ export function AppShell({
       </a>
 
       <aside className="sidebar brief-no-print">
-        <a className="sidebar-brand" href="/">
-          <span className="brand-mark" aria-hidden="true">
-            <Landmark size={16} />
-          </span>
-          <span className="brand-copy">
-            <span className="brand-name">Suri-Pondo</span>
-            <span className="brand-sub">Policy Decision Support</span>
-            <span className="brand-sub sidebar-team">Team Datum Puti</span>
-          </span>
-        </a>
+        <Tooltip content="Targeted Accountability, Transparency, and Administrative Governance for Local Disaster Funds">
+          <a className="sidebar-brand" href="/">
+            <span className="brand-mark" aria-hidden="true">
+              <Landmark size={16} />
+            </span>
+            <span className="brand-copy">
+              <span className="brand-name">TATAG-PONDO</span>
+              <span className="brand-sub">Policy Decision Support</span>
+              <span className="brand-sub sidebar-team">Team Datum Puti</span>
+            </span>
+          </a>
+        </Tooltip>
 
         <button
           type="button"
@@ -162,7 +177,7 @@ export function AppShell({
               <Dialog.Content className="drawer" aria-describedby={undefined}>
                 <div className="drawer-head">
                   <Dialog.Title className="brand-name">
-                    Suri-Pondo
+                    TATAG-PONDO
                   </Dialog.Title>
                   <Dialog.Close
                     className="spotlight-close"
@@ -186,7 +201,7 @@ export function AppShell({
             <span className="brand-mark" aria-hidden="true">
               <Landmark size={15} />
             </span>
-            <span className="brand-name">Suri-Pondo</span>
+            <span className="brand-name">TATAG-PONDO</span>
           </a>
         </div>
 
@@ -207,7 +222,7 @@ export function AppShell({
         hideTrigger
       />
 
-      <main id="workspace" className="main-stage">
+      <main ref={mainRef} id="workspace" className="main-stage">
         <div className="page-container">
           {children}
           <footer className="app-footer brief-no-print">

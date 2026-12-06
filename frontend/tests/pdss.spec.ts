@@ -42,6 +42,31 @@ const test = base.extend<{}, { workspace: string }>({
 
 test.use({ actionTimeout: 12_000 });
 
+test("contextual tooltips describe tabs on hover and keyboard focus", async ({ page, workspace }) => {
+  test.setTimeout(60_000);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(workspace);
+  const cutoff = page.getByRole("tab", { name: "Spending cutoffs" });
+  const tooltip = page.getByRole("tooltip");
+  await cutoff.hover({ position: { x: 5, y: 15 }, timeout: 30_000 });
+  await expect(tooltip).toContainText("40%, 50%, or 60%");
+  await expect(cutoff).toHaveAccessibleDescription(/40%, 50%, or 60%/);
+  await expect(cutoff).toHaveAttribute("data-state", "active");
+
+  await page.getByRole("link", { name: "Data & Methods", exact: true }).click();
+  const registry = page.getByRole("tab", { name: "Source Registry & Compliance" });
+  const coverage = page.getByRole("tab", { name: "Panel Coverage & Exclusions" });
+  await registry.focus();
+  await expect(tooltip).toContainText("recorded checksum");
+  await page.keyboard.press("ArrowRight");
+  await expect(coverage).toBeFocused();
+  await expect(coverage).toHaveAttribute("data-state", "active");
+  await expect(tooltip).toContainText("which were excluded");
+  await page.keyboard.press("Escape");
+  await expect(tooltip).toHaveCount(0);
+  await expect(coverage).toBeFocused();
+});
+
 test("overview rankings, scenario sensitivity, and map preserve the population denominator", async ({ page, workspace }) => {
   test.setTimeout(90_000);
   await page.goto(workspace);
@@ -188,67 +213,111 @@ test("three LGUs move from comparison through case evidence to a persisted two-a
     .getByRole("link", { name: "Open Case Workspace" }).click();
   await expect(page).toHaveURL(/\/case\?id=/);
   await expect(page.getByRole("heading", { name: "Cebu City", exact: true })).toBeVisible();
+  await page.getByRole("heading", { name: "Detailed Fiscal Figures, Population & ARI Tables" }).click();
   await expect(page.getByRole("heading", { name: "Population Context" })).toBeVisible();
-  await expect(page.getByText(/residents · PSA 2024/i)).toBeVisible();
+  await expect(page.getByRole("region", { name: "At a glance insights" }).getByText(/residents · PSA 2024/i)).toBeVisible();
   await expect(page.getByRole("heading", { name: "ARI Fiscal Composition" })).toBeVisible();
   await page.getByRole("tab", { name: "Procurement Context", exact: true }).click();
   const awards = page.getByRole("table", { name: "PhilGEPS awards" });
   await expect(awards.locator("tbody tr").first()).toBeVisible();
-  await expect(page.getByText(/Award ≠ payment, expenditure or delivery/)).toBeVisible();
+  await page.getByRole("button", { name: "Reconciliation note" }).focus();
+  await expect(page.getByRole("tooltip")).toContainText("Award ≠ payment, expenditure or delivery");
   await expect(awards.getByRole("columnheader", { name: "Funding-source status" })).toBeVisible();
 
-  await page.getByRole("link", { name: /^Hearing Agenda/ }).click();
-  await expect(page.getByText(/saved locally in this browser/)).toBeVisible();
-  await expect(page.getByRole("tab", { name: /Local LDRRMF Hearing Agenda \(3 LGUs\)/ })).toBeVisible();
-  await page.getByRole("button", { name: "Export JSON" }).waitFor();
-  await expect(page.getByRole("button", { name: "Export JSON" })).toBeEnabled();
-  const lastCase = page.getByRole("article", { name: "Caluya" });
-  await lastCase.getByRole("button", { name: "Remove" }).click();
-  await page.getByRole("searchbox", { name: "Quick-add LGU" }).fill("Caluya");
+  await page.getByRole("navigation", { name: "Workspace" }).getByRole("link", { name: /^Hearing Agenda/ }).click();
+  await expect(page.getByText("Saved in this browser")).toBeVisible();
+  const localTab = page.getByRole("tab", { name: "Local LDRRMF" });
+  const nationalTab = page.getByRole("tab", { name: "National DPWH" });
+  await expect(localTab).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("button", { name: "Review packet" })).toBeEnabled();
+
+  const shortlist = page.getByRole("region", { name: "Shortlist" });
+  const caseRow = (name: string) => shortlist.getByRole("button", { name: new RegExp(name) });
+  const editor = page.getByRole("region", { name: "Case editor" });
+  const card = editor.getByRole("article");
+  await caseRow("Caluya").click();
+  await editor.getByRole("button", { name: "Remove", exact: true }).click();
+  await expect(caseRow("Caluya")).toHaveCount(0);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(caseRow("Caluya")).toBeVisible();
+  await caseRow("Caluya").click();
+  await editor.getByRole("button", { name: "Remove", exact: true }).click();
+  await page.getByRole("button", { name: "Add LGUs" }).click();
+  await expect(page.getByRole("searchbox", { name: "Search LGUs to add" })).toBeFocused();
+  await page.getByRole("searchbox", { name: "Search LGUs to add" }).fill("Caluya");
   await page.getByRole("button", { name: "Add Caluya" }).click();
-  await expect(lastCase).toBeVisible();
-  await expect(lastCase.getByRole("group", { name: "Recommended hearing questions" }).getByRole("checkbox").first()).toBeVisible();
-  await page.getByRole("textbox", { name: "Hearing Title" }).fill("PDSS verification hearing");
-  const cards = page.getByRole("article");
-  const promoted = await cards.nth(1).getAttribute("aria-label");
+  await expect(card.getByRole("heading", { name: "Caluya" })).toBeVisible();
+  await page.getByRole("button", { name: "Add LGUs" }).click();
+  await expect(page.getByLabel("Hearing title", { exact: true })).toBeHidden();
+  await page.getByText("Session details", { exact: true }).click();
+  await page.getByLabel("Hearing title", { exact: true }).fill("PDSS verification hearing");
+
+  const rows = shortlist.locator(".hearing-shortlist-row");
+  const promoted = ((await rows.nth(1).locator("strong").textContent()) ?? "").trim();
   expect(promoted).toBeTruthy();
-  const card = page.getByRole("article", { name: promoted! });
+  await caseRow(promoted).click();
   await card.getByRole("button", { name: "Move up" }).click();
-  await expect(cards.first()).toHaveAttribute("aria-label", promoted!);
-  const question = card.getByRole("group", { name: "Recommended hearing questions" }).getByRole("checkbox").first();
-  const request = card.getByRole("group", { name: "Recommended documentary requests" }).getByRole("checkbox").first();
-  await expect(question).toBeChecked();
-  await expect(request).toBeChecked();
+  await expect(rows.first()).toContainText(promoted);
+  const showPreview = () => page.getByRole("button", { name: "Review packet" }).click();
+  const edit = () => page.getByRole("button", { name: "Edit packet" }).click();
+  const document = page.getByRole("region", { name: "Hearing document" });
+  await showPreview();
+  await expect(page.getByRole("button", { name: "Print A4 PDF" })).toBeEnabled();
+  await expect(document.getByRole("article")).toHaveCount(3);
+  await expect(document.getByRole("heading", { name: "Hearing questions" })).toHaveCount(0);
+  await expect(document.getByRole("heading", { name: "Document requests" })).toHaveCount(0);
+  await expect(document).toContainText("4,219,197.52");
+  await expect(document).toContainText("FY2024-LDRRMF-by-LGU.xlsx");
+  await edit();
+
+  const openFollowups = () => card.locator("summary").filter({ hasText: /^Follow-ups/ }).click();
+  await openFollowups();
+  const question = card.getByRole("group", { name: "Hearing questions" }).getByRole("checkbox").first();
+  const request = card.getByRole("group", { name: "Document requests" }).getByRole("checkbox").first();
+  await expect(question).not.toBeChecked();
+  await expect(request).not.toBeChecked();
   const questionText = (await question.evaluate((input: HTMLInputElement) => input.labels?.[0]?.querySelector("span")?.firstChild?.textContent))!;
   const requestText = (await request.evaluate((input: HTMLInputElement) => input.labels?.[0]?.querySelector("span")?.firstChild?.textContent))!;
-  await question.uncheck();
-  await request.uncheck();
+  await question.check();
   await card.getByRole("textbox", { name: "Custom question" }).fill("What did the committee verify?");
+  const otherCase = names.find((name) => name !== promoted)!;
+  await caseRow(otherCase).click();
+  await openFollowups();
+  await expect(card.getByRole("textbox", { name: "Custom question" })).toHaveValue("");
+  await caseRow(promoted).click();
+  await expect(card.getByRole("textbox", { name: "Custom question" })).toHaveValue("What did the committee verify?");
   await card.getByRole("button", { name: "Add question", exact: true }).click();
   await card.getByRole("textbox", { name: "Custom request" }).fill("Provide the certified committee minutes.");
   await card.getByRole("button", { name: "Add request", exact: true }).click();
-  const notes = "Reconcile obligations against signed records.";
+  await card.getByRole("textbox", { name: "Custom request" }).fill("Unsubmitted request");
+  const notes = "Reconcile obligations against signed records. " +
+    "Verify the dated work plans, approved purchase orders and corresponding disbursement records. ".repeat(19) +
+    "Confirm the final ledger entry.";
+  await card.getByText("Analyst notes", { exact: true }).click();
   await card.getByRole("textbox", { name: "Analyst deliberation notes" }).fill(notes);
 
-  const showPreview = () => page.getByRole("tab", { name: "Document Preview" }).click();
   async function verifyPreview() {
-    const document = page.getByRole("region", { name: "Hearing document" });
     await expect(document.getByRole("heading", { name: "PDSS verification hearing" })).toBeVisible();
     const casePreview = document.getByRole("article").first();
-    await expect(casePreview).toHaveAttribute("aria-label", promoted!);
-    for (const value of [notes, "What did the committee verify?", "Provide the certified committee minutes.", "Evidence, Source Provenance & Caveat", "FY2024-LDRRMF-by-LGU.xlsx", "wrongdoing"]) {
+    await expect(casePreview).toHaveAttribute("aria-label", promoted);
+    for (const value of [notes, questionText, "What did the committee verify?", "Provide the certified committee minutes.", "Evidence and sources", "FY2024-LDRRMF-by-LGU.xlsx"]) {
       await expect(casePreview).toContainText(value);
     }
-    for (const value of [questionText, requestText]) {
+    await expect(document).toContainText("wrongdoing");
+    for (const value of [requestText, "Unsubmitted request"]) {
       expect(value).toBeTruthy();
       await expect(casePreview).not.toContainText(value);
     }
+    const documentText = await casePreview.innerText();
+    expect(documentText.indexOf("Evidence and sources")).toBeLessThan(documentText.indexOf("Hearing questions"));
   }
   await showPreview();
   await verifyPreview();
+  await edit();
+  await expect(card.getByRole("textbox", { name: "Custom request" })).toHaveValue("Unsubmitted request");
   await page.reload();
   await expect(card.getByRole("textbox", { name: "Analyst deliberation notes" })).toHaveValue(notes);
-  await expect(question).not.toBeChecked();
+  await expect(question).toBeChecked();
   await expect(request).not.toBeChecked();
   await showPreview();
   await verifyPreview();
@@ -257,47 +326,210 @@ test("three LGUs move from comparison through case evidence to a persisted two-a
   expect(entries.map(({ lguName }: { lguName: string }) => lguName)).toContain(promoted);
   expect(entries[0].notes).toBe(notes);
 
-  for (const [label, suffix] of [["Export Markdown (.md)", ".md"], ["Export JSON", ".json"], ["Export CSV", ".csv"]]) {
+  const formats = [["Markdown (.md)", ".md"], ["JSON data", ".json"], ["CSV spreadsheet", ".csv"]] as const;
+  async function downloadPacket(label: string, filename: string) {
+    const moreFormats = page.getByRole("button", { name: "More formats" });
+    await moreFormats.click();
     const download = page.waitForEvent("download");
     await page.getByRole("button", { name: label, exact: true }).click();
     const file = await download;
-    expect(file.suggestedFilename()).toMatch(new RegExp(suffix.replace(".", "\\.") + "$"));
-    const content = await readFile((await file.path())!, "utf8");
+    expect(file.suggestedFilename()).toBe(filename);
+    return readFile((await file.path())!, "utf8");
+  }
+
+  for (const [label, suffix] of formats) {
+    const content = await downloadPacket(label, "local-ldrrmf-hearing-agenda" + suffix);
     expect(content).toContain(notes);
+    expect(content).toContain(questionText);
     expect(content).toContain("Provide the certified committee minutes.");
+    expect(content).not.toContain("Unsubmitted request");
   }
   const pdf = testInfo.outputPath("hearing-agenda.pdf");
-  await page.evaluate(() => document.fonts.ready);
+  await page.evaluate(() => window.document.fonts.ready);
   await page.pdf({ path: pdf, preferCSSPageSize: true });
   const info = execFileSync("pdfinfo", [pdf], { encoding: "utf8" });
   const printed = execFileSync("pdftotext", ["-layout", pdf, "-"], { encoding: "utf8" });
   expect(info).toMatch(/^Page size:\s+[\d.]+ x [\d.]+ pts \(A4\)$/m);
   expect(Number(info.match(/^Pages:\s+(\d+)$/m)?.[1])).toBeGreaterThan(1);
-  for (const text of [...names, notes, "Evidence, Source Provenance & Caveat", "FY2024-LDRRMF-by-LGU.xlsx", "4,219,197.52", "500,000.00"]) {
-    expect(printed.replace(/\s+/g, " ")).toContain(text);
+  for (const value of [...names, "Reconcile obligations against signed records.", "Confirm the final ledger entry.", "Evidence and sources", "FY2024-LDRRMF-by-LGU.xlsx", "4,219,197.52", "500,000.00"]) {
+    expect(printed.replace(/\s+/g, " ")).toContain(value);
   }
 
+  await edit();
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await expect.poll(() => page.evaluate(() => window.document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await expect(shortlist).toBeVisible();
+  await expect(editor).toBeHidden();
+  await caseRow(promoted).click();
+  await expect(editor.getByRole("heading", { name: promoted, exact: true })).toBeFocused();
+  await expect(shortlist).toBeHidden();
+  await editor.getByRole("button", { name: "Back to shortlist" }).click();
+  await expect(caseRow(promoted)).toBeFocused();
   await page.setViewportSize({ width: 1366, height: 768 });
+
   await page.getByRole("link", { name: "Infrastructure Review", exact: true }).click();
   const search = page.getByRole("searchbox", { name: "Search contracts" });
   await search.fill("22GP0062");
   await search.press("Enter");
   await page.getByRole("row").filter({ hasText: "22GP0062" }).getByRole("link", { name: "Review case" }).click();
-  await expect(page.getByRole("heading", { name: "22GP0062", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Add to National Review Packet" }).click();
-  await page.getByRole("link", { name: /^Hearing Agenda/ }).click();
-  await expect(page.getByRole("tab", { name: /Local LDRRMF Hearing Agenda \(3 LGUs\)/ })).toHaveAttribute("aria-selected", "true");
+  await expect(page).toHaveURL(/contract=22GP0062/);
+  await expect(page.getByRole("main").getByText("22GP0062", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Add to Review Packet" }).click();
+  await page.getByRole("link", { name: "Open review packet" }).click();
+  await expect(nationalTab).toHaveAttribute("aria-selected", "true");
+  await expect(card).toHaveAccessibleName("22GP0062");
+  await nationalTab.focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(localTab).toBeFocused();
+  await expect(localTab).toHaveAttribute("aria-selected", "true");
+  await expect(card).toHaveAccessibleName(promoted);
   await showPreview();
-  await expect(page.getByRole("region", { name: "Hearing document" })).not.toContainText("22GP0062");
-  await page.getByRole("tab", { name: /National DPWH Review Packet \(1 contract\)/ }).click();
-  const national = page.getByRole("region", { name: "Hearing document" });
-  await expect(national).toContainText("22GP0062");
-  await expect(national).toContainText("Payment data unavailable");
-  await expect(national.getByRole("rowheader", { name: "Contract cost" })).toBeVisible();
-  await expect(national.getByRole("rowheader", { name: "Program gap" })).toHaveCount(0);
-  for (const name of names) await expect(national).not.toContainText(name);
+  await expect(document).not.toContainText("22GP0062");
+  await nationalTab.click();
+  await expect(nationalTab).toHaveAttribute("aria-selected", "true");
+  await expect(document).toContainText("22GP0062");
+  await expect(document).toContainText("Payment data unavailable");
+  await expect(document.getByRole("rowheader", { name: "Contract cost" })).toBeVisible();
+  await expect(document.getByRole("heading", { name: "Hearing questions" })).toHaveCount(0);
+  await expect(document.getByRole("heading", { name: "Document requests" })).toHaveCount(0);
+  await expect(document).toContainText("DPWH contract snapshot");
+  await expect(document.getByRole("rowheader", { name: "Program gap" })).toHaveCount(0);
+  for (const name of names) await expect(document).not.toContainText(name);
+  for (const [label, suffix] of formats) {
+    const content = await downloadPacket(label, "national-dpwh-review-packet" + suffix);
+    expect(content).toContain("22GP0062");
+    expect(content).toContain("Payment data unavailable");
+    for (const name of names) expect(content).not.toContain(name);
+  }
+  const nationalPdf = testInfo.outputPath("national-review-packet.pdf");
+  await page.pdf({ path: nationalPdf, preferCSSPageSize: true });
+  const nationalPrinted = execFileSync("pdftotext", [nationalPdf, "-"], { encoding: "utf8" });
+  expect(nationalPrinted).toContain("22GP0062");
+  expect(nationalPrinted).toContain("Payment data unavailable");
+  for (const name of names) expect(nationalPrinted).not.toContain(name);
+
+  await edit();
+  await openFollowups();
+  const scheduleQuestion = card.getByRole("checkbox", { name: /116 days/ });
+  await expect(scheduleQuestion).not.toBeChecked();
+  await scheduleQuestion.check();
+  await showPreview();
+  await expect(document).toContainText("116 days after original target");
+  await expect(document.getByRole("heading", { name: "Document requests" })).toHaveCount(0);
+  await edit();
+  await page.getByRole("button", { name: "Defer", exact: true }).click();
+  await expect(page.getByText("All cases are deferred.", { exact: false })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Review packet" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Restore to packet" }).click();
+  await expect(page.getByRole("button", { name: "Review packet" })).toBeEnabled();
+});
+
+test("hearing shortlist handles long and duplicate names, missing values and failed browser saves", async ({ page, workspace }) => {
+  const key = "suri_pondo_hearing_agenda_v1";
+  await page.addInitScript((key) => {
+    const entry = {
+      year: 2024, region: "Eastern Visayas", lguType: "Municipality", result: "Unable to assess",
+      earlierPct: null, latestPct: null, programGapPhp: null, gapAriPct: null, gapPerResidentPhp: null,
+      population: null, populationYear: null, statutoryFlags: [], summaryFinding: "The source does not report a usable figure.",
+      recommendedQuestions: [], recommendedRequests: [], sources: [],
+      evidence: { appropriation: "Unavailable", expenditure: "Unavailable", income: "Unavailable", populationCaveat: "Unavailable", statutoryNotes: [], incomeSources: [] },
+      selectedQuestionIds: [], selectedRequestIds: [], customQuestions: [], customRequests: [], notes: "",
+      addedAt: "2026-12-07T00:00:00Z",
+    };
+    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({
+      localCases: [
+        { ...entry, caseId: "isidro-samar", lguName: "San Isidro", province: "Northern Samar" },
+        { ...entry, caseId: "isidro-leyte", lguName: "San Isidro", province: "Leyte", deferred: true },
+        ...Array.from({ length: 211 }, (_, index) => ({
+          ...entry, caseId: "audit-" + index, lguName: index === 210 ? "Island Garden City of Samal" : "Test case " + (index + 1),
+          province: index === 210 ? "Davao del Norte" : "Leyte",
+        })),
+      ],
+    }));
+    const original = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (name, value) {
+      if (name === key && document.documentElement.dataset.failAgendaSave === "true") {
+        throw new DOMException("Simulated full storage", "QuotaExceededError");
+      }
+      return original.call(this, name, value);
+    };
+  }, key);
+
+  await page.setViewportSize({ width: 320, height: 760 });
+  await page.goto(workspace + "/hearing-agenda");
+  const shortlist = page.getByRole("region", { name: "Shortlist" });
+  const editor = page.getByRole("region", { name: "Case editor" });
+  const filter = page.getByRole("searchbox", { name: "Search shortlist" });
+  await expect(shortlist).toBeInViewport();
+  await expect(page.getByText("212 included", { exact: true })).toBeVisible();
+  await expect(page.getByText("1 deferred", { exact: true })).toBeVisible();
+  await filter.fill("San Isidro");
+  await expect(shortlist.getByRole("button", { name: /San Isidro/ })).toHaveCount(2);
+  await expect(shortlist.getByRole("button", { name: /San Isidro.*Northern Samar/ })).toBeVisible();
+  await expect(shortlist.getByRole("button", { name: /San Isidro.*Leyte/ })).toBeVisible();
+  await filter.fill("Davao del Norte");
+  const samal = shortlist.getByRole("button", { name: /Island Garden City of Samal/ });
+  await samal.click();
+  await expect(editor.locator("dd").first()).toHaveText("Unavailable");
+  await expect(page.locator(".hearing-case")).toHaveCount(1);
+  await page.evaluate(() => { document.documentElement.dataset.failAgendaSave = "true"; });
+  const note = "Verify https://documents.example.org/2024/CertifiedLocalDisasterRiskReductionAndManagementFundFinancialStatement";
+  const notes = editor.getByRole("textbox", { name: "Analyst deliberation notes" });
+  await editor.getByText("Analyst notes", { exact: true }).click();
+  await notes.fill(note);
+  await expect(page.getByRole("alert")).toContainText("Changes are unsaved");
+  await expect(page.getByText("Saved in this browser")).toHaveCount(0);
+  await page.evaluate(() => { delete document.documentElement.dataset.failAgendaSave; });
+  await page.getByRole("button", { name: "Retry save" }).click();
+  await expect(page.getByText("Saved in this browser")).toBeVisible();
+  await page.reload();
+  await filter.fill("Davao del Norte");
+  await samal.click();
+  await expect(notes).toHaveValue(note);
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});
+
+test("hearing contract suggestions honor the docket cutoff and preserve saved follow-ups", async ({ page, workspace }) => {
+  test.setTimeout(90_000);
+  await page.goto(workspace + "/infrastructure?q=22GP0062&threshold_days=150");
+  await page.getByRole("button", { name: "Add 22GP0062 to national review packet" }).click();
+  await page.evaluate(() => {
+    const key = "suri_pondo_hearing_agenda_v1";
+    const saved = JSON.parse(localStorage.getItem(key)!);
+    saved.nationalContracts.push({
+      ...saved.nationalContracts[0],
+      contractId: "22GP0056",
+      thresholdDays: undefined,
+      selectedQuestionIds: ["q_schedule"],
+      customQuestions: ["Check the previous committee minutes."],
+      selectedRequestIds: ["r_coa_dpwh"],
+      notes: "Carry forward the previous session’s follow-up.",
+    });
+    localStorage.setItem(key, JSON.stringify(saved));
+  });
+  await page.goto(workspace + "/hearing-agenda?packet=national");
+  const editor = page.getByRole("region", { name: "Case editor" });
+  await expect(editor.getByRole("link", { name: "View contract evidence" })).toHaveAttribute("href", /threshold_days=150/);
+  const response = page.waitForResponse((res) => res.url().includes("/api/flood-contracts/22GP0062?threshold_days=150"));
+  await editor.locator("summary").filter({ hasText: /^Follow-ups/ }).click();
+  expect((await response).ok()).toBe(true);
+  const awardQuestion = editor.getByRole("checkbox", { name: /Recorded award-to-ABC ratio/ });
+  await expect(awardQuestion).toBeVisible();
+  await expect(awardQuestion).not.toBeChecked();
+  await expect(editor.getByText(/after original target/)).toHaveCount(0);
+  await awardQuestion.check();
+
+  await page.getByRole("button", { name: "Review packet" }).click();
+  const document = page.getByRole("region", { name: "Hearing document" });
+  const current = document.getByRole("article", { name: "22GP0062" });
+  const legacy = document.getByRole("article", { name: "22GP0056" });
+  await expect(current).toContainText("Recorded award-to-ABC ratio");
+  await expect(current).toContainText("DPWH contract snapshot");
+  await expect(current.getByRole("heading", { name: "Document requests" })).toHaveCount(0);
+  await expect(legacy).toContainText("Which approved schedules, extensions, and accomplishment records");
+  await expect(legacy).toContainText("Obtain the signed contract");
+  await expect(legacy).toContainText("Check the previous committee minutes.");
+  await expect(legacy).toContainText("Carry forward the previous session’s follow-up.");
 });
 
 test("data methods exposes checksums, keyboard tabs, empty filings and browser history", async ({ page, workspace }) => {
@@ -325,7 +557,7 @@ test("data methods exposes checksums, keyboard tabs, empty filings and browser h
   const coverage = page.getByRole("tab", { name: "Panel Coverage & Exclusions" });
   const methods = page.getByRole("tab", { name: "Methodology & Formulas" });
   const filings = page.getByRole("tab", { name: "Raw Source Filings" });
-  await registryTab.focus();
+  await registryTab.click({ timeout: 30_000 });
   await page.keyboard.press("ArrowRight");
   await expect(coverage).toBeFocused();
   await expect(coverage).toHaveAttribute("aria-selected", "true");

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import L from "leaflet";
 import type { Feature, FeatureCollection, Geometry } from "geojson";
-import "leaflet/dist/leaflet.css";
+import { createFiscalMap, mapAmountColors, mapBoundaryAttribution, mapBoundaryStyle } from "./lib/mapPresentation";
 
 export type FiscalRecord = {
   centavos: number;
@@ -12,6 +12,7 @@ export type FiscalRecord = {
 export type Metric = "allotment" | "release" | "receipt" | "compliance";
 export type MapRow = {
   name: string;
+  kind?: MapKind;
   allotment: number;
   release: FiscalRecord | null;
   receipt: FiscalRecord | null;
@@ -24,9 +25,9 @@ export const pesos = new Intl.NumberFormat("en-PH", {
   style: "currency", currency: "PHP", maximumFractionDigits: 2, minimumFractionDigits: 0,
 });
 export const statusColors: Record<string, string> = {
-  "Compliant": "#16805e",
-  "Confirmed non-compliance": "#ac3533",
-  "Insufficient evidence": "#8796a8",
+  "Compliant": "#3d6b58",
+  "Confirmed non-compliance": "#8f3d3d",
+  "Insufficient evidence": "#94a3b8",
 };
 const amountBands = {
   Province: [2e9, 3e9, 5e9],
@@ -35,16 +36,27 @@ const amountBands = {
   Barangay: [3e6, 4e6, 6e6],
 };
 export type MapKind = keyof typeof amountBands;
-const bandColors = ["#c0dce2", "#78adb9", "#38798a", "#164e63"];
-const zeroColor = "#f6db9a";
-const unavailableColor = "#b7bdc6";
+export type MapScopeKind = MapKind | "All LGU types";
+const bandColors = mapAmountColors;
+const zeroColor = "#f4f4f5";
+const unavailableColor = "#e4e4e7";
 const compactPesos = new Intl.NumberFormat("en-PH", {
   style: "currency", currency: "PHP", notation: "compact", maximumFractionDigits: 1,
 });
 
-export function mapLegend(kind: MapKind, metric: Metric): [string, string][] {
+export function mapLegend(kind: MapScopeKind, metric: Metric): [string, string][] {
   if (metric === "compliance") {
     return Object.entries(statusColors).map(([label, color]) => [color, label]);
+  }
+  if (kind === "All LGU types") {
+    return [
+      [zeroColor, "₱0"],
+      [bandColors[0], "Lower (tier-relative)"],
+      [bandColors[1], "Moderate"],
+      [bandColors[2], "High"],
+      [bandColors[3], "Highest (tier-relative)"],
+      [unavailableColor, "Unavailable"],
+    ];
   }
   const [low, middle, high] = amountBands[kind].map((amount) => compactPesos.format(amount));
   return [
@@ -63,32 +75,34 @@ function metricAmount(row: MapRow, metric: Exclude<Metric, "compliance">) {
   return record ? record.centavos / 100 : null;
 }
 
-function color(row: MapRow, kind: MapKind, metric: Metric) {
+function color(row: MapRow, kind: MapScopeKind, metric: Metric) {
   if (metric === "compliance") return statusColors[row.status] ?? unavailableColor;
   const amount = metricAmount(row, metric);
   if (amount == null) return unavailableColor;
   if (amount === 0) return zeroColor;
-  const index = amountBands[kind].findIndex((upper) => amount < upper);
+  const effectiveKind: MapKind = row.kind ?? (kind === "All LGU types" ? "Province" : kind);
+  const index = amountBands[effectiveKind].findIndex((upper) => amount < upper);
   return bandColors[index === -1 ? bandColors.length - 1 : index];
 }
 
 function tooltipText(row: MapRow, metric: Metric) {
-  if (metric === "compliance") return `${row.name} · Compliance status: ${row.status}`;
+  const prefix = row.kind ? `${row.name} (${row.kind})` : row.name;
+  if (metric === "compliance") return `${prefix} · Compliance status: ${row.status}`;
   const labels = { allotment: "Allotment", release: "Release", receipt: "Confirmed receipt" };
   const amount = metricAmount(row, metric);
-  return `${row.name} · ${labels[metric]}: ${amount == null ? "Unavailable" : pesos.format(amount)}`;
+  return `${prefix} · ${labels[metric]}: ${amount == null ? "Unavailable" : pesos.format(amount)}`;
 }
 
-function layerStyle(row: MapRow, kind: MapKind, metric: Metric, selected: boolean): L.PathOptions {
+function layerStyle(row: MapRow, kind: MapScopeKind, metric: Metric, selected: boolean): L.PathOptions {
   return {
-    color: selected ? "#b66c0c" : "#f6f7f9", weight: selected ? 3 : 1,
-    fillColor: color(row, kind, metric), fillOpacity: selected ? 1 : 0.86,
+    ...mapBoundaryStyle(selected),
+    fillColor: color(row, kind, metric),
   };
 }
 
 export default function BudgetMap({ data, kind, metric, selected, onSelect }: {
   data: MapData;
-  kind: MapKind;
+  kind: MapScopeKind;
   metric: Metric;
   selected: string;
   onSelect: (id: string, page: number) => void;
@@ -102,10 +116,9 @@ export default function BudgetMap({ data, kind, metric, selected, onSelect }: {
 
   useEffect(() => {
     if (!container.current) return;
-    const instance = L.map(container.current, { zoomSnap: 0.25, scrollWheelZoom: false })
-      .setView([12.4, 122], 5);
+    const instance = createFiscalMap(container.current, 0.25);
     instance.attributionControl.addAttribution(
-      'Allotments: <a href="https://compass.gov.ph">DBM COMPASS</a> / <a href="https://www.dbm.gov.ph/wp-content/uploads/Issuances/2025/Local-Budget-Memorandum/LOCAL-BUDGET-MEMORANDUM-NO-92B.pdf">LBM No. 92-B</a> · Boundaries © NAMRIA & PSA via <a href="https://data.humdata.org/dataset/cod-ab-phl">OCHA HDX</a> (<a href="https://creativecommons.org/licenses/by/3.0/igo/">CC BY 3.0 IGO</a>) &amp; <a href="https://github.com/faeldon/philippines-json-maps/releases/tag/v1.1.1">J. Faeldon (MIT)</a>',
+      `Allotments: <a href="https://compass.gov.ph">DBM COMPASS</a> / <a href="https://www.dbm.gov.ph/wp-content/uploads/Issuances/2025/Local-Budget-Memorandum/LOCAL-BUDGET-MEMORANDUM-NO-92B.pdf">LBM No. 92-B</a> · Boundaries © ${mapBoundaryAttribution}`,
     );
     map.current = instance;
     const observer = new ResizeObserver(() => instance.invalidateSize());
@@ -152,5 +165,5 @@ export default function BudgetMap({ data, kind, metric, selected, onSelect }: {
     });
   }, [data, metric]);
 
-  return <div className="budget-map" ref={container} role="region" aria-label="LGU boundaries map" />;
+  return <div className="budget-map fiscal-map" ref={container} role="region" aria-label="LGU boundaries map" />;
 }

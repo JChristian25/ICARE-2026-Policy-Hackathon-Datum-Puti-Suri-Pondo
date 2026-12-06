@@ -1,14 +1,19 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import gsap from "gsap";
 import * as Tabs from "@radix-ui/react-tabs";
 import { useQuery } from "@tanstack/react-query";
 import { ChartsReferenceLine } from "@mui/x-charts/ChartsReferenceLine";
+import { BarChart } from "@mui/x-charts/BarChart";
 import { LineChart } from "@mui/x-charts/LineChart";
-import { ArrowLeft, ChevronLeft, ChevronRight, Copy, GitCompareArrows, Printer } from "lucide-react";
+import { PieChart } from "@mui/x-charts/PieChart";
+import { ArrowLeft, ArrowUpRight, ChevronLeft, ChevronRight, Copy, Files, GitCompareArrows, Info, Mountain, Printer, ReceiptText, Users } from "lucide-react";
 import { Button } from "./components/ui/button";
 import { BriefTimeline } from "./BriefTimeline";
 import { ErrorState, LoadingState } from "./components/ui/StatePanel";
 import { PageHeader } from "./components/ui/PageHeader";
 import { AuthorityTag, ScreeningBadge, UnavailableTag } from "./components/ui/StatusBadge";
+import { SourceCitationPill } from "./components/ui/SourceCitationPill";
+import { Tooltip } from "./components/ui/Tooltip";
 import { UtilMeter } from "./components/ui/UtilMeter";
 import { agendaStore, useHearingAgenda } from "./lib/agendaStore";
 import { fetchJson, queryClient, queryKeys } from "./lib/api";
@@ -206,8 +211,11 @@ function FiscalCompositionPanel({ composition }: { composition: FiscalCompositio
         <p><UnavailableTag>ARI composition unavailable</UnavailableTag> {reason}</p>
       )}
       {source && (
-        <div className="brief-sources">
-          <p>{source.dataset} · FY{source.fiscal_year} · {source.file} · sheet {source.sheet}</p>
+        <div style={{ marginTop: 10 }}>
+          <SourceCitationPill
+            label={`Source: ${source.dataset} FY${source.fiscal_year}`}
+            content={`${source.dataset} · FY${source.fiscal_year} · ${source.file} · sheet ${source.sheet}`}
+          />
         </div>
       )}
     </section>
@@ -262,7 +270,7 @@ function FilingHistory({ series, rows, id }: { series: HistoryPoint[]; rows: Row
                 {
                   data: plotted,
                   label: "Program utilization",
-                  color: "#164e63",
+                  color: "#18181b",
                   area: false,
                   curve: "linear",
                   connectNulls: false,
@@ -291,10 +299,15 @@ function FilingHistory({ series, rows, id }: { series: HistoryPoint[]; rows: Row
             </LineChart>
           </div>
         </div>
-        <figcaption className="brief-rule">
-          * FY2025 preliminary. {excluded.length
-            ? `Breaks indicate excluded years: ${excluded.map(({ fiscal_year, reason }) => `FY${fiscal_year} (${reason ?? "utilization unavailable"})`).join(", ")}.`
-            : "All eight years have usable program utilization figures."}
+        <figcaption style={{ marginTop: 8 }}>
+          <SourceCitationPill
+            label="* FY2025 preliminary · coverage notes"
+            content={
+              excluded.length
+                ? `* FY2025 preliminary. Breaks indicate excluded years: ${excluded.map(({ fiscal_year, reason }) => `FY${fiscal_year} (${reason ?? "utilization unavailable"})`).join(", ")}.`
+                : "* FY2025 preliminary. All eight years have usable program utilization figures."
+            }
+          />
         </figcaption>
       </figure>
       {outliers.length > 0 && (
@@ -341,7 +354,12 @@ function PopulationPanel({ population, year }: { population?: PopulationContext;
           <dl className="brief-population-metrics">
             {metrics.map(({ label, value }) => <div key={label}><dt>{label}</dt><dd>{formatPerResident(value)}</dd></div>)}
           </dl>
-          <p className="brief-rule">Not a household entitlement, benefit, or loss estimate.</p>
+          <div style={{ marginTop: 10 }}>
+            <SourceCitationPill
+              label="Methodology note"
+              content="Not a household entitlement, benefit, or loss estimate."
+            />
+          </div>
         </>
       ) : (
         <>
@@ -402,7 +420,12 @@ function ProcurementPanel({ context }: { context?: ProcurementContext }) {
       )}
       {available && (
         <>
-          <p className="brief-rule">Award ≠ payment, expenditure or delivery. Verify each through its respective records. The pilot provides no reconciliation ratio to BLGF filings.</p>
+          <div style={{ marginBottom: 10 }}>
+            <SourceCitationPill
+              label="Reconciliation note"
+              content="Award ≠ payment, expenditure or delivery. Verify each through its respective records. The pilot provides no reconciliation ratio to BLGF filings."
+            />
+          </div>
           <div className="brief-procurement-toolbar">
             <label>Search awards<input type="search" value={search} onChange={(event) => setSearch(event.target.value)} /></label>
             <label>Match strength<select value={match} onChange={(event) => setMatch(event.target.value)}>
@@ -451,30 +474,72 @@ function ProcurementPanel({ context }: { context?: ProcurementContext }) {
 }
 
 function SourceProvenance({ brief }: { brief: LguCaseBrief }) {
+  const filings = [...new Set([...brief.sources, ...(brief.income_sources ?? [])])];
   const population = brief.population_context?.source;
   const procurement = brief.procurement_context?.source;
   const hazard = brief.hazard_context;
   return (
-    <section className="brief-source-panel">
-      <h2>Source Provenance &amp; Raw Citations</h2>
-      <h3>BLGF LIFT &amp; eSRE</h3>
-      <ul className="brief-evidence-notes">
-        {[...new Set([...brief.sources, ...(brief.income_sources ?? [])])].map((source) => <li key={source}>{source}</li>)}
-      </ul>
-      <p>ICARE 2026 Policy Hackathon Open Data Repository (UP-NCPAG GRIT Labs) / BLGF LIFT &amp; eSRE.</p>
-      <h3>PSA population</h3>
-      <p>{population ? <><a href={population.url}>{population.label}</a> · {population.snapshot}</> : "PSA population attribution unavailable for this filing."}</p>
-      <h3>PhilGEPS award notices</h3>
-      <p>{procurement ? <><a href={procurement.url}>{procurement.label}</a> · Retrieved {procurement.retrieved_date}</> : "No PhilGEPS source is attached to this filing."}</p>
-      {hazard && <>
-        <h3>Hazard context</h3>
-        {hazard.status === "available" && hazard.indicator_label && (
-          <p>{hazard.indicator_label} · {hazard.value == null ? "Unavailable" : `${number.format(hazard.value)} ${hazard.unit ?? ""}`}</p>
-        )}
-        <p>{hazard.status === "unavailable" && <UnavailableTag>Hazard evidence unavailable</UnavailableTag>} {hazard.note}</p>
-        {hazard.source && <p><a href={hazard.source.url}>{hazard.source.label}</a></p>}
-      </>}
-    </section>
+    <div className="brief-source-panel">
+      <div className="brief-source-grid">
+        <article className="brief-source-filings">
+          <header>
+            <h3><Files size={18} aria-hidden="true" /> BLGF fiscal filings</h3>
+            <p>BLGF LIFT &amp; eSRE · ICARE 2026 Open Data Repository (UP-NCPAG GRIT Labs)</p>
+          </header>
+          {filings.length ? (
+            <ul role="list">
+              {filings.map((source) => {
+                const separator = source.indexOf(" · ");
+                return (
+                  <li key={source}>
+                    {separator === -1 ? source : <>
+                      <strong>{source.slice(0, separator)}</strong>
+                      <span>{source.slice(separator + 3)}</span>
+                    </>}
+                  </li>
+                );
+              })}
+            </ul>
+          ) : <p className="brief-source-empty">No BLGF workbook citations are included for this case.</p>}
+        </article>
+        <div className="brief-source-context">
+          <section>
+            <Users size={18} aria-hidden="true" />
+            <div>
+              <h3>PSA population</h3>
+              {population ? <>
+                <a href={population.url}>{population.label} <ArrowUpRight size={14} aria-hidden="true" /></a>
+                <p>Snapshot <time dateTime={population.snapshot}>{population.snapshot}</time></p>
+              </> : <p>Population source details are unavailable for this filing.</p>}
+            </div>
+          </section>
+          <section>
+            <ReceiptText size={18} aria-hidden="true" />
+            <div>
+              <h3>PhilGEPS award notices</h3>
+              {procurement ? <>
+                <a href={procurement.url}>{procurement.label} <ArrowUpRight size={14} aria-hidden="true" /></a>
+                <p>Retrieved <time dateTime={procurement.retrieved_date}>{procurement.retrieved_date}</time></p>
+              </> : <p>No PhilGEPS source is attached to this filing.</p>}
+            </div>
+          </section>
+          {hazard && (
+            <section>
+              <Mountain size={18} aria-hidden="true" />
+              <div>
+                <h3>Hazard context</h3>
+                {hazard.status === "unavailable" && <UnavailableTag>Hazard evidence unavailable</UnavailableTag>}
+                {hazard.status === "available" && hazard.indicator_label && (
+                  <p>{hazard.indicator_label} · {hazard.value == null ? "Unavailable" : `${number.format(hazard.value)} ${hazard.unit ?? ""}`}</p>
+                )}
+                <p>{hazard.note}</p>
+                {hazard.source && <a href={hazard.source.url}>{hazard.source.label} <ArrowUpRight size={14} aria-hidden="true" /></a>}
+              </div>
+            </section>
+          )}
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -498,6 +563,7 @@ function IdentityNotice({ match, year }: { match: SpellingMatch; year: number })
 }
 
 function CaseBrief({ id }: { id: string }) {
+  const rootRef = useRef<HTMLElement>(null);
   const { data: brief, error, refetch } = useQuery({
     queryKey: queryKeys.brief(id),
     queryFn: ({ signal }) => fetchJson<LguCaseBrief>("/api/brief?" + new URLSearchParams({ id }), signal),
@@ -506,6 +572,25 @@ function CaseBrief({ id }: { id: string }) {
   const [copyStatus, setCopyStatus] = useState("");
   const [compareStatus, setCompareStatus] = useState("");
   const back = <a href={lastAgendaHref()} className="brief-back"><ArrowLeft size={15} aria-hidden="true" /> Back to Priority Explorer</a>;
+
+  useEffect(() => {
+    if (!brief || !rootRef.current) return;
+    const mm = gsap.matchMedia();
+    mm.add("(prefers-reduced-motion: no-preference)", () => {
+      const ctx = gsap.context(() => {
+        gsap.from(".brief-glance-card", {
+          y: 10,
+          autoAlpha: 0,
+          duration: 0.34,
+          stagger: 0.045,
+          ease: "power2.out",
+          clearProps: "transform,opacity,visibility",
+        });
+      }, rootRef);
+      return () => ctx.revert();
+    });
+    return () => mm.revert();
+  }, [brief]);
 
   if (error) return <section className="case-brief"><div className="brief-tools">{back}</div><ErrorState message={error.message} onRetry={() => void refetch()} /></section>;
   if (!brief) return <section className="case-brief"><LoadingState label="Loading fiscal brief…" /></section>;
@@ -563,7 +648,7 @@ function CaseBrief({ id }: { id: string }) {
   }
 
   return (
-    <article className="case-brief lgu-case-brief">
+    <article ref={rootRef} className="case-brief lgu-case-brief">
       <div className="brief-tools brief-no-print">
         {back}
         {triage && (
@@ -581,73 +666,312 @@ function CaseBrief({ id }: { id: string }) {
 
       <PageHeader
         title={lguName}
-        authority={<AuthorityTag>Local LDRRMF</AuthorityTag>}
-        period={period + (year === 2025 ? " · FY2025 preliminary" : "")}
-        subtitle={`${province} · ${region} · ${lguType} · PSGC ${population_context?.psgc ?? row.psgc ?? "unavailable"} · ${population_context?.income_class ?? row.income_class ?? "Income class unavailable"}`}
         badge={<ScreeningBadge result={row.Result} flags={row["Statutory flags"]} />}
+        subtitle={
+          <div className="brief-header-meta">
+            <AuthorityTag>Local LDRRMF</AuthorityTag>
+            <span>{period + (year === 2025 ? " · FY2025 preliminary" : "")}</span>
+            <span>·</span>
+            <span>{province} · {region} · {lguType}</span>
+            <span>·</span>
+            <span>PSGC {population_context?.psgc ?? row.psgc ?? "unavailable"} · {population_context?.income_class ?? row.income_class ?? "Income class unavailable"}</span>
+          </div>
+        }
+        actions={
+          <div className="brief-case-actions brief-no-print">
+            <Button type="button" size="sm" aria-pressed={inAgenda} onClick={toggleAgenda}>
+              {inAgenda ? "In Hearing Agenda ✓" : "Add to Hearing Agenda"}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              aria-pressed={inCompare}
+              onClick={() => {
+                const result = agendaStore.toggleCompare(id);
+                setCompareStatus(result.limitReached ? "Compare supports up to four cases." : "");
+              }}
+            >
+              <GitCompareArrows aria-hidden="true" /> {inCompare ? "In Compare ✓" : "Compare"}
+            </Button>
+            {compareIds.length >= 2 && <a className="btn btn-sm" href={compareHref(compareIds)}>Compare ({compareIds.length})</a>}
+            <Button type="button" size="sm" variant="outline" onClick={() => window.print()}>
+              <Printer aria-hidden="true" /> Print
+            </Button>
+            {compareStatus && <span className="brief-status-inline" role="status">{compareStatus}</span>}
+          </div>
+        }
       />
 
-      <div className="brief-case-actions brief-no-print">
-        <Button type="button" aria-pressed={inAgenda} onClick={toggleAgenda}>{inAgenda ? "In Hearing Agenda ✓" : "Add to Hearing Agenda"}</Button>
-        <Button type="button" variant="outline" aria-pressed={inCompare} onClick={() => {
-          const result = agendaStore.toggleCompare(id);
-          setCompareStatus(result.limitReached ? "Compare supports up to four cases." : "");
-        }}><GitCompareArrows aria-hidden="true" /> {inCompare ? "In Compare ✓" : "Compare"}</Button>
-        {compareIds.length >= 2 && <a href={compareHref(compareIds)}>Open comparison ({compareIds.length})</a>}
-        <Button type="button" variant="outline" onClick={() => window.print()}><Printer aria-hidden="true" /> Print 1-Page Brief</Button>
-        <span role="status">{compareStatus}</span>
-      </div>
-
-      <section className={`brief-case-section brief-question${flagged ? " is-flagged" : ""}`}>
-        <h2>Screening Result &amp; Utilization</h2>
-        <p className="brief-question-text">{brief.summary_finding}</p>
-        <div className="brief-kpi-strip brief-no-print">
-          {[{ fy: year - 1, pct: earlierPct, label: "Earlier" }, { fy: year, pct: latestPct, label: "Latest" }].map(({ fy, pct, label }) => (
-            <div key={fy} className="brief-kpi">
-              <span>{label} · FY{fy} program utilization</span>
-              {pct === null ? <UnavailableTag>Utilization unavailable</UnavailableTag> : <>
-                <strong>{formatPct(pct)}</strong>
-                <UtilMeter pct={pct} showCutoffLabel />
-              </>}
-            </div>
-          ))}
-          <div className="brief-kpi"><span>FY{year} reported program gap</span><strong>{formatPhp(gapPhp)}</strong></div>
-          <div className="brief-kpi"><span>Gap / regular income</span><strong>{formatPct(gapAri, 2)}</strong></div>
-        </div>
-        <p className="brief-rule">The review rule applies when reported utilization of the 70% program appropriation is below 50% in both years. The program gap is appropriation minus reported expenditure. It does not measure cash on hand.</p>
-        {spelling_match && <IdentityNotice match={spelling_match} year={year} />}
-        <h3>Statutory flags &amp; reconciliation</h3>
-        {!!flags.length && <ul className="brief-flag-list brief-no-print">
-          {flags.map((flag) => <li key={flag} className="badge badge-warn">{flag}</li>)}
-        </ul>}
-        <ul className="brief-evidence-notes">
-          {brief.notes.map((note) => <li key={note}>{note}</li>)}
-          {brief.stf_reversion_note && <li>{brief.stf_reversion_note}</li>}
-          <li>Confirm the State of Calamity declaration before assessing a QRF drawdown (RA 10121 §21 and JMC No. 2013-1). Check unused MOOE, QRF and continuing capital outlay under COA Circular No. 2012-002.</li>
-        </ul>
-        <p className="brief-print-question"><strong>Hearing question.</strong> {brief.question}</p>
+      <section className={`brief-verdict-bar${flagged ? " is-flagged" : ""}`} aria-label="Key takeaway">
+        <p className="brief-verdict-text">{brief.summary_finding}</p>
+        <Tooltip
+          content="The review rule applies when reported utilization of the 70% program appropriation is below 50% in both years. The program gap is appropriation minus reported expenditure and does not measure cash on hand."
+        >
+          <span className="brief-rule-pill">
+            <Info size={13} aria-hidden="true" /> 50% rule &amp; gap definition
+          </span>
+        </Tooltip>
       </section>
 
-      <section className="brief-case-section">
-        <h2 id="brief-fiscal-figures" tabIndex={-1}>Financial Evidence, Population &amp; ARI Fiscal Context</h2>
-        <DataTable rows={brief.figures} columns={fiscalColumns} label="Reported fiscal figures" highlightProgram />
-        <div className="brief-print-only brief-sources">
-          {brief.sources.map((source) => <p key={source}>{source}</p>)}
+      <section className="brief-glance-grid brief-no-print" aria-label="At a glance insights">
+        <div className="surface brief-glance-card">
+          <span className="brief-glance-label">FY{year} Program gap</span>
+          <strong className="brief-glance-value">{formatPhp(gapPhp)}</strong>
+          <span className="brief-glance-sub">
+            {gapAri != null ? `${formatPct(gapAri, 2)} of annual regular income` : "Share of ARI unavailable"}
+          </span>
         </div>
-        <div className="brief-context-grid brief-no-print">
-          <PopulationPanel population={population_context} year={year} />
-          <FiscalCompositionPanel composition={brief.fiscal_composition} />
+
+        <div className="surface brief-glance-card">
+          <span className="brief-glance-label">2-year program utilization</span>
+          {earlierPct === null && latestPct === null ? (
+            <UnavailableTag>Utilization unavailable</UnavailableTag>
+          ) : (
+            <>
+              <strong className="brief-glance-value">
+                {formatPct(earlierPct)} → {formatPct(latestPct)}
+              </strong>
+              {latestPct !== null && <UtilMeter pct={latestPct} showCutoffLabel />}
+            </>
+          )}
+        </div>
+
+        <div className="surface brief-glance-card">
+          <span className="brief-glance-label">Per-resident gap</span>
+          <strong className="brief-glance-value">
+            {population_context?.status === "available"
+              ? formatPerResident(population_context.gap_per_resident_php)
+              : "Unavailable"}
+          </strong>
+          <span className="brief-glance-sub">
+            {population_context?.status === "available"
+              ? `${formatInt(population_context.population)} residents · PSA ${population_context.reference_year ?? 2024}`
+              : "No verified PSA population match"}
+          </span>
+        </div>
+
+        <div className="surface brief-glance-card">
+          <span className="brief-glance-label">Statutory flags</span>
+          <strong className="brief-glance-value">
+            {flags.length ? `${flags.length} flag${flags.length === 1 ? "" : "s"}` : "No auto flags"}
+          </strong>
+          <span className="brief-glance-sub">
+            {flags.length ? flags.join(" · ") : "QRF & COA Circ. 2012-002 check"}
+          </span>
+        </div>
+      </section>
+
+      {spelling_match && <IdentityNotice match={spelling_match} year={year} />}
+
+      {(() => {
+        const parseMoneyM = (val: Cell | undefined) => {
+          const n = Number(String(val ?? "").replace(/[^0-9.-]/g, ""));
+          return Number.isFinite(n) ? n / 1_000_000 : 0;
+        };
+        const programRows = brief.figures.filter((r) => String(r["Component"] ?? "").startsWith("70%"));
+        const fyLabels = programRows.map((r) => `FY${r["FY"]}`);
+        const appropriated = programRows.map((r) => parseMoneyM(r["Appropriated"]));
+        const spent = programRows.map((r) => parseMoneyM(r["Reported spent"]));
+        const histSeries = brief.history_series;
+        const histValues = histSeries.map((p) => p.program_utilization_pct);
+        const histPlotted = histValues.map((v) => (v == null ? null : Math.min(v, historyCap)));
+        const comp = brief.fiscal_composition;
+        const hasAri = comp.status === "available" && comp.transfer_share_pct != null && comp.local_revenue_share_pct != null;
+
+        return (
+          <section className="brief-visual-deck brief-no-print" aria-label="Visual fiscal analytics">
+            <div className="surface brief-chart-card">
+              <div className="brief-chart-head">
+                <h2>Program utilization · FY2018–FY2025</h2>
+                <span className="brief-chart-meta">50% statutory cutoff</span>
+              </div>
+              <div className="brief-chart-wrap">
+                <LineChart
+                  height={230}
+                  hideLegend
+                  grid={{ horizontal: true }}
+                  skipAnimation
+                  margin={{ top: 12, right: 20, bottom: 24, left: 44 }}
+                  xAxis={[{
+                    scaleType: "point",
+                    data: histSeries.map(({ fiscal_year, preliminary }) => `FY${String(fiscal_year).slice(-2)}${preliminary ? "*" : ""}`),
+                    tickLabelInterval: () => true,
+                  }]}
+                  yAxis={[{
+                    min: 0,
+                    max: historyCap,
+                    width: 44,
+                    tickInterval: [0, 25, 50, 75, 100],
+                    valueFormatter: (v: number) => `${v}%`,
+                  }]}
+                  series={[{
+                    data: histPlotted,
+                    label: "Program utilization",
+                    color: "#18181b",
+                    area: false,
+                    curve: "linear",
+                    connectNulls: false,
+                    showMark: true,
+                    valueFormatter: (_: number | null, { dataIndex }: { dataIndex: number }) => {
+                      const exact = histValues[dataIndex];
+                      return exact == null ? "Unavailable" : `${historyPercent.format(exact)}%`;
+                    },
+                  }]}
+                >
+                  <ChartsReferenceLine
+                    y={50}
+                    label="50%"
+                    labelAlign="end"
+                    lineStyle={{ stroke: "#b45309", strokeDasharray: "4 4" }}
+                  />
+                </LineChart>
+              </div>
+            </div>
+
+            <div className="surface brief-chart-card">
+              <div className="brief-chart-head">
+                <h2>70% Program: Appropriated vs. spent</h2>
+                <span className="brief-chart-meta">₱ Millions</span>
+              </div>
+              {fyLabels.length > 0 ? (
+                <div className="brief-chart-wrap">
+                  <BarChart
+                    height={230}
+                    skipAnimation
+                    margin={{ top: 12, right: 14, bottom: 28, left: 52 }}
+                    xAxis={[{ scaleType: "band", data: fyLabels }]}
+                    yAxis={[{
+                      width: 54,
+                      valueFormatter: (v: number) =>
+                        v >= 1000
+                          ? `₱${(v / 1000).toFixed(1).replace(/\.0$/, "")}B`
+                          : `₱${number.format(v)}M`,
+                    }]}
+                    series={[
+                      { data: appropriated, label: "Appropriated", color: "#d4d4d8" },
+                      { data: spent, label: "Reported spent", color: "#18181b" },
+                    ]}
+                  />
+                </div>
+              ) : (
+                <p className="muted" style={{ fontSize: 13 }}>No program rows available.</p>
+              )}
+            </div>
+
+            <div className="surface brief-chart-card">
+              <div className="brief-chart-head">
+                <h2>ARI fiscal mix (FY{comp.fiscal_year})</h2>
+                <span className="brief-chart-meta">{comp.ari_php != null ? formatPhp(comp.ari_php) : "Unavailable"}</span>
+              </div>
+              {hasAri ? (
+                <div className="brief-donut-row">
+                  <PieChart
+                    width={150}
+                    height={150}
+                    hideLegend
+                    skipAnimation
+                    margin={{ top: 4, right: 4, bottom: 4, left: 4 }}
+                    series={[{
+                      data: [
+                        { id: "local", label: "Locally Sourced", value: comp.local_revenue_share_pct ?? 0, color: "#18181b" },
+                        { id: "nta", label: comp.transfer_label, value: comp.transfer_share_pct ?? 0, color: "#d4d4d8" },
+                      ],
+                      innerRadius: 38,
+                      outerRadius: 68,
+                      paddingAngle: 2,
+                      cornerRadius: 3,
+                    }]}
+                  />
+                  <ul className="brief-donut-legend">
+                    <li>
+                      <i style={{ background: "#18181b" }} />
+                      <div>
+                        <span>Locally sourced</span>
+                        <strong>{comp.local_revenue_share_pct?.toFixed(1)}% · {formatPhp(comp.local_revenue_php)}</strong>
+                      </div>
+                    </li>
+                    <li>
+                      <i style={{ background: "#d4d4d8" }} />
+                      <div>
+                        <span>{comp.transfer_label}</span>
+                        <strong>{comp.transfer_share_pct?.toFixed(1)}% · {formatPhp(comp.transfer_php)}</strong>
+                      </div>
+                    </li>
+                  </ul>
+                </div>
+              ) : (
+                <p className="muted" style={{ fontSize: 13 }}>ARI composition unavailable.</p>
+              )}
+            </div>
+
+            <div className="surface brief-chart-card">
+              <div className="brief-chart-head">
+                <h2>Hearing prompt &amp; checks</h2>
+                {flags.length > 0 && <span className="badge badge-warn">{flags.length} flag{flags.length === 1 ? "" : "s"}</span>}
+              </div>
+              <p className="brief-prompt-lead">{brief.short_question}</p>
+              <div className="brief-copy-action">
+                <Button type="button" size="sm" variant="outline" onClick={copyHearingPrompt}>
+                  <Copy aria-hidden="true" /> Copy prompt
+                </Button>
+                <a className="btn btn-sm" href={hearingAgendaHref()}>Hearing Agenda →</a>
+                {copyStatus && <span role="status">{copyStatus}</span>}
+              </div>
+              <details className="brief-exact-question">
+                <summary>Statutory reconciliation notes &amp; full question</summary>
+                <ul className="brief-evidence-notes">
+                  {brief.notes.map((note) => <li key={note}>{note}</li>)}
+                  {brief.stf_reversion_note && <li>{brief.stf_reversion_note}</li>}
+                  <li>Confirm State of Calamity declaration before QRF drawdown (RA 10121 §21; COA Circ. 2012-002).</li>
+                </ul>
+                <p style={{ marginTop: 8 }}>{brief.question}</p>
+              </details>
+            </div>
+          </section>
+        );
+      })()}
+      <p className="brief-print-question"><strong>Hearing question.</strong> {brief.question}</p>
+
+      <section className="brief-case-section">
+        <details className="brief-figures-collapse">
+          <summary>
+            <h2 id="brief-fiscal-figures" tabIndex={-1} style={{ display: "inline", margin: 0 }}>
+              Detailed Fiscal Figures, Population &amp; ARI Tables
+            </h2>
+          </summary>
+          <div style={{ marginTop: 14 }}>
+            <DataTable rows={brief.figures} columns={fiscalColumns} label="Reported fiscal figures" highlightProgram />
+            <div className="brief-context-grid brief-no-print">
+              <PopulationPanel population={population_context} year={year} />
+              <FiscalCompositionPanel composition={brief.fiscal_composition} />
+            </div>
+          </div>
+        </details>
+        <div className="brief-print-only">
+          <DataTable rows={brief.figures} columns={fiscalColumns} label="Reported fiscal figures" highlightProgram />
+          <div className="brief-sources">
+            {brief.sources.map((source) => <p key={source}>{source}</p>)}
+          </div>
         </div>
       </section>
 
       <section className="brief-case-section brief-no-print">
-        <h2>Deeper Contextual Evidence</h2>
+        <h2>Case Evidence &amp; Sources</h2>
         <Tabs.Root defaultValue="history" className="brief-evidence-tabs">
-          <Tabs.List aria-label="Contextual evidence" className="brief-tab-list">
-            <Tabs.Trigger value="history">Multi-Year History</Tabs.Trigger>
-            <Tabs.Trigger value="procurement">Procurement Context</Tabs.Trigger>
-            <Tabs.Trigger value="timeline">Budget Calendar &amp; AIP</Tabs.Trigger>
-            <Tabs.Trigger value="sources">Source Provenance</Tabs.Trigger>
+          <Tabs.List aria-label="Case evidence and sources" className="brief-tab-list">
+            <Tooltip content="Compare the LGU’s reported disaster fund budgets and spending across fiscal years.">
+              <Tabs.Trigger value="history">Multi-Year History</Tabs.Trigger>
+            </Tooltip>
+            <Tooltip content="Review available PhilGEPS awards and how closely they match this LGU.">
+              <Tabs.Trigger value="procurement">Procurement Context</Tabs.Trigger>
+            </Tooltip>
+            <Tooltip content="See budget milestones and any matched Annual Investment Program (AIP) activities.">
+              <Tabs.Trigger value="timeline">Budget Calendar &amp; AIP</Tabs.Trigger>
+            </Tooltip>
+            <Tooltip content="Trace the figures in this brief to their source records.">
+              <Tabs.Trigger value="sources">Source Provenance</Tabs.Trigger>
+            </Tooltip>
           </Tabs.List>
           <Tabs.Content value="history"><FilingHistory series={brief.history_series} rows={brief.history} id={id} /></Tabs.Content>
           <Tabs.Content value="procurement"><ProcurementPanel context={brief.procurement_context} /></Tabs.Content>
@@ -657,22 +981,11 @@ function CaseBrief({ id }: { id: string }) {
       </section>
 
       <section className="brief-case-section brief-no-print">
-        <h2>Documentary Review Prompts</h2>
-        <h3>Hearing question</h3>
-        <p>{brief.short_question}</p>
-        <div className="brief-copy-action">
-          <Button type="button" size="sm" variant="outline" onClick={copyHearingPrompt}><Copy aria-hidden="true" /> Copy hearing prompt</Button>
-          <span role="status">{copyStatus}</span>
-        </div>
-        <details className="brief-exact-question">
-          <summary>Full hearing question with exact figures</summary>
-          <p>{brief.question}</p>
-        </details>
-        <h3>Recommended records requested</h3>
+        <h2>Recommended records requested</h2>
         {records.length > 0 && (
           <ul className="brief-evidence-notes">{records.map(({ id: recordId, text }) => <li key={recordId}>{text}</li>)}</ul>
         )}
-        <p><a href={hearingAgendaHref()}>Customize in Hearing Agenda →</a></p>
+        <p style={{ marginTop: 12 }}><a href={hearingAgendaHref()}>Customize in Hearing Agenda →</a></p>
       </section>
     </article>
   );

@@ -1,15 +1,35 @@
-import { useEffect, useState } from "react";
-import type { FormEvent } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { FormEvent, Ref } from "react";
+import { flushSync } from "react-dom";
 import * as Tabs from "@radix-ui/react-tabs";
-import { useQueries } from "@tanstack/react-query";
+import * as Popover from "@radix-ui/react-popover";
+import { useQueries, useQuery } from "@tanstack/react-query";
+import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  Clock,
+  Download,
+  Plus,
+  Printer,
+  RotateCcw,
+  Search,
+  Trash2,
+} from "lucide-react";
 import { LguPicker } from "./CompareWorkspace";
+import type { ContractDossierData } from "./FloodDossier";
+import { Button } from "./components/ui/button";
 import { PageHeader } from "./components/ui/PageHeader";
 import { ErrorState } from "./components/ui/StatePanel";
-import { agendaStore, useHearingAgenda } from "./lib/agendaStore";
+import { agendaStore, useAgendaSaveStatus, useHearingAgenda } from "./lib/agendaStore";
 import type { AgendaCaseItem, HearingAgendaState, InfrastructureAgendaItem } from "./lib/agendaStore";
 import { fetchJson, queryClient, queryKeys } from "./lib/api";
-import { formatPct, formatPhp, formatPopulation } from "./lib/format";
-import { caseHref, contractHref } from "./lib/router";
+import { formatCompactPhp, formatPct, formatPhp, formatPopulation } from "./lib/format";
+import { caseHref, contractHref, navigate, useLocationState } from "./lib/router";
 import type { ExploreRow, FiscalComposition, PopulationContext, StructuredPrompt } from "./lib/types";
 import "./hearing-agenda.css";
 
@@ -125,6 +145,11 @@ function needsBrief(item: LocalCase) {
   return !item.evidence || !item.recommendedQuestions || !item.recommendedRequests || !item.sources;
 }
 
+function keepSelectedPrompts(next: StructuredPrompt[], previous: StructuredPrompt[] = [], selected: string[]) {
+  const ids = new Set(next.map((prompt) => prompt.id));
+  return [...next, ...previous.filter((prompt) => selected.includes(prompt.id) && !ids.has(prompt.id))];
+}
+
 function hydrateCase(item: LocalCase, brief: BriefResponse) {
   const fields = briefFields(brief);
   const patch: Partial<LocalCase> = {
@@ -132,28 +157,53 @@ function hydrateCase(item: LocalCase, brief: BriefResponse) {
     population: fields.population ?? item.population,
     populationYear: fields.populationYear ?? item.populationYear,
     gapPerResidentPhp: fields.gapPerResidentPhp ?? item.gapPerResidentPhp,
-    recommendedQuestions: brief.structured_questions ? fields.recommendedQuestions : item.recommendedQuestions ?? fields.recommendedQuestions,
-    recommendedRequests: brief.structured_requests ? fields.recommendedRequests : item.recommendedRequests ?? fields.recommendedRequests,
+    recommendedQuestions: keepSelectedPrompts(
+      brief.structured_questions ?? item.recommendedQuestions ?? fields.recommendedQuestions,
+      item.recommendedQuestions,
+      item.selectedQuestionIds,
+    ),
+    recommendedRequests: keepSelectedPrompts(
+      brief.structured_requests ?? item.recommendedRequests ?? fields.recommendedRequests,
+      item.recommendedRequests,
+      item.selectedRequestIds,
+    ),
   };
   if (fields.population == null && item.population != null) {
     fields.evidence.populationCaveat = populationCaveat(item.population, item.populationYear, item.year);
   }
   if (!item.recommendedQuestions && item.selectedQuestionIds.join() === "q_work_plan") {
-    patch.selectedQuestionIds = patch.recommendedQuestions?.map((prompt) => prompt.id);
+    patch.selectedQuestionIds = fields.recommendedQuestions.map((prompt) => prompt.id);
   }
   if (!item.recommendedRequests && item.selectedRequestIds.join() === "r_aip_wfp") {
-    patch.selectedRequestIds = patch.recommendedRequests?.map((prompt) => prompt.id);
+    patch.selectedRequestIds = fields.recommendedRequests.map((prompt) => prompt.id);
   }
   agendaStore.updateLocalCase(item.caseId, patch);
 }
 
-const nationalQuestions: StructuredPrompt[] = [
+const legacyNationalQuestions: StructuredPrompt[] = [
   { id: "q_schedule", category: "Schedule", text: "Which approved schedules, extensions, and accomplishment records explain the reported schedule variance?" },
   { id: "q_price", category: "Award", text: "How do the approved budget, award, and signed contract reconcile with the procurement records?" },
 ];
-const nationalRequests: StructuredPrompt[] = [
+const legacyNationalRequests: StructuredPrompt[] = [
   { id: "r_coa_dpwh", category: "Source records", text: "Obtain the signed contract, approved work program, progress reports and variation orders from DPWH. Verify disbursements against primary records." },
 ];
+
+function nationalFollowups(item: InfrastructureAgendaItem) {
+  return {
+    questions: keepSelectedPrompts(item.recommendedQuestions ?? [], legacyNationalQuestions, item.selectedQuestionIds),
+    requests: keepSelectedPrompts(item.recommendedRequests ?? [], legacyNationalRequests, item.selectedRequestIds),
+  };
+}
+
+const primaryLocalEvidence = new Set([
+  "Screening result", "Finding", "Program appropriation", "Reported expenditure", "Program gap", "Earlier → latest utilization",
+]);
+
+function agendaEvidence(document: HearingDocument, item: CaseDocument) {
+  return document.authority === localAuthority
+    ? item.evidence.filter(([label, value]) => primaryLocalEvidence.has(label) || (label === "Statutory flags" && value !== "None reported"))
+    : item.evidence;
+}
 
 function selectedPrompts(prompts: StructuredPrompt[] | undefined, ids: string[], custom: string[]) {
   return [...(prompts ?? []).filter((prompt) => ids.includes(prompt.id)).map((prompt) => prompt.text), ...custom];
@@ -188,26 +238,29 @@ function localDocument(item: LocalCase): CaseDocument {
 }
 
 function nationalDocument(item: InfrastructureAgendaItem): CaseDocument {
+  const { questions, requests } = nationalFollowups(item);
   return {
     id: item.contractId,
     title: item.contractId,
     context: `${item.location} · FY${item.fiscalYear} · ${item.implementingOffice}`,
     evidence: [
-      ["Project", item.projectDescription],
       ["Screening signal", item.signal],
+      ["Project", item.projectDescription],
       ["Contract cost", formatPhp(item.contractCostPhp)],
       ["Maximum schedule variance", item.maxVarianceDays == null ? "Unavailable" : `${item.maxVarianceDays} days`],
       ["Award / approved budget", formatPct(item.awardRatioPct, 2)],
     ],
-    sources: ["BetterGov.PH flood-control snapshot and DPWH contract extracts. Consult the linked contract dossier for its source dates and components."],
-    questions: selectedPrompts(nationalQuestions, item.selectedQuestionIds, item.customQuestions),
-    requests: selectedPrompts(nationalRequests, item.selectedRequestIds, item.customRequests),
+    sources: item.sources?.length ? item.sources : ["BetterGov.PH flood-control snapshot and DPWH contract extracts."],
+    questions: selectedPrompts(questions, item.selectedQuestionIds, item.customQuestions),
+    requests: selectedPrompts(requests, item.selectedRequestIds, item.customRequests),
     notes: item.notes,
   };
 }
 
 function createDocument(state: HearingAgendaState, authority: Authority): HearingDocument {
   const local = authority === "local";
+  const activeLocal = state.localCases.filter((item) => !item.deferred);
+  const activeNational = state.nationalContracts.filter((item) => !item.deferred);
   return {
     authority: local ? localAuthority : nationalAuthority,
     title: local ? state.meetingTitle : nationalAuthority,
@@ -219,12 +272,12 @@ function createDocument(state: HearingAgendaState, authority: Authority): Hearin
     ],
     scope: local ? state.openingNote : "Review the shortlisted national DPWH contracts and their documentary requirements.",
     caveat: local ? localCaveat : nationalCaveat,
-    cases: local ? state.localCases.map(localDocument) : state.nationalContracts.map(nationalDocument),
+    cases: local ? activeLocal.map(localDocument) : activeNational.map(nationalDocument),
   };
 }
 
 function markdown(document: HearingDocument) {
-  const list = (items: string[]) => items.length ? items.map((item) => `- ${item}`).join("\n") : "None.";
+  const list = (items: string[]) => items.map((item) => `- ${item}`).join("\n");
   return [
     `# ${document.title || document.authority}`,
     document.authority === document.title ? "" : document.authority,
@@ -233,12 +286,11 @@ function markdown(document: HearingDocument) {
     document.caveat,
     ...document.cases.map((item, index) => [
       `## ${index + 1}. ${item.title}`, item.context,
-      "### Evidence, Source Provenance & Caveat",
-      item.evidence.map(([label, value]) => `- **${label}** — ${value}`).join("\n"),
+      "### Evidence and sources",
+      agendaEvidence(document, item).map(([label, value]) => `- **${label}** — ${value}`).join("\n"),
       list(item.sources.length ? item.sources : ["Source citations unavailable."]),
-      document.caveat,
-      "### Hearing questions", list(item.questions),
-      "### Documentary requests", list(item.requests),
+      ...(item.questions.length ? ["### Hearing questions", list(item.questions)] : []),
+      ...(item.requests.length ? ["### Document requests", list(item.requests)] : []),
       ...(item.notes ? ["### Analyst deliberation notes", item.notes] : []),
     ].join("\n\n")),
   ].filter(Boolean).join("\n\n") + "\n";
@@ -273,149 +325,493 @@ function downloadFile(name: string, type: string, content: string) {
   window.setTimeout(() => URL.revokeObjectURL(href), 1000);
 }
 
-function PromptEditor({ title, singular, prompts, selected, custom, onToggle, onCustom }: {
+function PromptEditor({ title, singular, prompts, selected, custom, draft, onDraft, onToggle, onCustom }: {
   title: string;
   singular: string;
   prompts: StructuredPrompt[];
   selected: string[];
   custom: string[];
+  draft: string;
+  onDraft: (value: string) => void;
   onToggle: (id: string) => void;
   onCustom: (values: string[]) => void;
 }) {
-  const [draft, setDraft] = useState("");
   function add(event: FormEvent) {
     event.preventDefault();
     if (!draft.trim()) return;
     onCustom([...custom, draft.trim()]);
-    setDraft("");
+    onDraft("");
   }
+  const additionalQuestions = singular === "question" ? prompts.slice(1) : [];
+  const visiblePrompts = singular === "question" ? prompts.slice(0, 1) : prompts;
+  const [moreInitiallyOpen] = useState(() => additionalQuestions.some((prompt) => selected.includes(prompt.id)));
+  const renderPrompt = (prompt: StructuredPrompt) => (
+    <label className="hearing-check" key={prompt.id}>
+      <input type="checkbox" checked={selected.includes(prompt.id)} onChange={() => onToggle(prompt.id)} />
+      <span>{prompt.text}{prompt.rationale && <small>{prompt.rationale}</small>}</span>
+    </label>
+  );
   return (
     <fieldset className="hearing-prompts">
       <legend>{title}</legend>
-      {prompts.length === 0 && <p>No recommendations available.</p>}
-      {prompts.map((prompt) => <label className="hearing-check" key={prompt.id}>
-        <input type="checkbox" checked={selected.includes(prompt.id)} onChange={() => onToggle(prompt.id)} />
-        <span>{prompt.text}{prompt.rationale && <small>{prompt.rationale}</small>}</span>
-      </label>)}
-      {custom.length > 0 && <ul className="hearing-custom-items">
-        {custom.map((text, index) => <li key={index}>{text}
-          <button type="button" className="btn btn-sm" aria-label={`Remove custom ${singular} ${index + 1}`}
-            onClick={() => onCustom(custom.filter((_, position) => position !== index))}>Remove</button>
-        </li>)}
-      </ul>}
+      {visiblePrompts.map(renderPrompt)}
+      {additionalQuestions.length > 0 && (
+        <details className="hearing-more-questions" open={moreInitiallyOpen}>
+          <summary>More suggested questions</summary>
+          {additionalQuestions.map(renderPrompt)}
+        </details>
+      )}
+      {custom.length > 0 && (
+        <ul className="hearing-custom-items">
+          {custom.map((text, index) => (
+            <li key={index}>
+              <span>{text}</span>
+              <button
+                type="button"
+                className="hearing-icon-btn"
+                aria-label={`Remove custom ${singular} ${index + 1}`}
+                onClick={() => onCustom(custom.filter((_, position) => position !== index))}
+              >
+                <Trash2 size={13} aria-hidden="true" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
       <form onSubmit={add} className="hearing-add-prompt">
-        <label className="field">Custom {singular}
-          <input value={draft} onChange={(event) => setDraft(event.target.value)} />
+        <label className="field">
+          <span>Custom {singular}</span>
+          <input
+            value={draft}
+            maxLength={500}
+            placeholder={`Add a ${singular}…`}
+            onChange={(event) => onDraft(event.target.value)}
+          />
         </label>
-        <button type="submit" className="btn btn-sm" disabled={!draft.trim()}>Add {singular}</button>
+        <Button type="submit" size="sm" variant="outline" disabled={!draft.trim()}>
+          Add {singular}
+        </Button>
       </form>
     </fieldset>
   );
 }
 
-function CaseEditor({ item, title, context, href, questions, requests, index, count, onMove, onRemove, onUpdate }: {
-  item: Customization;
+type PacketEntry = {
+  id: string;
   title: string;
   context: string;
-  href: string;
-  questions: StructuredPrompt[];
-  requests: StructuredPrompt[];
-  index: number;
-  count: number;
-  onMove: (to: number) => void;
+  order: number;
+} & ({ kind: "local"; item: LocalCase } | { kind: "national"; item: InfrastructureAgendaItem });
+
+type PromptDraft = { question: string; request: string };
+const emptyDraft: PromptDraft = { question: "", request: "" };
+
+function CaseEditor({
+  entry, includedCount, titleRef, draft, onDraft, onMove, onDefer, onRemove, onUpdate,
+}: {
+  entry: PacketEntry;
+  includedCount: number;
+  titleRef: Ref<HTMLHeadingElement>;
+  draft: PromptDraft;
+  onDraft: (key: keyof PromptDraft, value: string) => void;
+  onMove: (order: number) => void;
+  onDefer: () => void;
   onRemove: () => void;
   onUpdate: (patch: Partial<Customization>) => void;
 }) {
-  function toggle(kind: "selectedQuestionIds" | "selectedRequestIds", id: string) {
-    onUpdate({ [kind]: item[kind].includes(id) ? item[kind].filter((value) => value !== id) : [...item[kind], id] });
+  const { title, item, order } = entry;
+  const local = entry.kind === "local";
+  const national = entry.kind === "national" ? entry.item : undefined;
+  const contractId = national?.contractId ?? "";
+  const threshold = national?.thresholdDays ?? 90;
+  const href = local ? caseHref(entry.item.caseId) : contractHref(entry.item.contractId, threshold);
+  const followupCount = item.selectedQuestionIds.length + item.selectedRequestIds.length + item.customQuestions.length + item.customRequests.length;
+  const [followupsOpen, setFollowupsOpen] = useState(() => followupCount > 0 || !!draft.question || !!draft.request);
+  const [notesInitiallyOpen] = useState(() => !!item.notes);
+  const needDossier = !!national && (!national.recommendedQuestions || !national.recommendedRequests || !national.sources);
+  const dossier = useQuery({
+    queryKey: queryKeys.floodDossier(contractId, threshold),
+    enabled: followupsOpen && needDossier,
+    queryFn: ({ signal }) => fetchJson<ContractDossierData>(
+      `/api/flood-contracts/${encodeURIComponent(contractId)}?threshold_days=${threshold}`, signal,
+    ),
+  }, queryClient);
+  const dossierData = dossier.data;
+  useEffect(() => {
+    if (!national || !needDossier || !dossierData) return;
+    const current = agendaStore.getState().nationalContracts.find((candidate) => candidate.contractId === national.contractId);
+    if (current?.addedAt !== national.addedAt || current.thresholdDays !== national.thresholdDays) return;
+    agendaStore.updateNationalContract(national.contractId, {
+      recommendedQuestions: dossierData.structured_questions,
+      recommendedRequests: dossierData.structured_requests,
+      sources: dossierData.citations,
+    });
+  }, [national, needDossier, dossierData]);
+  const followups = national ? nationalFollowups(national) : {
+    questions: item.recommendedQuestions ?? [],
+    requests: item.recommendedRequests ?? [],
+  };
+  const finding = local ? entry.item.summaryFinding : entry.item.projectDescription;
+  const metrics = local ? [
+    ["Reported program gap", formatCompactPhp(entry.item.programGapPhp)],
+    ["Utilization", [formatPct(entry.item.earlierPct), formatPct(entry.item.latestPct)].join(" → ")],
+    ["Gap / annual regular income", formatPct(entry.item.gapAriPct, 2)],
+  ] : [
+    ["Contract cost", formatCompactPhp(entry.item.contractCostPhp)],
+    ["Schedule variance", entry.item.maxVarianceDays == null ? "Unavailable" : entry.item.maxVarianceDays + " days"],
+    ["Award / approved budget", formatPct(entry.item.awardRatioPct, 2)],
+  ];
+
+  function toggle(kind: "selectedQuestionIds" | "selectedRequestIds", promptId: string) {
+    const ids = item[kind];
+    onUpdate({ [kind]: ids.includes(promptId) ? ids.filter((id) => id !== promptId) : [...ids, promptId] });
   }
+
   return (
-    <article className="surface hearing-case" aria-label={title}>
+    <article className="hearing-case" aria-label={title}>
       <header className="hearing-case-header">
-        <div><h3><a href={href}>{index + 1}. {title}</a></h3><p>{context}</p></div>
-        <div className="hearing-toolbar">
-          <button className="btn btn-sm" type="button" disabled={index === 0} onClick={() => onMove(index - 1)}>Move up</button>
-          <button className="btn btn-sm" type="button" disabled={index + 1 === count} onClick={() => onMove(index + 1)}>Move down</button>
-          <button className="btn btn-sm" type="button" onClick={onRemove}>Remove</button>
+        <div>
+          <h2 ref={titleRef} tabIndex={-1}>{title}</h2>
+          <p>{entry.context}</p>
+          {entry.kind === "local" && entry.item.lguType && <p>{entry.item.lguType}</p>}
+          {entry.kind === "national" && entry.item.implementingOffice && <p>{entry.item.implementingOffice}</p>}
         </div>
+        <a className="hearing-evidence-link" href={href}>{local ? "View case evidence" : "View contract evidence"} <ArrowRight size={15} aria-hidden="true" /></a>
       </header>
-      <div className="hearing-editor-grid">
-        <PromptEditor title="Recommended hearing questions" singular="question" prompts={questions}
-          selected={item.selectedQuestionIds} custom={item.customQuestions}
-          onToggle={(id) => toggle("selectedQuestionIds", id)} onCustom={(customQuestions) => onUpdate({ customQuestions })} />
-        <PromptEditor title="Recommended documentary requests" singular="request" prompts={requests}
-          selected={item.selectedRequestIds} custom={item.customRequests}
-          onToggle={(id) => toggle("selectedRequestIds", id)} onCustom={(customRequests) => onUpdate({ customRequests })} />
+
+      <dl className="hearing-case-metrics">
+        {metrics.map(([label, value]) => (
+          <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
+        ))}
+      </dl>
+      {finding && <p className="hearing-case-finding">{finding}</p>}
+
+      <div className="hearing-case-actions" role="group" aria-label="Case actions">
+        {!item.deferred && (
+          <div className="hearing-order-actions" role="group" aria-label="Packet order">
+            <Button size="sm" variant="outline" className="hearing-icon-btn" aria-label="Move up" title="Move up in packet" disabled={order <= 1} onClick={() => onMove(order - 1)}>
+              <ArrowUp aria-hidden="true" />
+            </Button>
+            <Button size="sm" variant="outline" className="hearing-icon-btn" aria-label="Move down" title="Move down in packet" disabled={order >= includedCount} onClick={() => onMove(order + 1)}>
+              <ArrowDown aria-hidden="true" />
+            </Button>
+          </div>
+        )}
+        <Button size="sm" variant="outline" onClick={onDefer}>
+          {item.deferred ? <RotateCcw aria-hidden="true" /> : <Clock aria-hidden="true" />}
+          {item.deferred ? "Restore to packet" : "Defer"}
+        </Button>
+        <Button size="sm" variant="ghost" className="hearing-danger" onClick={onRemove}>
+          <Trash2 aria-hidden="true" /> Remove
+        </Button>
+        {item.deferred && <span className="hearing-muted">Excluded from this packet</span>}
       </div>
-      <label className="field">Analyst deliberation notes
-        <textarea rows={3} value={item.notes} onChange={(event) => onUpdate({ notes: event.target.value })} />
-      </label>
+
+      <details className="hearing-case-disclosure" open={followupsOpen} onToggle={(event) => setFollowupsOpen(event.currentTarget.open)}>
+        <summary>
+          <span>Follow-ups <small>{formatCount(followupCount)} included</small></span>
+          <ChevronDown size={16} aria-hidden="true" />
+        </summary>
+        <div className="hearing-case-body">
+          <p className="hearing-muted">Select suggestions or add your own to include them in the packet.</p>
+          {needDossier && dossier.isFetching && <p className="hearing-muted" role="status">Loading contract suggestions…</p>}
+          {needDossier && dossier.isError && (
+            <ErrorState message="Contract suggestions could not be loaded. You can still add your own." onRetry={() => void dossier.refetch()} />
+          )}
+          <PromptEditor
+            title="Hearing questions"
+            singular="question"
+            prompts={followups.questions}
+            selected={item.selectedQuestionIds}
+            custom={item.customQuestions}
+            draft={draft.question}
+            onDraft={(value) => onDraft("question", value)}
+            onToggle={(id) => toggle("selectedQuestionIds", id)}
+            onCustom={(customQuestions) => onUpdate({ customQuestions })}
+          />
+          <PromptEditor
+            title="Document requests"
+            singular="request"
+            prompts={followups.requests}
+            selected={item.selectedRequestIds}
+            custom={item.customRequests}
+            draft={draft.request}
+            onDraft={(value) => onDraft("request", value)}
+            onToggle={(id) => toggle("selectedRequestIds", id)}
+            onCustom={(customRequests) => onUpdate({ customRequests })}
+          />
+        </div>
+      </details>
+      <details className="hearing-case-disclosure" open={notesInitiallyOpen}>
+        <summary>Analyst notes <ChevronDown size={16} aria-hidden="true" /></summary>
+        <div className="hearing-case-body">
+          <label className="field hearing-notes">
+            <span className="sr-only">Analyst deliberation notes</span>
+            <textarea
+              rows={3}
+              maxLength={2000}
+              placeholder="Record verification notes or hearing follow-ups…"
+              value={item.notes}
+              onChange={(event) => onUpdate({ notes: event.target.value })}
+            />
+          </label>
+        </div>
+      </details>
     </article>
   );
 }
 
 function DocumentList({ title, items }: { title: string; items: string[] }) {
-  return <section className="hearing-document-list">
-    <h5>{title}</h5>
-    {items.length ? <ul>{items.map((item, index) => <li key={index}>{item}</li>)}</ul> : <p>None selected.</p>}
-  </section>;
+  if (!items.length) return null;
+  return (
+    <section className="hearing-document-list">
+      <h4>{title}</h4>
+      <ul>{items.map((item, index) => <li key={index}>{item}</li>)}</ul>
+    </section>
+  );
 }
 
 function DocumentPreview({ document }: { document: HearingDocument }) {
-  return <section className="hearing-document" aria-label="Hearing document">
-    <header>
-      {document.title !== document.authority && <p>{document.authority}</p>}
-      <h2>{document.title || document.authority}</h2>
-      <dl>{document.metadata.filter(([, value]) => value).map(([label, value]) =>
-        <div key={label}><dt>{label}</dt><dd>{value}</dd></div>,
-      )}</dl>
-      {document.scope && <p className="hearing-preformatted">{document.scope}</p>}
-      <p>{document.caveat}</p>
-    </header>
-    {document.cases.length === 0 && <p>No cases in this packet.</p>}
-    {document.cases.map((item, index) => <article className="hearing-document-case" aria-label={item.title} key={item.id}>
+  return (
+    <section className="hearing-document" aria-label="Hearing document">
       <header>
-        <h3>{index + 1}. {item.title}</h3>
-        <p>{item.context}</p>
-        <h4>Evidence, Source Provenance &amp; Caveat</h4>
+        {document.title !== document.authority && <p>{document.authority}</p>}
+        <h2>{document.title || document.authority}</h2>
+        <dl>
+          {document.metadata.filter(([, value]) => value).map(([label, value]) => (
+            <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
+          ))}
+        </dl>
+        {document.scope && <p className="hearing-preformatted">{document.scope}</p>}
+        <p>{document.caveat}</p>
       </header>
-      <table aria-label={`${item.title} evidence`}><tbody>
-        {item.evidence.map(([label, value], position) => <tr key={position}><th scope="row">{label}</th><td>{value}</td></tr>)}
-      </tbody></table>
-      <DocumentList title="Source provenance" items={item.sources.length ? item.sources : ["Source citations unavailable."]} />
-      <p>{document.caveat}</p>
-      <DocumentList title="Hearing questions" items={item.questions} />
-      <DocumentList title="Documentary requests" items={item.requests} />
-      {item.notes && <section className="hearing-document-list"><h5>Analyst deliberation notes</h5><p className="hearing-preformatted">{item.notes}</p></section>}
-    </article>)}
-  </section>;
+      {document.cases.length === 0 && <p>No active cases in this packet.</p>}
+      {document.cases.map((item, index) => (
+        <article className="hearing-document-case" aria-label={item.title} key={item.id}>
+          <header>
+            <h3>{index + 1}. {item.title}</h3>
+            <p>{item.context}</p>
+          </header>
+          <h4>Evidence and sources</h4>
+          <table aria-label={`${item.title} evidence`}>
+            <tbody>
+              {agendaEvidence(document, item).map(([label, value], position) => (
+                <tr key={position}><th scope="row">{label}</th><td>{value}</td></tr>
+              ))}
+            </tbody>
+          </table>
+          <DocumentList title="Source provenance" items={item.sources.length ? item.sources : ["Source citations unavailable."]} />
+          <DocumentList title="Hearing questions" items={item.questions} />
+          <DocumentList title="Document requests" items={item.requests} />
+          {item.notes && (
+            <section className="hearing-document-list">
+              <h4>Analyst deliberation notes</h4>
+              <p className="hearing-preformatted">{item.notes}</p>
+            </section>
+          )}
+        </article>
+      ))}
+    </section>
+  );
 }
+
+function packetEntries(state: HearingAgendaState, authority: Authority): PacketEntry[] {
+  let order = 0;
+  if (authority === "local") {
+    return state.localCases.map((item) => ({
+      id: item.caseId,
+      kind: "local",
+      item,
+      title: item.lguName,
+      context: [item.province, "FY" + (item.year - 1) + "–FY" + item.year].filter(Boolean).join(" · "),
+      order: item.deferred ? 0 : ++order,
+    }));
+  }
+  return state.nationalContracts.map((item) => ({
+    id: item.contractId,
+    kind: "national",
+    item,
+    title: item.contractId,
+    context: [item.location, "FY" + item.fiscalYear].filter(Boolean).join(" · "),
+    order: item.deferred ? 0 : ++order,
+  }));
+}
+
+function SessionDetails({ state, local }: { state: HearingAgendaState; local: boolean }) {
+  const fields = [
+    ...(local ? [
+      ["meetingTitle", "Hearing title", "text"],
+      ["chairOffice", "Chair or convening office", "text"],
+    ] as const : []),
+    ["meetingDate", "Target date", "date"],
+    ["preparedBy", "Prepared by", "text"],
+  ] as const;
+
+  return (
+    <details className="hearing-session">
+      <summary>Session details <ChevronDown size={16} aria-hidden="true" /></summary>
+      <div className="hearing-session-fields">
+        {fields.map(([key, label, type]) => (
+          <label className="field" key={key}>
+            {label}
+            <input type={type} value={state[key]} onChange={(event) => agendaStore.updateMetadata({ [key]: event.target.value })} />
+          </label>
+        ))}
+        {local && (
+          <label className="field hearing-session-note">
+            Opening scope note
+            <textarea rows={3} value={state.openingNote} onChange={(event) => agendaStore.updateMetadata({ openingNote: event.target.value })} />
+          </label>
+        )}
+        <p className="hearing-session-note hearing-muted">Target date and preparer are shared by both packets.</p>
+      </div>
+    </details>
+  );
+}
+
+function PacketReview({ document, basename, loadingEvidence, titleRef }: {
+  document: HearingDocument;
+  basename: string;
+  loadingEvidence: boolean;
+  titleRef: Ref<HTMLHeadingElement>;
+}) {
+  const [formatsOpen, setFormatsOpen] = useState(false);
+  const formats = [
+    { label: "Markdown (.md)", extension: "md", type: "text/markdown;charset=utf-8", serialize: markdown },
+    { label: "CSV spreadsheet", extension: "csv", type: "text/csv;charset=utf-8", serialize: csv },
+    { label: "JSON data", extension: "json", type: "application/json", serialize: (packet: HearingDocument) => JSON.stringify(packet, null, 2) },
+  ];
+  const canExport = document.cases.length > 0 && !loadingEvidence;
+
+  return (
+    <section className="hearing-review" aria-labelledby="hearing-review-title">
+      <header className="hearing-review-bar hearing-controls">
+        <div>
+          <h2 id="hearing-review-title" ref={titleRef} tabIndex={-1}>Review packet</h2>
+          <p>{document.authority} · {formatCount(document.cases.length)} included</p>
+          {loadingEvidence && <p className="hearing-muted">Exports will be available when evidence finishes loading.</p>}
+          {document.cases.length === 0 && <p className="hearing-muted">Add or restore a case in the shortlist to export this packet.</p>}
+        </div>
+        <div className="hearing-review-actions">
+          <Button disabled={!canExport} onClick={() => window.print()}>
+            <Printer aria-hidden="true" /> Print A4 PDF
+          </Button>
+          <Popover.Root open={formatsOpen} onOpenChange={setFormatsOpen}>
+            <Popover.Trigger asChild>
+              <Button variant="outline" disabled={!canExport}>
+                More formats <ChevronDown aria-hidden="true" />
+              </Button>
+            </Popover.Trigger>
+            <Popover.Portal>
+              <Popover.Content className="hearing-formats" aria-label="Download formats" align="end" sideOffset={6}>
+                {formats.map(({ label, extension, type, serialize }) => (
+                  <Button variant="ghost" key={extension} onClick={() => {
+                    downloadFile(basename + "." + extension, type, serialize(document));
+                    setFormatsOpen(false);
+                  }}>
+                    <Download aria-hidden="true" /> {label}
+                  </Button>
+                ))}
+              </Popover.Content>
+            </Popover.Portal>
+          </Popover.Root>
+        </div>
+      </header>
+      <DocumentPreview document={document} />
+    </section>
+  );
+}
+
+const countFormatter = new Intl.NumberFormat("en-PH");
+const formatCount = (count: number) => countFormatter.format(count);
+const compactLayout = "(max-width: 760px)";
 
 export default function HearingAgenda() {
   const state = useHearingAgenda();
-  const [authority, setAuthority] = useState<Authority>("local");
-  const [mode, setMode] = useState("build");
+  const saveStatus = useAgendaSaveStatus();
+  const { search: locationSearch } = useLocationState();
+  const authority: Authority = new URLSearchParams(locationSearch).get("packet") === "national" ? "national" : "local";
+  const local = authority === "local";
+  const [mode, setMode] = useState<"edit" | "review">("edit");
+  const [printing, setPrinting] = useState(false);
+  const [selection, setSelection] = useState<Partial<Record<Authority, string>>>({});
+  const [compactEditor, setCompactEditor] = useState(false);
+  const [searches, setSearches] = useState<Partial<Record<Authority, string>>>({});
+  const [drafts, setDrafts] = useState<Partial<Record<Authority, Record<string, PromptDraft>>>>({});
+  const [addingLocal, setAddingLocal] = useState(false);
   const [pending, setPending] = useState(false);
   const [failedAdd, setFailedAdd] = useState<{ row: ExploreRow; message: string }>();
+  const [confirmClear, setConfirmClear] = useState(false);
+  const [removal, setRemoval] = useState<{ title: string; restore: () => void }>();
+  const caseTitle = useRef<HTMLHeadingElement>(null);
+  const shortlistTitle = useRef<HTMLHeadingElement>(null);
+  const reviewTitle = useRef<HTMLHeadingElement>(null);
+  const addSearch = useRef<HTMLInputElement>(null);
+  const reviewButton = useRef<HTMLButtonElement>(null);
+  const undoButton = useRef<HTMLButtonElement>(null);
+  const shortlistRows = useRef(new Map<string, HTMLButtonElement>());
+  const nextFocus = useRef<"case" | "shortlist" | "review" | "reviewButton" | "picker" | "undo" | null>(null);
+
+  const entries = packetEntries(state, authority);
+  const included = entries.filter((entry) => entry.order > 0);
+  const deferred = entries.filter((entry) => entry.order === 0);
+  const selected = entries.find((entry) => entry.id === selection[authority]) ?? included[0] ?? deferred[0];
+  const shortlistSearch = searches[authority] ?? "";
+  const terms = shortlistSearch.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
+  const matches = (entry: PacketEntry) => {
+    const text = (entry.title + " " + entry.context).toLocaleLowerCase();
+    return terms.every((term) => text.includes(term));
+  };
+  const visibleIncluded = included.filter(matches);
+  const visibleDeferred = deferred.filter(matches);
+
   const missing = state.localCases.filter(needsBrief);
-  const briefs = useQueries({
-    queries: missing.map((item) => briefOptions(item.caseId)),
-  }, queryClient);
+  const briefs = useQueries({ queries: missing.map((item) => briefOptions(item.caseId)) }, queryClient);
 
   useEffect(() => {
+    const latest = new Map<string, LocalCase>(agendaStore.getState().localCases.map((item) => [item.caseId, item]));
     missing.forEach((item, index) => {
       const brief = briefs[index].data;
-      const current: LocalCase | undefined = agendaStore.getState().localCases.find((entry) => entry.caseId === item.caseId);
+      const current = latest.get(item.caseId);
       if (brief && current && needsBrief(current)) hydrateCase(current, brief);
     });
   }, [missing, briefs]);
+
+  useEffect(() => {
+    const request = nextFocus.current;
+    const selectedRow = selected && shortlistRows.current.get(selected.id);
+    const targets = {
+      case: caseTitle.current,
+      shortlist: selectedRow || shortlistTitle.current,
+      review: reviewTitle.current,
+      reviewButton: reviewButton.current,
+      picker: addSearch.current,
+      undo: undoButton.current,
+    };
+    if (request) {
+      nextFocus.current = null;
+      targets[request]?.focus();
+    }
+  });
+
+  useEffect(() => {
+    // The browser print command also works directly from the editor.
+    const beforePrint = () => flushSync(() => setPrinting(true));
+    const afterPrint = () => setPrinting(false);
+    window.addEventListener("beforeprint", beforePrint);
+    window.addEventListener("afterprint", afterPrint);
+    return () => {
+      window.removeEventListener("beforeprint", beforePrint);
+      window.removeEventListener("afterprint", afterPrint);
+    };
+  }, []);
 
   async function quickAdd(row: ExploreRow) {
     setPending(true);
     setFailedAdd(undefined);
     try {
       const brief = await queryClient.fetchQuery(briefOptions(row.case_id));
-      const item = {
+      agendaStore.addLocalCase({
         caseId: row.case_id,
         lguName: row["LGU NAME"],
         province: row.PROVINCE,
@@ -428,95 +824,252 @@ export default function HearingAgenda() {
         programGapPhp: brief.row["Program gap (PHP)"],
         gapAriPct: brief.row["Gap / ARI (%)"],
         ...briefFields(brief),
-      };
-      agendaStore.addLocalCase(item);
-    } catch (error) {
-      setFailedAdd({ row, message: error instanceof Error ? error.message : "Case evidence could not be loaded." });
+      });
+      setSelection((previous) => ({ ...previous, local: row.case_id }));
+      setSearches((previous) => ({ ...previous, local: "" }));
+      nextFocus.current = "picker";
+    } catch {
+      setFailedAdd({ row, message: "Could not load evidence for " + row["LGU NAME"] + ". Try adding this case again." });
     } finally {
       setPending(false);
     }
   }
 
-  const document = createDocument(state, authority);
-  const basename = authority === "local" ? "local-ldrrmf-hearing-agenda" : "national-dpwh-review-packet";
-  const loadingEvidence = authority === "local" && (pending || briefs.some((query) => query.isPending || query.data));
+  function switchAuthority(value: string) {
+    const params = new URLSearchParams(locationSearch);
+    if (value === "national") params.set("packet", "national");
+    else params.delete("packet");
+    setCompactEditor(false);
+    setConfirmClear(false);
+    navigate("/hearing-agenda" + (params.size ? "?" + params : ""), true);
+  }
+
+  function openCase(entry: PacketEntry) {
+    if (window.matchMedia(compactLayout).matches) nextFocus.current = "case";
+    setSelection((previous) => ({ ...previous, [authority]: entry.id }));
+    setCompactEditor(true);
+    setConfirmClear(false);
+  }
+
+  function showShortlist() {
+    nextFocus.current = "shortlist";
+    setCompactEditor(false);
+  }
+
+  function showReview() {
+    nextFocus.current = "review";
+    setMode("review");
+  }
+
+  function editPacket() {
+    if (compactEditor && window.matchMedia(compactLayout).matches) nextFocus.current = "case";
+    else nextFocus.current = included.length ? "reviewButton" : "shortlist";
+    setMode("edit");
+  }
+
+  function removeCase(entry: PacketEntry) {
+    const index = entries.indexOf(entry);
+    const restore = entry.kind === "local"
+      ? () => agendaStore.restoreLocalCase(entry.item, index)
+      : () => agendaStore.restoreNationalContract(entry.item, index);
+    if (entry.kind === "local") agendaStore.removeLocalCase(entry.id);
+    else agendaStore.removeNationalContract(entry.id);
+    nextFocus.current = "undo";
+    setRemoval({ title: entry.title, restore });
+    setCompactEditor(false);
+  }
+
+  function clearPacket() {
+    if (local) agendaStore.clearLocalCases();
+    else agendaStore.clearNationalContracts();
+    setDrafts((previous) => ({ ...previous, [authority]: undefined }));
+    setSearches((previous) => ({ ...previous, [authority]: "" }));
+    setSelection((previous) => ({ ...previous, [authority]: undefined }));
+    setRemoval(undefined);
+    setConfirmClear(false);
+    showShortlist();
+  }
+
+  function renderRows(rows: PacketEntry[]) {
+    return (
+      <ol className="hearing-shortlist-rows">
+        {rows.map((entry) => (
+          <li key={entry.id}>
+            <button
+              type="button"
+              className="hearing-shortlist-row"
+              aria-current={entry.id === selected?.id ? "true" : undefined}
+              ref={(node) => {
+                if (node) shortlistRows.current.set(entry.id, node);
+                else shortlistRows.current.delete(entry.id);
+              }}
+              onClick={() => openCase(entry)}
+            >
+              {entry.order > 0
+                ? <span className="hearing-row-order" aria-label={"Position " + entry.order}>{entry.order}</span>
+                : <Clock className="hearing-row-order" size={15} aria-label="Deferred" />}
+              <span className="hearing-row-identity">
+                <strong>{entry.title}</strong>
+                <span>{entry.context}</span>
+              </span>
+              <ChevronRight className="hearing-row-chevron" size={16} aria-hidden="true" />
+            </button>
+          </li>
+        ))}
+      </ol>
+    );
+  }
+
+  const loadingEvidence = local && (pending || missing.some((item, index) => !item.deferred && briefs[index].isPending));
+  const addAction = local
+    ? <Button variant={entries.length ? "outline" : "default"} aria-expanded={addingLocal} aria-controls="hearing-add-lgus" onClick={() => {
+        if (!addingLocal) nextFocus.current = "picker";
+        setAddingLocal(!addingLocal);
+      }}><Plus aria-hidden="true" /> Add LGUs</Button>
+    : <Button asChild variant={entries.length ? "outline" : "default"}><a href="/infrastructure"><Plus aria-hidden="true" /> Add contracts</a></Button>;
+
+  const packet = mode === "review" || printing ? createDocument(state, authority) : null;
+  const basename = local ? "local-ldrrmf-hearing-agenda" : "national-dpwh-review-packet";
+
   return (
     <div className="hearing-agenda">
-      <div className="hearing-controls">
-        <PageHeader title="Hearing Agenda" subtitle="Prepare a shortlist and the records to request for each case." />
-        <p className="hearing-notice">Shortlist and customizations are saved locally in this browser (<code>localStorage</code>). No data is sent to or synced with an external server.</p>
-      </div>
-      <Tabs.Root value={authority} onValueChange={(value) => setAuthority(value as Authority)}>
-        <Tabs.List className="pdss-tabs hearing-controls" aria-label="Review authority">
-          <Tabs.Trigger value="local">{localAuthority} ({state.localCases.length} {state.localCases.length === 1 ? "LGU" : "LGUs"})</Tabs.Trigger>
-          <Tabs.Trigger value="national">{nationalAuthority} ({state.nationalContracts.length} {state.nationalContracts.length === 1 ? "contract" : "contracts"})</Tabs.Trigger>
-        </Tabs.List>
-        <Tabs.Content value={authority}>
-          <Tabs.Root value={mode} onValueChange={setMode}>
-            <Tabs.List className="pdss-tabs hearing-modes hearing-controls" aria-label="Workspace mode">
-              <Tabs.Trigger value="build">Build &amp; Customize</Tabs.Trigger>
-              <Tabs.Trigger value="preview">Document Preview</Tabs.Trigger>
-            </Tabs.List>
-            <div className="hearing-controls">
-              <div className="hearing-toolbar hearing-export" aria-label="Document export actions">
-                <button type="button" className="btn btn-primary" disabled={loadingEvidence} onClick={() => window.print()}>Print / Save as A4 PDF</button>
-                <button type="button" className="btn" disabled={loadingEvidence} onClick={() => downloadFile(`${basename}.md`, "text/markdown;charset=utf-8", markdown(document))}>Export Markdown (.md)</button>
-                <button type="button" className="btn" disabled={loadingEvidence} onClick={() => downloadFile(`${basename}.json`, "application/json", JSON.stringify(document, null, 2))}>Export JSON</button>
-                <button type="button" className="btn" disabled={loadingEvidence} onClick={() => downloadFile(`${basename}.csv`, "text/csv;charset=utf-8", csv(document))}>Export CSV</button>
-              </div>
-              {loadingEvidence && <p role="status">Loading full case evidence…</p>}
-              {authority === "local" && missing.map((item, index) => briefs[index].isError && (
-                <ErrorState key={item.caseId} message={`Evidence for ${item.lguName} could not be loaded. Available shortlist evidence is still included.`}
-                  onRetry={() => void briefs[index].refetch()} />
-              ))}
+      <Tabs.Root value={authority} onValueChange={switchAuthority}>
+        <div className="hearing-controls">
+          <PageHeader
+            title={local ? localAuthority : nationalAuthority}
+            subtitle={<>
+              <span className="hearing-packet-count">{formatCount(included.length)} included</span>
+              <span aria-hidden="true">·</span>
+              <span>{formatCount(deferred.length)} deferred</span>
+              {saveStatus === "saved" && <span className="hearing-saved"><Check size={14} aria-hidden="true" /> Saved in this browser</span>}
+            </>}
+            actions={mode === "review"
+              ? <Button variant="outline" onClick={editPacket}><ArrowLeft aria-hidden="true" /> Edit packet</Button>
+              : included.length > 0
+                ? <Button ref={reviewButton} onClick={showReview}>Review packet <ArrowRight aria-hidden="true" /></Button>
+                : undefined}
+          />
+          <Tabs.List className="hearing-authorities" aria-label="Review authority">
+            <Tabs.Trigger value="local">Local LDRRMF</Tabs.Trigger>
+            <Tabs.Trigger value="national">National DPWH</Tabs.Trigger>
+          </Tabs.List>
+          {saveStatus === "unsaved" && (
+            <div className="hearing-feedback hearing-save-error">
+              <p role="alert">Changes are unsaved. Keep this page open and retry saving.</p>
+              <Button size="sm" variant="outline" onClick={agendaStore.retrySave}>Retry save</Button>
             </div>
-            <Tabs.Content value="build" className="hearing-controls">
-              {authority === "local" ? <>
-                <p className="hearing-authority">BLGF filings · RA 10121 §21 · Local Disaster Risk Reduction and Management Council (LDRRMC)</p>
-                <section className="surface hearing-setup" aria-label="Hearing session setup">
-                  <h2>Hearing session</h2>
-                  <LguPicker label="Quick-add LGU" selected={state.localCases.map((item) => item.caseId)} disabled={pending} onAdd={(row) => void quickAdd(row)} />
-                  {failedAdd && <ErrorState message={failedAdd.message} onRetry={() => void quickAdd(failedAdd.row)} />}
-                  <div className="hearing-metadata">
-                    {([
-                      ["meetingTitle", "Hearing Title", "text"],
-                      ["chairOffice", "Chair / Convening Office", "text"],
-                      ["meetingDate", "Target Date", "date"],
-                      ["preparedBy", "Prepared By", "text"],
-                    ] as const).map(([key, label, type]) => <label className="field" key={key}>{label}
-                      <input type={type} value={state[key]} onChange={(event) => agendaStore.updateMetadata({ [key]: event.target.value })} />
-                    </label>)}
+          )}
+          {removal && (
+            <div className="hearing-feedback">
+              <p role="status">Removed {removal.title}.</p>
+              <Button ref={undoButton} size="sm" variant="outline" onClick={() => {
+                removal.restore();
+                setRemoval(undefined);
+                nextFocus.current = mode === "review" ? "review" : "shortlist";
+              }}>Undo</Button>
+            </div>
+          )}
+          {mode === "review" && loadingEvidence && <p className="hearing-muted" role="status">Loading case evidence…</p>}
+          {local && mode === "review" && failedAdd && (
+            <ErrorState message={failedAdd.message} onRetry={() => void quickAdd(failedAdd.row)} />
+          )}
+          {local && missing.map((item, index) => !item.deferred && briefs[index].isError && (
+            <ErrorState key={item.caseId} message={"Evidence for " + item.lguName + " could not be loaded. The packet includes the available shortlist evidence."} onRetry={() => void briefs[index].refetch()} />
+          ))}
+        </div>
+        {(["local", "national"] as const).map((value) => (
+          <Tabs.Content className="hearing-packet-panel" key={value} value={value}>
+            {authority === value && (mode === "review" && packet
+              ? <PacketReview key={authority} document={packet} basename={basename} loadingEvidence={loadingEvidence} titleRef={reviewTitle} />
+              : (
+                <div className="hearing-controls">
+                  <div className="hearing-workspace" data-compact-editor={compactEditor && !!selected}>
+                    <div className="hearing-sidebar">
+                      <section className="hearing-shortlist" aria-labelledby="hearing-shortlist-title">
+                        <header className="hearing-shortlist-head">
+                          <h2 id="hearing-shortlist-title" ref={shortlistTitle} tabIndex={-1}>Shortlist</h2>
+                          {addAction}
+                        </header>
+                        {local && (
+                          <div id="hearing-add-lgus" className="hearing-picker" hidden={!addingLocal}>
+                            {addingLocal && <>
+                              <LguPicker label="Search LGUs to add" inputRef={addSearch} selected={state.localCases.map((item) => item.caseId)} disabled={pending} onAdd={(row) => void quickAdd(row)} />
+                              {pending && <p className="hearing-muted" role="status">Adding case…</p>}
+                              {failedAdd && <ErrorState message={failedAdd.message} onRetry={() => void quickAdd(failedAdd.row)} />}
+                              <a href="/explore">Browse Priority Explorer</a>
+                            </>}
+                          </div>
+                        )}
+                        {entries.length > 0 ? (
+                          <>
+                            <label className="hearing-filter">
+                              <span className="sr-only">Search shortlist</span>
+                              <Search size={16} aria-hidden="true" />
+                              <input type="search" value={shortlistSearch} placeholder={local ? "Filter by LGU or province" : "Filter by contract ID or location"} onChange={(event) => setSearches((previous) => ({ ...previous, [authority]: event.target.value }))} />
+                            </label>
+                            <div className="hearing-shortlist-scroll">
+                              {visibleIncluded.length > 0 && renderRows(visibleIncluded)}
+                              {included.length === 0 && <p className="hearing-list-message">All cases are deferred. Select a case below to restore it to this packet.</p>}
+                              {visibleDeferred.length > 0 && <section className="hearing-deferred" aria-labelledby="hearing-deferred-title">
+                                <h3 id="hearing-deferred-title">Deferred</h3>
+                                {renderRows(visibleDeferred)}
+                              </section>}
+                              {visibleIncluded.length === 0 && visibleDeferred.length === 0 && <p className="hearing-list-message" role="status">No cases match your search.</p>}
+                            </div>
+                            <div className="hearing-shortlist-footer">
+                              {confirmClear ? <>
+                                <p>Remove all included and deferred cases from this packet? This also removes their questions and notes.</p>
+                                <Button size="sm" variant="destructive" disabled={local && pending} onClick={clearPacket}>Clear shortlist</Button>
+                                <Button size="sm" variant="outline" onClick={() => setConfirmClear(false)}>Cancel</Button>
+                              </> : <Button size="sm" variant="ghost" className="hearing-danger" onClick={() => setConfirmClear(true)}>Clear shortlist…</Button>}
+                            </div>
+                          </>
+                        ) : <p className="hearing-list-message">{local ? "Add an LGU to prepare its hearing questions and document requests." : "Shortlist contracts from Infrastructure Review to prepare their questions and document requests."}</p>}
+                      </section>
+                      <SessionDetails state={state} local={local} />
+                    </div>
+                    {selected && (
+                      <section className="hearing-editor" aria-label="Case editor">
+                        <Button className="hearing-back" variant="outline" onClick={showShortlist}><ArrowLeft aria-hidden="true" /> Back to shortlist</Button>
+                        <CaseEditor
+                          key={authority + ":" + selected.id}
+                          entry={selected}
+                          includedCount={included.length}
+                          titleRef={caseTitle}
+                          draft={drafts[authority]?.[selected.id] ?? emptyDraft}
+                          onDraft={(key, value) => setDrafts((previous) => ({
+                            ...previous,
+                            [authority]: {
+                              ...previous[authority],
+                              [selected.id]: { ...(previous[authority]?.[selected.id] ?? emptyDraft), [key]: value },
+                            },
+                          }))}
+                          onMove={(order) => {
+                            const from = entries.indexOf(selected);
+                            const to = entries.indexOf(included[order - 1]);
+                            if (local) agendaStore.moveLocalCase(from, to);
+                            else agendaStore.moveNationalContract(from, to);
+                          }}
+                          onDefer={() => {
+                            setSelection((previous) => ({ ...previous, [authority]: selected.id }));
+                            if (local) agendaStore.toggleDeferLocalCase(selected.id);
+                            else agendaStore.toggleDeferNationalContract(selected.id);
+                          }}
+                          onRemove={() => removeCase(selected)}
+                          onUpdate={(patch) => {
+                            if (local) agendaStore.updateLocalCase(selected.id, patch);
+                            else agendaStore.updateNationalContract(selected.id, patch);
+                          }}
+                        />
+                      </section>
+                    )}
                   </div>
-                  <label className="field">Opening Scope Note
-                    <textarea rows={3} value={state.openingNote} onChange={(event) => agendaStore.updateMetadata({ openingNote: event.target.value })} />
-                  </label>
-                </section>
-                <div className="hearing-case-list">
-                  {state.localCases.length === 0 && <p>Add LGUs from search, the Priority Explorer, or the Comparison Workspace.</p>}
-                  {state.localCases.map((item, index) => <CaseEditor
-                    key={item.caseId} item={item} title={item.lguName} context={`${item.province} · FY${item.year}`}
-                    href={caseHref(item.caseId)} questions={item.recommendedQuestions ?? []} requests={item.recommendedRequests ?? []}
-                    index={index} count={state.localCases.length} onMove={(to) => agendaStore.moveLocalCase(index, to)}
-                    onRemove={() => agendaStore.removeLocalCase(item.caseId)} onUpdate={(patch) => agendaStore.updateLocalCase(item.caseId, patch)} />)}
                 </div>
-              </> : <>
-                <p className="hearing-authority">BetterGov.PH snapshot · DPWH GAA · Project Monitoring Committee (PMC)</p>
-                <div className="hearing-case-list">
-                  {state.nationalContracts.length === 0 && <p>Add contracts from <a href="/infrastructure">Infrastructure Review</a>.</p>}
-                  {state.nationalContracts.map((item, index) => <CaseEditor
-                    key={item.contractId} item={item} title={item.contractId} context={item.projectDescription}
-                    href={contractHref(item.contractId)} questions={nationalQuestions} requests={nationalRequests}
-                    index={index} count={state.nationalContracts.length} onMove={(to) => agendaStore.moveNationalContract(index, to)}
-                    onRemove={() => agendaStore.removeNationalContract(item.contractId)} onUpdate={(patch) => agendaStore.updateNationalContract(item.contractId, patch)} />)}
-                </div>
-              </>}
-            </Tabs.Content>
-            <Tabs.Content value="preview" className="hearing-preview-panel" forceMount>
-              <DocumentPreview document={document} />
-            </Tabs.Content>
-          </Tabs.Root>
-        </Tabs.Content>
+              ))}
+          </Tabs.Content>
+        ))}
       </Tabs.Root>
+      {printing && mode === "edit" && packet && <div className="hearing-print-only"><DocumentPreview document={packet} /></div>}
     </div>
   );
 }

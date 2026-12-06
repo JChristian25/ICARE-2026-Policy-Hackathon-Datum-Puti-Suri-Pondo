@@ -81,7 +81,7 @@ export function BriefTimeline({
                     <h4>FY{fiscalYear}</h4>
                     {yearPrograms.length === 0 ? (
                       <p className="brief-timeline-note">
-                        No verified public AIP entry is loaded for this LGU and fiscal year. The BLGF filings cover appropriation and reported expenditure. Request the approved AIP and LDRRMF Investment Plan from the LDRRMO.
+                        This workspace has no Annual Investment Program (AIP) entries for this LGU and fiscal year. The BLGF filings cover appropriation and reported expenditure. Request the approved AIP and LDRRMF Investment Plan from the LDRRMO.
                       </p>
                     ) : (
                       <div className="brief-timeline-programs">

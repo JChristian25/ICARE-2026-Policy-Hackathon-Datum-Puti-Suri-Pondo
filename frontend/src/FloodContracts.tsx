@@ -8,8 +8,9 @@ import { Button } from "./components/ui/button";
 import { EmptyState, ErrorState, LoadingState } from "./components/ui/StatePanel";
 import { PageHeader } from "./components/ui/PageHeader";
 import { AuthorityTag, UnavailableTag } from "./components/ui/StatusBadge";
+import { Tooltip } from "./components/ui/Tooltip";
 import { addContractToPacket, signalBadgeClass, type ContractAvailability } from "./FloodDossier";
-import { useHearingAgenda } from "./lib/agendaStore";
+import { agendaStore, useHearingAgenda } from "./lib/agendaStore";
 import { fetchJson, queryClient, queryKeys } from "./lib/api";
 import { formatCompactPhp, formatInt, formatPct, formatPhp } from "./lib/format";
 import { consumeFloodSelection, infrastructureHref, navigate, rememberFloodDocket, rememberFloodSelection, useLocationState } from "./lib/router";
@@ -85,11 +86,19 @@ function QueueActions({ row, threshold }: { row: ContractRow; threshold: string 
       >Review case <ArrowRight size={14} aria-hidden="true" /></a>
       <Button
         size="sm"
-        variant="outline"
-        disabled={inPacket}
-        aria-label={inPacket ? `${row.contract_id} in packet` : `Add ${row.contract_id} to national review packet`}
-        onClick={() => addContractToPacket(row, row.signal, row.max_variance_days, row.award_to_abc == null ? null : row.award_to_abc * 100)}
-      >{inPacket ? "In packet" : <><Plus aria-hidden="true" /> Packet</>}</Button>
+        variant={inPacket ? "secondary" : "outline"}
+        aria-pressed={inPacket}
+        aria-label={inPacket ? `Remove ${row.contract_id} from national review packet` : `Add ${row.contract_id} to national review packet`}
+        onClick={() => {
+          if (inPacket) agendaStore.removeNationalContract(row.contract_id);
+          else addContractToPacket(row, {
+            signal: row.signal,
+            varianceDays: row.max_variance_days,
+            awardRatioPct: row.award_to_abc == null ? null : row.award_to_abc * 100,
+            thresholdDays: Number(threshold),
+          });
+        }}
+      >{inPacket ? "In packet ×" : <><Plus aria-hidden="true" /> Packet</>}</Button>
     </div>
   );
 }
@@ -262,7 +271,9 @@ export default function FloodContracts() {
         </form>
         <div className="flood-threshold" role="group" aria-label="Schedule variance threshold">
           {Array.from(new Set(["30", "60", "90", threshold])).map((days) => (
-            <button key={days} type="button" aria-pressed={threshold === days} onClick={() => update("threshold_days", days)}>{days}d</button>
+            <Tooltip key={days} content={`Flag completed contracts that finished more than ${days} days after their original target date.`}>
+              <button type="button" aria-pressed={threshold === days} onClick={() => update("threshold_days", days)}>{days}d</button>
+            </Tooltip>
           ))}
         </div>
         <select aria-label="Review reason" value={params.get("reason") ?? "flagged"} onChange={(event) => update("reason", event.target.value)}>
@@ -272,11 +283,16 @@ export default function FloodContracts() {
           <Popover.Trigger asChild><Button variant="outline" size="sm">Filters{appliedFilters > 0 && ` (${appliedFilters})`} <ChevronDown aria-hidden="true" /></Button></Popover.Trigger>
           <Popover.Portal>
             <Popover.Content className="flood-popover flood-filter-popover" aria-label="Contract filters" align="end" sideOffset={8}>
+              <div className="flood-filter-head">
+                <h2>Filter contracts</h2>
+                {appliedFilters > 0 && <span>{appliedFilters} active</span>}
+              </div>
               {queueFilters.map(({ key, label, option }) => {
                 const value = params.get(key) ?? "";
                 const choices = Array.from(new Set([...(data?.options[option] ?? []).map(String), ...(value ? [value] : [])]));
                 return (
-                  <label key={key}>{label}
+                  <label className="flood-filter-field" key={key}>
+                    <span>{label}</span>
                     <select value={value} onChange={(event) => update(key, event.target.value)}>
                       <option value="">All</option>
                       {choices.map((choice) => <option key={choice} value={choice}>{key === "year" ? `FY${choice}` : choice}</option>)}
@@ -284,9 +300,22 @@ export default function FloodContracts() {
                   </label>
                 );
               })}
+              <label className="flood-filter-field">
+                <span>Custom schedule cutoff · &gt;{threshold} days</span>
+                <input
+                  type="range"
+                  min={15}
+                  max={365}
+                  step={5}
+                  value={Math.min(365, Math.max(15, Number(threshold) || 90))}
+                  aria-label="Custom schedule variance cutoff in days"
+                  aria-valuetext={`${threshold} days`}
+                  onChange={(event) => update("threshold_days", event.target.value)}
+                />
+              </label>
               <div className="flood-filter-actions">
                 <Popover.Close asChild><Button variant="secondary" size="sm" disabled={!data} onClick={applyPilot}>Capiz 2nd DEO pilot</Button></Popover.Close>
-                <Popover.Close asChild><Button variant="ghost" size="sm" onClick={() => {
+                <Popover.Close asChild><Button variant="outline" size="sm" onClick={() => {
                   setSearchText("");
                   navigate("/infrastructure");
                 }}>Reset</Button></Popover.Close>

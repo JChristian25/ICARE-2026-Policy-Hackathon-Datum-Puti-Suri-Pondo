@@ -23,32 +23,32 @@
   --control-border: #BCC5D3;
   --control-border-hover: #7E8B9E;
 
-  /* Institutional Accent */
-  --accent: #164E63;
-  --accent-hover: #0F3A4B;
-  --accent-soft: #ECF4F7;
-  --accent-border: #B6D5E0;
+  /* Institutional Accent (Black-ink matched to logo) */
+  --accent: #18181B;
+  --accent-hover: #09090B;
+  --accent-soft: #F4F4F5;
+  --accent-border: #D4D4D8;
 
   /* Semantic Statuses (Muted, non-garish, high contrast) */
-  --warn-fg: #8A4B08;
-  --warn-bg: #FEF6E7;
-  --warn-border: #F3D39A;
-  --warn-bar: #C27803;
+  --warn-fg: #7C4A15;
+  --warn-bg: #FAF6EF;
+  --warn-border: #E8D5B7;
+  --warn-bar: #9A6324;
 
-  --ok-fg: #14533C;
-  --ok-bg: #ECF7F2;
-  --ok-border: #B3DFCA;
-  --ok-bar: #15803D;
+  --ok-fg: #1F4E3D;
+  --ok-bg: #F1F6F3;
+  --ok-border: #C4D9CE;
+  --ok-bar: #2F6853;
 
-  --info-fg: #164E63;
-  --info-bg: #ECF4F7;
-  --info-border: #B6D5E0;
-  --info-bar: #0E7490;
+  --info-fg: #27272A;
+  --info-bg: #F4F4F5;
+  --info-border: #D4D4D8;
+  --info-bar: #3F3F46;
 
-  --danger-fg: #991B1B;
-  --danger-bg: #FEF2F2;
-  --danger-border: #FECACA;
-  --danger-bar: #B91C1C;
+  --danger-fg: #7F2929;
+  --danger-bg: #FAF2F2;
+  --danger-border: #E5C8C8;
+  --danger-bar: #963333;
 
   --neutral-fg: #475569;
   --neutral-bg: #EEF2F6;

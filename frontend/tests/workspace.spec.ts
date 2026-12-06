@@ -287,12 +287,12 @@ test("LGU brief timeline matches cited AIP activities by identity and fiscal yea
 
   await page.goto(url + briefPath(2024, "Region I", "La Union", "La Union", "Province"));
   await timelineTab.click();
-  await expect(timeline.getByText(/^No verified public AIP entry is loaded for this LGU and fiscal year\./)).toHaveCount(2);
+  await expect(timeline.getByText(/^This workspace has no Annual Investment Program \(AIP\) entries for this LGU and fiscal year\./)).toHaveCount(2);
   await expect(timeline.getByText("Purchase of emergency/trauma bags")).toHaveCount(0);
 
   await page.goto(url + briefPath(2024, "CAR", "Abra", "Boliney", "Municipality"));
   await timelineTab.click();
-  await expect(timeline.getByText(/^No verified public AIP entry is loaded for this LGU and fiscal year\./)).toHaveCount(2);
+  await expect(timeline.getByText(/^This workspace has no Annual Investment Program \(AIP\) entries for this LGU and fiscal year\./)).toHaveCount(2);
   await expect(timeline.getByRole("row", { name: /^FY2024 / })
     .getByRole("cell", { name: "₱500,000.00", exact: true })).toBeVisible();
   await expect(timeline.getByText("Acquisition of one dump truck")).toHaveCount(0);
@@ -583,9 +583,9 @@ test("Default Budget Flow shows statutory allotments and stays usable when bound
   const budget = page.locator(".budget-flow");
   await expect(budget.getByText(/FY2026 National Tax Allotment · Statutory LGU allotments/)).toBeVisible();
   await expect(budget.getByText(/Direct LGU releases/i)).toHaveCount(0);
-  const evidence = budget.getByRole("region", { name: "Evidence coverage" });
-  await expect(evidence).toContainText("Release & receipt evidence: Not loaded");
-  await expect(evidence).toContainText("0 of 83 LGUs evidenced");
+  const evidence = budget.getByText("No release or receipt records are included for this selection", { exact: false });
+  await expect(evidence).toBeVisible();
+  await expect(evidence).toContainText("0 of 83 LGUs with evidence");
   await expect(budget.locator(".visual-donut-legend")).toHaveCount(0);
   const table = budget.getByRole("region", { name: "Budget Flow table" });
   await expectInsideOpeningViewport(table.getByRole("columnheader", { name: "FY2026 Allotment" }), "FY2026 Allotment column");

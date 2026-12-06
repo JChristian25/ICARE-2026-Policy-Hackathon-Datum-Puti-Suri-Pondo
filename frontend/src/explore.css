@@ -9,12 +9,6 @@
 .explore-search { flex: 1 1 150px; }
 .explore-toolbar .field { min-width: 0; }
 .explore-toolbar select { width: auto; }
-.explore-basis-bar .explore-hazard {
-  border-color: var(--border-subtle);
-  color: var(--ink-secondary);
-}
-.explore-hazard small { display: block; font-size: var(--text-micro); font-weight: 450; }
-
 .explore-toolbar .field select { max-width: 100%; }
 .explore-note { margin: 4px 0; color: var(--ink-secondary); font-size: var(--text-meta); }
 .explore-basis-bar + .explore-note { margin-top: var(--space-2); }
@@ -109,24 +103,25 @@
 .explore-map-controls { margin-block: var(--space-2); }
 .explore-map-grid {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(210px, 1fr);
-  gap: var(--space-3);
+  grid-template-columns: minmax(0, 1.2fr) minmax(320px, 1fr);
+  gap: var(--space-4);
   align-items: start;
 }
 .explore-map-grid[hidden] { display: none; }
-.explore-map-panel { min-width: 0; border: 1px solid var(--border-subtle); }
+.explore-map-panel {
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+}
 .explore-map {
-  z-index: 0;
-  height: clamp(360px, 58vh, 580px);
+  height: 36rem;
+}
+.explore-map-legend {
+  padding: 10px 14px;
   background: var(--bg-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: var(--text-meta);
 }
-.explore-map .leaflet-interactive:focus-visible {
-  outline: none;
-  stroke: var(--ink-primary);
-  stroke-width: 3;
-}
-.explore-map .leaflet-control-zoom a:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.explore-map-legend { padding: 8px 12px; background: var(--bg-surface); font-size: var(--text-meta); }
 .explore-map-legend ul {
   display: flex;
   flex-wrap: wrap;
@@ -138,9 +133,7 @@
 .explore-map-legend li { display: inline-flex; align-items: center; gap: 5px; }
 .explore-map-legend i { width: 11px; height: 11px; border: 1px solid var(--border-strong); border-radius: 2px; }
 .explore-map-inspector {
-  padding: 12px;
-  border-top: 2px solid var(--accent);
-  background: var(--bg-surface);
+  padding: 16px;
   min-width: 0;
 }
 .explore-map-inspector h3 { margin: 0; }
@@ -159,8 +152,9 @@
   border-bottom: 1px solid var(--border-subtle);
 }
 
-@media (max-width: 740px) {
+@media (max-width: 960px) {
   .explore-map-grid { grid-template-columns: 1fr; }
+  .explore-map { height: 24rem; }
 }
 
 @media print {
@@ -170,6 +164,5 @@
   .explore-table :is(td, th) { min-width: 0; white-space: normal; }
   .explore-table small { font-size: 8pt; }
   .explore-map { height: 370px; }
-  .explore-map .leaflet-control-zoom { display: none; }
   .explore-map-grid { display: block; }
 }

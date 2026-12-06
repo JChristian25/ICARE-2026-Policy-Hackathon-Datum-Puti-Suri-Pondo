@@ -7,11 +7,12 @@ import { CaseActions } from "./components/ui/CaseActions";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "./components/ui/Collapsible";
 import { EmptyState, ErrorState, LoadingState } from "./components/ui/StatePanel";
 import { ScreeningBadge } from "./components/ui/StatusBadge";
+import { SourceCitationPill } from "./components/ui/SourceCitationPill";
 import { UtilMeter } from "./components/ui/UtilMeter";
 import { fetchJson, queryClient, queryKeys } from "./lib/api";
 import { formatCompactPhp, formatInt, formatPct, formatPerResident, formatPhp, formatPopulation } from "./lib/format";
 import type { ExploreMapProperties, ExploreMapResponse, ExploreResponse } from "./lib/types";
-import "leaflet/dist/leaflet.css";
+import { createFiscalMap, mapAmountColors, mapBoundaryAttribution, mapBoundaryStyle } from "./lib/mapPresentation";
 
 const mapLayers = {
   screening: "Screening status",
@@ -23,11 +24,11 @@ const mapLayers = {
 type MapLayer = keyof typeof mapLayers;
 const tiers = ["Province", "City", "Municipality"];
 const screeningColors: Record<string, string> = {
-  "Meets review rule": "#C27803",
-  "Does not meet review rule": "#85B4BF",
+  "Meets review rule": "#bd7620",
+  "Does not meet review rule": "#789588",
   "Unable to assess": "#B7C1CE",
 };
-const valueColors = ["#B6D5E0", "#72A5B8", "#367487", "#164E63"];
+const valueColors = mapAmountColors;
 const missingColor = "#B7C1CE";
 const noFeatures: ExploreMapResponse["features"] = [];
 
@@ -96,7 +97,7 @@ export default function ExploreMap({ year, threshold, scope, cohort, search, onL
   scope: URLSearchParams;
   cohort: string;
   search: string;
-  onList: () => void;
+  onList?: () => void;
   onTier: (tier: string) => void;
   restoreId: string | null;
   clearRestore: () => void;
@@ -169,9 +170,8 @@ export default function ExploreMap({ year, threshold, scope, cohort, search, onL
 
   useEffect(() => {
     if (!mapHost.current) return;
-    const map = L.map(mapHost.current, { scrollWheelZoom: false, zoomSnap: 0.5, attributionControl: false })
-      .setView([12.5, 122], 5);
-    L.control.scale({ imperial: false }).addTo(map);
+    const map = createFiscalMap(mapHost.current, 0.5);
+    map.attributionControl.setPrefix(false).addAttribution(`Land outline © ${mapBoundaryAttribution}`);
     mapRef.current = map;
     const host = mapHost.current;
     const observer = new ResizeObserver(() => map.invalidateSize({ pan: false }));
@@ -227,10 +227,8 @@ export default function ExploreMap({ year, threshold, scope, cohort, search, onL
     boundaryLayer.current?.setStyle((feature) => {
       const active = feature?.properties.case_id === selected?.case_id;
       return {
+        ...mapBoundaryStyle(active),
         fillColor: feature ? legend.fill(feature.properties) : missingColor,
-        fillOpacity: 0.85,
-        color: active ? "#152235" : "#F6F7F9",
-        weight: active ? 2.5 : 1,
       };
     });
   }, [legend, selected?.case_id]);
@@ -252,8 +250,14 @@ export default function ExploreMap({ year, threshold, scope, cohort, search, onL
   return (
     <section className="explore-map-section" aria-labelledby="explore-map-title">
       <div className="explore-results-heading">
-        <h2 id="explore-map-title">Geographic Explorer</h2>
-        <Button variant="outline" size="sm" className="brief-no-print" onClick={onList}>Return to ranked list</Button>
+        <h2 id="explore-map-title">Local Disaster Funds (LDRRMF) Map</h2>
+        {onList ? (
+          <Button variant="outline" size="sm" className="brief-no-print" onClick={onList}>Return to ranked list</Button>
+        ) : (
+          <Button asChild variant="outline" size="sm" className="brief-no-print">
+            <a href="/explore">Open Priority Explorer</a>
+          </Button>
+        )}
       </div>
       <div className="explore-map-controls brief-no-print">
         <label className="field">
@@ -273,8 +277,7 @@ export default function ExploreMap({ year, threshold, scope, cohort, search, onL
       {error && <ErrorState message={error.message} onRetry={() => { if (query.isError) void query.refetch(); else void membership.refetch(); }} />}
       {!waiting && !error && features.length === 0 && <EmptyState message="This cohort has no mapped jurisdictions at the current LGU tier." />}
       <div className="explore-map-grid" hidden={waiting || Boolean(error) || features.length === 0}>
-        <div className="explore-map-panel">
-          <div ref={mapHost} className="explore-map" tabIndex={0} role="region" aria-label="Interactive LGU boundary map" />
+        <div className="surface explore-map-panel">
           <div className="explore-map-legend" aria-label={`Legend for ${mapLayers[layer]}`}>
             <strong>{mapLayers[layer]}</strong>
             <ul>
@@ -283,8 +286,9 @@ export default function ExploreMap({ year, threshold, scope, cohort, search, onL
               ))}
             </ul>
           </div>
+          <div ref={mapHost} className="explore-map fiscal-map" tabIndex={0} role="region" aria-label="Interactive LGU boundary map" />
         </div>
-        <aside className="explore-map-inspector" aria-label="Selected jurisdiction">
+        <aside className="surface explore-map-inspector" aria-label="Selected jurisdiction">
           {selected ? (
             <>
               <h3>{selected.name}</h3>
@@ -308,10 +312,19 @@ export default function ExploreMap({ year, threshold, scope, cohort, search, onL
       </div>
       {query.data && !waiting && !error && (
         <>
-          <p className="explore-note">
-            {formatInt(features.length)} mapped · {formatInt(unmapped.length)} without boundaries.
-            {query.data.layer_meta && ` Boundaries: ${query.data.layer_meta.source} (${query.data.layer_meta.reference_year}).`}
-            {layer === "population" && " Population: 2024 PSA."}
+          <p className="explore-note" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+            <span>{formatInt(features.length)} mapped · {formatInt(unmapped.length)} without boundaries.</span>
+            {(query.data.layer_meta || layer === "population") && (
+              <SourceCitationPill
+                label="Sources: Boundaries & PSA"
+                content={
+                  [
+                    query.data.layer_meta && `Boundaries: ${query.data.layer_meta.source} (${query.data.layer_meta.reference_year}).`,
+                    layer === "population" && "Population: 2024 PSA.",
+                  ].filter(Boolean).join(" ")
+                }
+              />
+            )}
           </p>
           {unmapped.length > 0 && (
             <Collapsible open={unmappedOpen || restoreUnmapped} onOpenChange={setUnmappedOpen}>
