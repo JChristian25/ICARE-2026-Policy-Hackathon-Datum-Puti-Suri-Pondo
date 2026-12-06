@@ -63,54 +63,12 @@
 .metric-trend-unable {
   --trend-color: #0f766e;
 }
-.metric-trend-plot {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: var(--space-2);
-}
-.metric-trend-scale,
 .metric-trend-periods {
   display: flex;
   justify-content: space-between;
   gap: var(--space-1);
   color: var(--ink-muted);
   font-size: var(--text-micro);
-}
-.metric-trend-scale {
-  flex-direction: column;
-  text-align: right;
-}
-.metric-trend-plot svg {
-  display: block;
-  width: 100%;
-  height: 72px;
-  color: var(--trend-color);
-}
-.metric-trend-grid,
-.metric-trend-line,
-.metric-trend-selection {
-  fill: none;
-  vector-effect: non-scaling-stroke;
-}
-.metric-trend-grid {
-  stroke: var(--border-subtle);
-}
-.metric-trend-line {
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.metric-trend-selection {
-  stroke: currentColor;
-  stroke-opacity: 0.65;
-  stroke-dasharray: 2 3;
-}
-.metric-trend-point {
-  fill: currentColor;
-  stroke: var(--bg-surface);
-  stroke-width: 1.5;
-  vector-effect: non-scaling-stroke;
 }
 
 .screening-chart {
@@ -123,13 +81,11 @@
   min-height: 94px;
   margin-top: var(--space-2);
 }
-.screening-ring {
+.screening-pie-wrap {
   flex: 0 0 auto;
-  width: clamp(44px, 30%, 64px);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background-color: var(--bg-inset);
-  mask-image: radial-gradient(circle closest-side, transparent 61%, black 63%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 .screening-legend {
   flex: 1;

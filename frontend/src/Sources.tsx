@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { BarChart } from "@mui/x-charts/BarChart";
+import { LineChart } from "@mui/x-charts/LineChart";
 import { ArrowDownToLine } from "lucide-react";
 import { PageHeader } from "./components/ui/PageHeader";
 import {
@@ -182,6 +183,31 @@ export function Sources() {
     : [];
   const pages = data ? Math.max(1, Math.ceil(data.total / data.page_size)) : 1;
 
+  const pageDistribution = (() => {
+    if (!data?.rows.length) return [];
+    const byRegion = new Map<string, number>();
+    for (const row of data.rows) {
+      const key = String(row.REGION ?? "Unknown");
+      byRegion.set(key, (byRegion.get(key) ?? 0) + 1);
+    }
+    const useYear = byRegion.size <= 1;
+    const counts = new Map<string, number>();
+    for (const row of data.rows) {
+      const key = useYear
+        ? `FY ${row.fiscal_year ?? "N/A"}`
+        : String(row.REGION ?? "Unknown");
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    return Array.from(counts.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 6);
+  })();
+
+  const yearSpan =
+    options?.years && options.years.length > 0
+      ? `FY${Math.min(...options.years)}–FY${Math.max(...options.years)}`
+      : "—";
+
   function changeDataset(next: Dataset) {
     setDataset(next);
     setYear("");
@@ -272,75 +298,149 @@ export function Sources() {
         </label>
       </div>
 
-      {dataset === "ARI" ? (
-        <p className="muted" style={{ fontSize: 13, marginBottom: 14 }}>
-          Amounts use the data dictionary’s nominal pesos (source unit labels
-          are preserved). FY2017 contains 1,649 rows (~68 fewer LGUs; treat
-          aggregates as lower bounds). IRA became NTA in FY2022 (Mandanas–Garcia
-          structural break). FY2025 filings are preliminary. Source: ICARE 2026
-          Policy Hackathon Open Data Repository (UP-NCPAG GRIT Labs) / BLGF
-          eSRE &amp; LIFT.
-        </p>
-      ) : (
-        <p className="muted" style={{ fontSize: 13, marginBottom: 14 }}>
-          FY2025 filings are preliminary and subject to BLGF audit, and reflect
-          RA 12000 Negros Island Region reclassifications. Source: ICARE 2026
-          Policy Hackathon Open Data Repository (UP-NCPAG GRIT Labs) / BLGF
-          LIFT.
-        </p>
-      )}
+      <details className="details-disclosure">
+        <summary>Dataset notes &amp; caveats ({dataset})</summary>
+        <div className="details-disclosure-body">
+          {dataset === "ARI" ? (
+            <p style={{ margin: 0 }}>
+              Amounts use the data dictionary’s nominal pesos (source unit
+              labels are preserved). FY2017 contains 1,649 rows (~68 fewer LGUs;
+              treat aggregates as lower bounds). IRA became NTA in FY2022
+              (Mandanas–Garcia structural break). FY2025 filings are
+              preliminary. Source: ICARE 2026 Policy Hackathon Open Data
+              Repository (UP-NCPAG GRIT Labs) / BLGF eSRE &amp; LIFT.
+            </p>
+          ) : (
+            <p style={{ margin: 0 }}>
+              FY2025 filings are preliminary and subject to BLGF audit, and
+              reflect RA 12000 Negros Island Region reclassifications. Source:
+              ICARE 2026 Policy Hackathon Open Data Repository (UP-NCPAG GRIT
+              Labs) / BLGF LIFT.
+            </p>
+          )}
+        </div>
+      </details>
 
       {!data ? (
         <LoadStatus error={error} retry={retry} />
       ) : data.rows.length === 0 ? (
         <EmptyState message="No filings match these filters." />
       ) : (
-        <div className="data-table-card">
-          <div className="data-table-head">
-            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <h2>{datasets[dataset].name}</h2>
-              <span className="badge badge-neutral">BLGF Parquet</span>
+        <>
+          <div className="visual-card-grid" aria-label="Source filing summary">
+            <section className="visual-card">
+              <div className="visual-card-head">
+                <h2>Dataset summary</h2>
+                <span className="badge badge-neutral">BLGF Parquet</span>
+              </div>
+              <div className="visual-stat-strip">
+                <div className="visual-stat-tile">
+                  <span>Matching filings</span>
+                  <strong>{count.format(data.total)}</strong>
+                </div>
+                <div className="visual-stat-tile">
+                  <span>Year span</span>
+                  <strong>{yearSpan}</strong>
+                </div>
+                <div className="visual-stat-tile">
+                  <span>Source columns</span>
+                  <strong>{data.columns.length}</strong>
+                </div>
+              </div>
               <span className="mono muted" style={{ fontSize: 12 }}>
                 {datasets[dataset].file}
               </span>
-            </div>
-            <span className="data-table-meta" aria-live="polite">
-              <strong>{count.format(data.total)}</strong> matching filings ·{" "}
-              {data.columns.length} source columns
-            </span>
+            </section>
+
+            <section className="visual-card">
+              <div className="visual-card-head">
+                <h2>Current page distribution</h2>
+                <span className="visual-card-meta">
+                  {data.rows.length} rows on page {page}
+                </span>
+              </div>
+              {pageDistribution.length > 0 ? (
+                <div className="chart-frame">
+                  <BarChart
+                    height={138}
+                    layout="horizontal"
+                    hideLegend
+                    borderRadius={4}
+                    grid={{ vertical: true }}
+                    margin={{ left: 4, right: 16, top: 6, bottom: 20 }}
+                    skipAnimation
+                    yAxis={[
+                      {
+                        scaleType: "band",
+                        data: pageDistribution.map(([label]) => label),
+                        width: 112,
+                      },
+                    ]}
+                    xAxis={[{ min: 0 }]}
+                    series={[
+                      {
+                        data: pageDistribution.map(([, n]) => n),
+                        label: "Rows",
+                        color: "#1d4ed8",
+                      },
+                    ]}
+                  />
+                </div>
+              ) : (
+                <p className="muted" style={{ fontSize: 12.5, margin: 0 }}>
+                  No rows to chart.
+                </p>
+              )}
+            </section>
           </div>
 
-          <DataTable
-            rows={data.rows}
-            columns={columns}
-            label={`${dataset} source filings`}
-            dense
-          />
-
-          <nav className="table-footer" aria-label="Filing pages">
-            <span>
-              Page {count.format(page)} of {count.format(pages)}
-            </span>
-            <div className="pager">
-              <button
-                type="button"
-                className="btn btn-sm"
-                disabled={page <= 1}
-                onClick={() => setPage(page - 1)}
-              >
-                Previous
-              </button>
-              <button
-                type="button"
-                className="btn btn-sm"
-                disabled={page >= pages}
-                onClick={() => setPage(page + 1)}
-              >
-                Next
-              </button>
+          <div className="data-table-card">
+            <div className="data-table-head">
+              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <h2>{datasets[dataset].name}</h2>
+                <span className="badge badge-neutral">BLGF Parquet</span>
+                <span className="mono muted" style={{ fontSize: 12 }}>
+                  {datasets[dataset].file}
+                </span>
+              </div>
+              <span className="data-table-meta" aria-live="polite">
+                <strong>{count.format(data.total)}</strong> matching filings ·{" "}
+                {data.columns.length} source columns
+              </span>
             </div>
-          </nav>
-        </div>
+
+            <DataTable
+              rows={data.rows}
+              columns={columns}
+              label={`${dataset} source filings`}
+              dense
+            />
+
+            <nav className="table-footer" aria-label="Filing pages">
+              <span>
+                Page {count.format(page)} of {count.format(pages)}
+              </span>
+              <div className="pager">
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  disabled={page <= 1}
+                  onClick={() => setPage(page - 1)}
+                >
+                  Previous
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  disabled={page >= pages}
+                  onClick={() => setPage(page + 1)}
+                >
+                  Next
+                </button>
+              </div>
+            </nav>
+          </div>
+        </>
       )}
     </section>
   );
@@ -357,6 +457,39 @@ export function Coverage() {
       ? data.annual
       : data.annual.filter((row) => row.Dataset === inventoryFilter)
     : [];
+
+  const annualYears = Array.from(
+    new Set(filteredAnnual.map((row) => Number(row.FY))),
+  ).sort((a, b) => a - b);
+
+  const annualLookup = (dataset: Dataset, fy: number): number | null => {
+    const match = filteredAnnual.find(
+      (r) => r.Dataset === dataset && Number(r.FY) === fy,
+    );
+    return match ? Number(match["Source rows"]) : null;
+  };
+
+  const annualSeries =
+    inventoryFilter === "ALL"
+      ? [
+          {
+            data: annualYears.map((fy) => annualLookup("LDRRMF", fy)),
+            label: "LDRRMF filings",
+            color: "#1d4ed8",
+          },
+          {
+            data: annualYears.map((fy) => annualLookup("ARI", fy)),
+            label: "ARI filings",
+            color: "#0f766e",
+          },
+        ]
+      : [
+          {
+            data: annualYears.map((fy) => annualLookup(inventoryFilter, fy)),
+            label: `${inventoryFilter} filings`,
+            color: inventoryFilter === "ARI" ? "#0f766e" : "#1d4ed8",
+          },
+        ];
 
   return (
     <section aria-labelledby="coverage-title">
@@ -417,45 +550,110 @@ export function Coverage() {
               <div>
                 <h2>Adjacent-year screening</h2>
                 <p>
-                  Each period matches LGU name, type, province and region across
-                  two years. Cases with missing income remain in the screen.
+                  LGU counts and screening share across adjacent-year review
+                  periods.
                 </p>
               </div>
             </div>
             {data.periods.length > 0 && (
-              <div style={{ marginBlock: "10px 18px" }}>
-                <BarChart
-                  height={235}
-                  borderRadius={4}
-                  grid={{ horizontal: true }}
-                  skipAnimation
-                  xAxis={[
-                    {
-                      scaleType: "band",
-                      data: data.periods.map((p) => String(p.Period)),
-                    },
-                  ]}
-                  yAxis={[{ label: "LGUs" }]}
-                  series={[
-                    {
-                      data: data.periods.map((p) => Number(p.Assessable)),
-                      label: "Assessable",
-                      color: "#94a3b8",
-                    },
-                    {
-                      data: data.periods.map((p) => Number(p["Meets rule"])),
-                      label: "Meets rule",
-                      color: "#1d4ed8",
-                    },
-                    {
-                      data: data.periods.map((p) =>
-                        Number(p["Unable to assess"]),
-                      ),
-                      label: "Unable to assess",
-                      color: "#d97706",
-                    },
-                  ]}
-                />
+              <div className="visual-card-grid" style={{ marginBottom: 16 }}>
+                <div className="visual-card">
+                  <div className="visual-card-head">
+                    <h3>Counts by period</h3>
+                  </div>
+                  <div className="chart-frame">
+                    <BarChart
+                      height={235}
+                      borderRadius={4}
+                      grid={{ horizontal: true }}
+                      skipAnimation
+                      xAxis={[
+                        {
+                          scaleType: "band",
+                          data: data.periods.map((p) => String(p.Period)),
+                        },
+                      ]}
+                      yAxis={[{ label: "LGUs" }]}
+                      series={[
+                        {
+                          data: data.periods.map((p) => Number(p.Assessable)),
+                          label: "Assessable",
+                          color: "#94a3b8",
+                        },
+                        {
+                          data: data.periods.map((p) =>
+                            Number(p["Meets rule"]),
+                          ),
+                          label: "Meets rule",
+                          color: "#1d4ed8",
+                        },
+                        {
+                          data: data.periods.map((p) =>
+                            Number(p["Unable to assess"]),
+                          ),
+                          label: "Unable to assess",
+                          color: "#d97706",
+                        },
+                      ]}
+                    />
+                  </div>
+                </div>
+                <div className="visual-card">
+                  <div className="visual-card-head">
+                    <h3>Flagged share &amp; income match</h3>
+                  </div>
+                  <div className="chart-frame">
+                    <LineChart
+                      height={235}
+                      grid={{ horizontal: true }}
+                      skipAnimation
+                      xAxis={[
+                        {
+                          scaleType: "point",
+                          data: data.periods.map((p) => String(p.Period)),
+                        },
+                      ]}
+                      yAxis={[{ min: 0, max: 100, label: "Share (%)" }]}
+                      series={[
+                        {
+                          data: data.periods.map((p) =>
+                            Number(p.Assessable)
+                              ? Number(
+                                  (
+                                    (100 * Number(p["Meets rule"])) /
+                                    Number(p.Assessable)
+                                  ).toFixed(1),
+                                )
+                              : null,
+                          ),
+                          label: "Flagged rate (%)",
+                          color: "#1d4ed8",
+                          valueFormatter: (v) =>
+                            v == null ? "N/A" : `${v.toFixed(1)}%`,
+                        },
+                        {
+                          data: data.periods.map((p) =>
+                            Number(p.Assessable)
+                              ? Number(
+                                  (
+                                    (100 *
+                                      Number(
+                                        p["Assessable with income comparison"],
+                                      )) /
+                                    Number(p.Assessable)
+                                  ).toFixed(1),
+                                )
+                              : null,
+                          ),
+                          label: "Income-matched (%)",
+                          color: "#0f766e",
+                          valueFormatter: (v) =>
+                            v == null ? "N/A" : `${v.toFixed(1)}%`,
+                        },
+                      ]}
+                    />
+                  </div>
+                </div>
               </div>
             )}
             <DataTable
@@ -470,12 +668,8 @@ export function Coverage() {
               <div>
                 <h2>Annual source inventory</h2>
                 <p>
-                  Source row counts include filings with incomplete LGU
-                  identities. Note: FY2017 ARI has 1,649 rows (~68 fewer LGUs);
-                  FY2022 marks the IRA-to-NTA Mandanas–Garcia transition; FY2025
-                  is preliminary and reflects RA 12000 Negros Island Region
-                  shifts in LDRRMF. Source: ICARE 2026 Policy Hackathon Open Data
-                  Repository (UP-NCPAG GRIT Labs).
+                  Annual source filing volume across BLGF LDRRMF and ARI
+                  workbooks.
                 </p>
               </div>
               <div
@@ -496,11 +690,44 @@ export function Coverage() {
                 ))}
               </div>
             </div>
-            <DataTable
-              rows={filteredAnnual}
-              columns={Object.keys(data.annual[0] ?? {})}
-              label="Annual source inventory"
-            />
+            {annualYears.length > 0 && (
+              <div className="chart-frame" style={{ marginBottom: 14 }}>
+                <LineChart
+                  height={220}
+                  grid={{ horizontal: true }}
+                  skipAnimation
+                  xAxis={[
+                    {
+                      scaleType: "point",
+                      data: annualYears.map((fy) => `FY${fy}`),
+                    },
+                  ]}
+                  yAxis={[{ label: "Source rows" }]}
+                  series={annualSeries}
+                />
+              </div>
+            )}
+            <details className="details-disclosure" style={{ marginBottom: 0 }}>
+              <summary>
+                Inspect annual source inventory table ({filteredAnnual.length}{" "}
+                rows) &amp; dataset notes
+              </summary>
+              <div className="details-disclosure-body">
+                <p style={{ margin: "0 0 10px" }}>
+                  Source row counts include filings with incomplete LGU
+                  identities. Note: FY2017 ARI has 1,649 rows (~68 fewer LGUs);
+                  FY2022 marks the IRA-to-NTA Mandanas–Garcia transition; FY2025
+                  is preliminary and reflects RA 12000 Negros Island Region
+                  shifts in LDRRMF. Source: ICARE 2026 Policy Hackathon Open
+                  Data Repository (UP-NCPAG GRIT Labs).
+                </p>
+                <DataTable
+                  rows={filteredAnnual}
+                  columns={Object.keys(data.annual[0] ?? {})}
+                  label="Annual source inventory"
+                />
+              </div>
+            </details>
           </section>
         </>
       )}

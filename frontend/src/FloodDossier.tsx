@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { BarChart } from "@mui/x-charts/BarChart";
+import { ChartsReferenceLine } from "@mui/x-charts/ChartsReferenceLine";
 import {
   ArrowLeft,
   ChevronLeft,
@@ -350,6 +352,146 @@ function ContractDossier({
             </span>
           </div>
         </div>
+
+        {((schedule.eligible && schedule.max_variance_days != null) ||
+          (price.eligible &&
+            price.award_ratio_pct != null &&
+            price.peer_fence_pct != null)) && (
+          <div className="flood-dossier-charts brief-no-print">
+            {schedule.eligible && schedule.max_variance_days != null && (
+              <div className="flood-dossier-chart-card">
+                <div className="visual-card-head">
+                  <h2>Schedule vs desk-review cutoff</h2>
+                  <span className="visual-card-meta">
+                    Cutoff {schedule.threshold_days} days
+                  </span>
+                </div>
+                <div className="chart-frame">
+                  <BarChart
+                    height={126}
+                    layout="horizontal"
+                    hideLegend
+                    borderRadius={4}
+                    grid={{ vertical: true }}
+                    margin={{ left: 4, right: 18, top: 6, bottom: 20 }}
+                    skipAnimation
+                    yAxis={[
+                      {
+                        scaleType: "band",
+                        data: [
+                          "Actual variance",
+                          `Cutoff (${schedule.threshold_days}d)`,
+                        ],
+                        width: 110,
+                      },
+                    ]}
+                    xAxis={[
+                      {
+                        min: Math.min(0, Math.round(schedule.max_variance_days)),
+                        label: "Days",
+                      },
+                    ]}
+                    series={[
+                      {
+                        data: [
+                          Math.round(schedule.max_variance_days),
+                          schedule.threshold_days,
+                        ],
+                        color: schedule.flagged ? "#d97706" : "#059669",
+                        valueFormatter: (v) =>
+                          v == null ? "N/A" : `${num.format(v)} days`,
+                      },
+                    ]}
+                  >
+                    <ChartsReferenceLine
+                      x={schedule.threshold_days}
+                      lineStyle={{ stroke: "#b45309", strokeDasharray: "4 4" }}
+                    />
+                  </BarChart>
+                </div>
+              </div>
+            )}
+
+            {price.eligible &&
+              price.award_ratio_pct != null &&
+              price.peer_fence_pct != null && (
+                <div className="flood-dossier-chart-card">
+                  <div className="visual-card-head">
+                    <h2>Award ratio vs peer distribution</h2>
+                    <span className="visual-card-meta">
+                      {num.format(price.peer_count ?? 0)} peers
+                    </span>
+                  </div>
+                  <div className="chart-frame">
+                    {(() => {
+                      const points: { label: string; value: number }[] = [];
+                      if (price.peer_q1_pct != null) {
+                        points.push({
+                          label: "Peer Q1",
+                          value: Number(price.peer_q1_pct.toFixed(2)),
+                        });
+                      }
+                      if (price.peer_q3_pct != null) {
+                        points.push({
+                          label: "Peer Q3",
+                          value: Number(price.peer_q3_pct.toFixed(2)),
+                        });
+                      }
+                      points.push(
+                        {
+                          label: "Cutoff",
+                          value: Number(price.peer_fence_pct.toFixed(2)),
+                        },
+                        {
+                          label: "This contract",
+                          value: Number(price.award_ratio_pct.toFixed(2)),
+                        },
+                      );
+                      const minVal = Math.max(
+                        0,
+                        Math.floor(Math.min(...points.map((p) => p.value)) - 3),
+                      );
+                      return (
+                        <BarChart
+                          height={146}
+                          layout="horizontal"
+                          hideLegend
+                          borderRadius={4}
+                          grid={{ vertical: true }}
+                          margin={{ left: 4, right: 18, top: 6, bottom: 20 }}
+                          skipAnimation
+                          yAxis={[
+                            {
+                              scaleType: "band",
+                              data: points.map((p) => p.label),
+                              width: 96,
+                            },
+                          ]}
+                          xAxis={[{ min: minVal, label: "Award / ABC (%)" }]}
+                          series={[
+                            {
+                              data: points.map((p) => p.value),
+                              color: price.flagged ? "#d97706" : "#1d4ed8",
+                              valueFormatter: (v) =>
+                                v == null ? "N/A" : `${v.toFixed(2)}%`,
+                            },
+                          ]}
+                        >
+                          <ChartsReferenceLine
+                            x={Number(price.peer_fence_pct.toFixed(2))}
+                            lineStyle={{
+                              stroke: "#b45309",
+                              strokeDasharray: "4 4",
+                            }}
+                          />
+                        </BarChart>
+                      );
+                    })()}
+                  </div>
+                </div>
+              )}
+          </div>
+        )}
 
         <div className="flood-checks-grid">
           <section

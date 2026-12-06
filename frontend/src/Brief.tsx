@@ -1,6 +1,11 @@
 import { useEffect, useState } from "react";
+import { BarChart } from "@mui/x-charts/BarChart";
+import { ChartsReferenceLine } from "@mui/x-charts/ChartsReferenceLine";
+import { Gauge, gaugeClasses } from "@mui/x-charts/Gauge";
+import { LineChart } from "@mui/x-charts/LineChart";
 import {
   ArrowLeft,
+  CalendarDays,
   ChevronLeft,
   ChevronRight,
   GitCompareArrows,
@@ -10,7 +15,6 @@ import { Button } from "./components/ui/button";
 import { BriefTimeline } from "./BriefTimeline";
 import { ErrorState, LoadingState } from "./components/ui/StatePanel";
 import { ScreeningBadge } from "./components/ui/StatusBadge";
-import { UtilMeter } from "./components/ui/UtilMeter";
 import { lastAgendaHref } from "./lib/router";
 import "./brief.css";
 
@@ -72,6 +76,21 @@ const pesos = new Intl.NumberFormat("en-PH", {
   currency: "PHP",
   maximumFractionDigits: 2,
 });
+const compactPesos = new Intl.NumberFormat("en-PH", {
+  style: "currency",
+  currency: "PHP",
+  notation: "compact",
+  maximumFractionDigits: 1,
+});
+
+function parsePeso(val: Cell): number | null {
+  if (typeof val === "number") return Number.isFinite(val) ? val : null;
+  if (typeof val !== "string") return null;
+  const cleaned = val.replace(/[₱,\s]/g, "");
+  if (!cleaned || cleaned === "N/A") return null;
+  const parsed = Number(cleaned);
+  return Number.isFinite(parsed) ? parsed : null;
+}
 
 async function readBrief(
   id: string,
@@ -225,12 +244,37 @@ function CaseBrief({ id }: { id: string }) {
   const gapAri =
     row["Gap / ARI (%)"] == null ? null : Number(row["Gap / ARI (%)"]);
 
+  const chartComponents = brief.figures.filter(
+    (fig) => String(fig.Component ?? "") !== "TOTAL",
+  );
+  const hasComponentAmounts = chartComponents.some(
+    (fig) =>
+      parsePeso(fig.Appropriated) !== null ||
+      parsePeso(fig["Reported spent"]) !== null,
+  );
+  const historyPoints = brief.history
+    .filter((h) => h["Program utilization (%)"] != null)
+    .map((h) => ({
+      fy: `FY${h.FY}`,
+      util: Number(h["Program utilization (%)"]),
+    }));
+
   return (
     <article className="case-brief">
       <div className="brief-tools brief-no-print">
         {back}
         <div className="brief-tools-right">
-          <a className="brief-back" href="#brief-timeline-title">Budget timeline</a>
+          <Button
+            asChild
+            variant="secondary"
+            size="sm"
+            className="brief-timeline-jump"
+          >
+            <a href="#brief-timeline-title">
+              <CalendarDays aria-hidden="true" />
+              Budget timeline
+            </a>
+          </Button>
           {flagged && triage && (
             <div className="brief-triage-nav" aria-label="Flagged LGUs by program gap">
               <span className="brief-queue-count">
@@ -377,19 +421,69 @@ function CaseBrief({ id }: { id: string }) {
         )}
 
         <div className="brief-kpi-strip brief-no-print">
-          <div className="brief-kpi">
+          <div className="brief-kpi brief-kpi-gauge">
             <span>FY{year - 1} program spent</span>
-            <strong>
-              {earlierPct === null ? "N/A" : `${earlierPct.toFixed(1)}%`}
-            </strong>
-            <UtilMeter pct={earlierPct} />
+            <Gauge
+              width={116}
+              height={68}
+              startAngle={-105}
+              endAngle={105}
+              valueMin={0}
+              valueMax={100}
+              value={
+                earlierPct == null ? null : Math.min(100, Math.max(0, earlierPct))
+              }
+              cornerRadius="50%"
+              text={earlierPct === null ? "N/A" : `${earlierPct.toFixed(1)}%`}
+              sx={{
+                [`& .${gaugeClasses.valueArc}`]: {
+                  fill:
+                    earlierPct != null && earlierPct < 50
+                      ? "#d97706"
+                      : "#059669",
+                },
+                [`& .${gaugeClasses.referenceArc}`]: {
+                  fill: "#e5e7eb",
+                },
+                [`& .${gaugeClasses.valueText}`]: {
+                  fontSize: 15,
+                  fontWeight: 700,
+                  fill: "#111827",
+                },
+              }}
+            />
           </div>
-          <div className="brief-kpi">
+          <div className="brief-kpi brief-kpi-gauge">
             <span>FY{year} program spent</span>
-            <strong>
-              {latestPct === null ? "N/A" : `${latestPct.toFixed(1)}%`}
-            </strong>
-            <UtilMeter pct={latestPct} />
+            <Gauge
+              width={116}
+              height={68}
+              startAngle={-105}
+              endAngle={105}
+              valueMin={0}
+              valueMax={100}
+              value={
+                latestPct == null ? null : Math.min(100, Math.max(0, latestPct))
+              }
+              cornerRadius="50%"
+              text={latestPct === null ? "N/A" : `${latestPct.toFixed(1)}%`}
+              sx={{
+                [`& .${gaugeClasses.valueArc}`]: {
+                  fill:
+                    latestPct != null && latestPct < 50
+                      ? "#d97706"
+                      : "#059669",
+                },
+                [`& .${gaugeClasses.referenceArc}`]: {
+                  fill: "#e5e7eb",
+                },
+                [`& .${gaugeClasses.valueText}`]: {
+                  fontSize: 15,
+                  fontWeight: 700,
+                  fill: "#111827",
+                },
+              }}
+            />
           </div>
           <div className="brief-kpi">
             <span>FY{year} program gap</span>
@@ -401,14 +495,59 @@ function CaseBrief({ id }: { id: string }) {
           </div>
         </div>
 
-        <section className="brief-figures-body" id="brief-fiscal-figures">
+        <section className="brief-figures-body">
           <div className="brief-figures-head">
-            <h2>Reported fiscal figures</h2>
+            <h2 id="brief-fiscal-figures" tabIndex={-1}>Reported fiscal figures</h2>
             <p className="brief-rule">
               The review rule applies when less than 50% of the 70% program
               appropriation is spent in each year.
             </p>
           </div>
+          {hasComponentAmounts && chartComponents.length > 0 && (
+            <div className="brief-chart-block brief-no-print">
+              <BarChart
+                height={195}
+                borderRadius={4}
+                grid={{ horizontal: true }}
+                skipAnimation
+                xAxis={[
+                  {
+                    scaleType: "band",
+                    data: chartComponents.map(
+                      (c) => `FY${c.FY} · ${String(c.Component)}`,
+                    ),
+                  },
+                ]}
+                yAxis={[
+                  {
+                    valueFormatter: (v: number | null) =>
+                      v == null ? "" : compactPesos.format(v),
+                    width: 68,
+                  },
+                ]}
+                series={[
+                  {
+                    data: chartComponents.map(
+                      (c) => parsePeso(c.Appropriated) ?? 0,
+                    ),
+                    label: "Appropriated",
+                    color: "#94a3b8",
+                    valueFormatter: (v) =>
+                      v == null ? "N/A" : pesos.format(v),
+                  },
+                  {
+                    data: chartComponents.map(
+                      (c) => parsePeso(c["Reported spent"]) ?? 0,
+                    ),
+                    label: "Reported spent",
+                    color: "#1d4ed8",
+                    valueFormatter: (v) =>
+                      v == null ? "N/A" : pesos.format(v),
+                  },
+                ]}
+              />
+            </div>
+          )}
           <DataTable
             rows={brief.figures}
             columns={fiscalColumns}
@@ -446,13 +585,48 @@ function CaseBrief({ id }: { id: string }) {
 
       <section className="surface brief-income-card">
         <h2>Income and filing history</h2>
-        <p>{brief.context}</p>
+        <div className="brief-income-summary">
+          <p>{brief.context}</p>
+          <p className="muted">{brief.prior_context}</p>
+        </div>
+        {historyPoints.length > 0 && (
+          <div className="brief-chart-block brief-no-print">
+            <LineChart
+              height={185}
+              grid={{ horizontal: true }}
+              skipAnimation
+              xAxis={[
+                {
+                  scaleType: "point",
+                  data: historyPoints.map((pt) => pt.fy),
+                },
+              ]}
+              yAxis={[{ min: 0, label: "Utilization (%)" }]}
+              series={[
+                {
+                  data: historyPoints.map((pt) => pt.util),
+                  label: "Program utilization (%)",
+                  color: "#1d4ed8",
+                  area: true,
+                  curve: "monotoneX",
+                  valueFormatter: (v) =>
+                    v == null ? "N/A" : `${v.toFixed(1)}%`,
+                },
+              ]}
+            >
+              <ChartsReferenceLine
+                y={50}
+                label="50% rule"
+                lineStyle={{ stroke: "#d97706", strokeDasharray: "4 4" }}
+              />
+            </LineChart>
+          </div>
+        )}
         <div className="brief-sources">
           {brief.income_sources.map((s, i) => (
             <p key={i}>{s}</p>
           ))}
         </div>
-        <p className="muted">{brief.prior_context}</p>
         {brief.stf_reversion_note && (
           <p className="muted brief-no-print">{brief.stf_reversion_note}</p>
         )}

@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
+import { BarChart } from "@mui/x-charts/BarChart";
+import { PieChart } from "@mui/x-charts/PieChart";
 import {
   ArrowDownToLine,
   ArrowUpRight,
@@ -46,6 +48,12 @@ const num = new Intl.NumberFormat("en-PH");
 const pesos = new Intl.NumberFormat("en-PH", {
   style: "currency",
   currency: "PHP",
+});
+const compactPesos = new Intl.NumberFormat("en-PH", {
+  style: "currency",
+  currency: "PHP",
+  notation: "compact",
+  maximumFractionDigits: 1,
 });
 const rate = (value: Row[string]) =>
   value == null ? "N/A" : Number(value).toFixed(1) + "%";
@@ -229,6 +237,64 @@ export default function Agenda() {
     ? Math.max(1, Math.ceil(data.total / data.page_size))
     : 1;
 
+  const agendaMix = data
+    ? [
+        {
+          id: "meets",
+          label: "Flagged (<50% both)",
+          value: data.counts.meets,
+          color: "#d97706",
+          target: "Meets review rule",
+        },
+        {
+          id: "clear",
+          label: "Outside rule",
+          value: Math.max(0, data.counts.assessable - data.counts.meets),
+          color: "#cbd5e1",
+          target: "Does not meet review rule",
+        },
+        {
+          id: "unable",
+          label: "Exceptions",
+          value: data.counts.unable,
+          color: "#0f766e",
+          target: "Unable to assess",
+        },
+      ]
+    : [];
+  const agendaPop = data?.population || 0;
+
+  const gapRows = (data?.rows ?? [])
+    .filter(
+      (r) =>
+        typeof r["Program gap (PHP)"] === "number" &&
+        Number(r["Program gap (PHP)"]) > 0,
+    )
+    .slice(0, 6);
+
+  const nameCounts = new Map<string, number>();
+  for (const r of gapRows) {
+    const key = String(r["LGU NAME"] ?? "");
+    nameCounts.set(key, (nameCounts.get(key) ?? 0) + 1);
+  }
+  const gapBarLabels = gapRows.map((r) => {
+    const base = String(r["LGU NAME"] ?? "");
+    return (nameCounts.get(base) ?? 0) > 1
+      ? `${base} (${String(r.PROVINCE ?? "")})`
+      : base;
+  });
+
+  const typeCounts = new Map<string, number>();
+  if (gapRows.length === 0 && data?.rows.length) {
+    for (const r of data.rows) {
+      const k = String(r["LGU TYPE"] ?? r.REGION ?? "Unknown");
+      typeCounts.set(k, (typeCounts.get(k) ?? 0) + 1);
+    }
+  }
+  const typeEntries = Array.from(typeCounts.entries()).sort(
+    (a, b) => b[1] - a[1],
+  );
+
   return (
     <section aria-label="LGU screening">
       <PageHeader
@@ -318,6 +384,156 @@ export default function Agenda() {
         <LoadingState label="Loading LGU screening…" />
       ) : (
         <>
+          <div className="visual-card-grid" aria-label="Agenda visual summary">
+            <section className="visual-card">
+              <div className="visual-card-head">
+                <h2>Screening mix</h2>
+                <span className="visual-card-meta">
+                  {num.format(data.population)} in scope · click slice to filter
+                </span>
+              </div>
+              <div className="visual-donut-layout">
+                <div className="chart-frame" style={{ flex: "0 0 auto" }}>
+                  <PieChart
+                    width={116}
+                    height={116}
+                    hideLegend
+                    skipAnimation
+                    margin={{ top: 4, right: 4, bottom: 4, left: 4 }}
+                    series={[
+                      {
+                        data: agendaMix.filter((item) => item.value > 0),
+                        innerRadius: 30,
+                        outerRadius: 52,
+                        paddingAngle: 2,
+                        cornerRadius: 3,
+                        highlightScope: { fade: "global", highlight: "item" },
+                      },
+                    ]}
+                    onItemClick={(_, item) => {
+                      const activeSlices = agendaMix.filter(
+                        (slice) => slice.value > 0,
+                      );
+                      const chosen = activeSlices[item.dataIndex];
+                      if (chosen) change("result", chosen.target);
+                    }}
+                  />
+                </div>
+                <ul className="visual-donut-legend">
+                  {agendaMix.map((item) => (
+                    <li key={item.id}>
+                      <span
+                        className="visual-legend-dot"
+                        style={{ backgroundColor: item.color }}
+                      />
+                      <span>{item.label}</span>
+                      <strong>
+                        {num.format(item.value)} (
+                        {agendaPop
+                          ? ((100 * item.value) / agendaPop).toFixed(1)
+                          : "0.0"}
+                        %)
+                      </strong>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </section>
+
+            <section className="visual-card">
+              <div className="visual-card-head">
+                <h2>
+                  {gapRows.length > 0
+                    ? "Top gaps in view"
+                    : "Current view breakdown"}
+                </h2>
+                <span className="visual-card-meta">
+                  {gapRows.length > 0
+                    ? "Click bar to open LGU brief"
+                    : "Visible rows by LGU type"}
+                </span>
+              </div>
+              {gapRows.length > 0 ? (
+                <div className="chart-frame">
+                  <BarChart
+                    height={146}
+                    layout="horizontal"
+                    hideLegend
+                    borderRadius={4}
+                    grid={{ vertical: true }}
+                    margin={{ left: 4, right: 16, top: 6, bottom: 20 }}
+                    skipAnimation
+                    yAxis={[
+                      {
+                        scaleType: "band",
+                        data: gapBarLabels,
+                        width: 118,
+                      },
+                    ]}
+                    xAxis={[
+                      {
+                        min: 0,
+                        valueFormatter: (v: number | null) =>
+                          v == null ? "" : compactPesos.format(v),
+                      },
+                    ]}
+                    series={[
+                      {
+                        data: gapRows.map((r) =>
+                          Number(r["Program gap (PHP)"] ?? 0),
+                        ),
+                        label: "Program gap",
+                        color: "#1d4ed8",
+                        valueFormatter: (v) =>
+                          v == null ? "N/A" : pesos.format(v),
+                      },
+                    ]}
+                    onItemClick={(_, item) => {
+                      const row = gapRows[item.dataIndex];
+                      if (row) {
+                        navigate(
+                          "/brief?id=" +
+                            encodeURIComponent(String(row.case_id)),
+                        );
+                      }
+                    }}
+                  />
+                </div>
+              ) : typeEntries.length > 0 ? (
+                <div className="chart-frame">
+                  <BarChart
+                    height={146}
+                    layout="horizontal"
+                    hideLegend
+                    borderRadius={4}
+                    grid={{ vertical: true }}
+                    margin={{ left: 4, right: 16, top: 6, bottom: 20 }}
+                    skipAnimation
+                    yAxis={[
+                      {
+                        scaleType: "band",
+                        data: typeEntries.map(([label]) => label),
+                        width: 112,
+                      },
+                    ]}
+                    xAxis={[{ min: 0 }]}
+                    series={[
+                      {
+                        data: typeEntries.map(([, n]) => n),
+                        label: "Visible rows",
+                        color: "#0f766e",
+                      },
+                    ]}
+                  />
+                </div>
+              ) : (
+                <p className="muted" style={{ fontSize: 12.5, margin: 0 }}>
+                  No rows in current filter view.
+                </p>
+              )}
+            </section>
+          </div>
+
           <div className="queue-bar" aria-label="Queue scope and progress">
             <div
               className="segmented-tabs"
@@ -506,8 +722,19 @@ export default function Agenda() {
                               result={r.Result}
                               flags={r["Statutory flags"]}
                             />
-                            {r.Result === "Unable to assess" && (
-                              <small>{r.Reason}</small>
+                            {r.Result === "Unable to assess" && r.Reason && (
+                              <small
+                                title={String(r.Reason)}
+                                style={{
+                                  display: "-webkit-box",
+                                  WebkitLineClamp: 2,
+                                  WebkitBoxOrient: "vertical",
+                                  overflow: "hidden",
+                                  maxWidth: "28ch",
+                                }}
+                              >
+                                {r.Reason}
+                              </small>
                             )}
                             {r["Statutory flags"] &&
                               String(r["Statutory flags"])

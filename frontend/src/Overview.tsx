@@ -1,5 +1,9 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
 import { BarChart } from "@mui/x-charts/BarChart";
+import { ChartsReferenceLine } from "@mui/x-charts/ChartsReferenceLine";
+import { LineChart } from "@mui/x-charts/LineChart";
+import { PieChart } from "@mui/x-charts/PieChart";
+import { SparkLineChart } from "@mui/x-charts/SparkLineChart";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -138,78 +142,42 @@ function useReducedMotion() {
 
 function MetricTrend({
   trend,
-  year,
   field,
 }: {
   trend: TrendPoint[];
-  year: number;
   field: "meets" | "gap" | "unable";
 }) {
-  const gradient = useId();
   const first = trend[0];
   const last = trend.at(-1);
   if (!first || !last) return null;
 
-  const peak = Math.max(1, ...trend.map((period) => period[field]));
-  const step = 10 ** Math.floor(Math.log10(peak));
-  const ceiling = Math.ceil(peak / step) * step;
-  const lastX = trend.length > 1 ? 295 : 5;
-  const points = trend.map((period, index) => ({
-    x: 5 + (290 * index) / Math.max(trend.length - 1, 1),
-    y: 64 - (56 * period[field]) / ceiling,
-    year: period.year,
-  }));
-  const coordinates = points.map(({ x, y }) => `${x},${y}`).join(" ");
-  const selected = points.find((point) => point.year === year);
   const format = field === "gap" ? pesos : digits;
+  const color =
+    field === "gap" ? "#b45309" : field === "unable" ? "#0f766e" : "#1d4ed8";
 
   return (
-    <div className={`metric-trend metric-trend-${field}`} aria-hidden="true">
-      <div className="metric-trend-plot">
-        <div className="metric-trend-scale">
-          <span>{format.format(ceiling)}</span>
-          <span>{format.format(0)}</span>
-        </div>
-        <svg viewBox="0 0 300 70" preserveAspectRatio="none" focusable="false">
-          <defs>
-            <linearGradient id={gradient} x2="0" y2="1">
-              <stop offset="0" stopColor="currentColor" stopOpacity="0.24" />
-              <stop offset="1" stopColor="currentColor" stopOpacity="0.04" />
-            </linearGradient>
-          </defs>
-          <path
-            className="metric-trend-grid"
-            d="M 0 8 H 300 M 0 36 H 300 M 0 64 H 300"
-          />
-          <polygon
-            points={`5,64 ${coordinates} ${lastX},64`}
-            fill={`url(#${gradient})`}
-          />
-          <polyline className="metric-trend-line" points={coordinates} />
-          {selected && (
-            <>
-              <line
-                className="metric-trend-selection"
-                x1={selected.x}
-                x2={selected.x}
-                y1="8"
-                y2="64"
-              />
-              <circle
-                className="metric-trend-point"
-                cx={selected.x}
-                cy={selected.y}
-                r="4"
-              />
-            </>
-          )}
-        </svg>
-      </div>
+    <div className={`metric-trend metric-trend-${field}`}>
+      <SparkLineChart
+        height={64}
+        area
+        curve="monotoneX"
+        showTooltip
+        showHighlight
+        color={color}
+        data={trend.map((period) => period[field])}
+        xAxis={{
+          scaleType: "band",
+          data: trend.map((period) => period.period),
+        }}
+        valueFormatter={(v) => (v == null ? "N/A" : format.format(v))}
+        margin={{ top: 6, right: 6, bottom: 4, left: 6 }}
+      />
       <div className="metric-trend-periods">
         <span>FY{first.year}</span>
         <span>Period ending</span>
         <span>
-          FY{last.year}{last.year === 2025 ? "*" : ""}
+          FY{last.year}
+          {last.year === 2025 ? "*" : ""}
         </span>
       </div>
     </div>
@@ -220,32 +188,56 @@ function ScreeningBreakdown({
   assessable,
   baseline,
   unable,
-}: Pick<Report, "assessable" | "baseline" | "unable">) {
-  const total = assessable + unable;
-  const flaggedEnd = total ? (100 * baseline) / total : 0;
-  const assessedEnd = total ? (100 * assessable) / total : 0;
-  const segments = [
-    `var(--screening-flagged) 0 ${flaggedEnd}%`,
-    `var(--screening-clear) ${flaggedEnd}% ${assessedEnd}%`,
-    `var(--screening-unable) ${assessedEnd}% 100%`,
-  ];
+  reducedMotion,
+}: Pick<Report, "assessable" | "baseline" | "unable"> & {
+  reducedMotion: boolean;
+}) {
   const outcomes = [
     { key: "flagged", label: "Meet rule", count: baseline },
-    { key: "clear", label: "Outside rule", count: assessable - baseline },
+    { key: "clear", label: "Outside rule", count: Math.max(0, assessable - baseline) },
     { key: "unable", label: "Exceptions", count: unable },
   ];
 
   return (
     <div className="screening-chart">
-      <div
-        className="screening-ring"
-        aria-hidden="true"
-        style={{
-          backgroundImage: total
-            ? `conic-gradient(${segments.join(", ")})`
-            : undefined,
-        }}
-      />
+      <div className="screening-pie-wrap" aria-hidden="true">
+        <PieChart
+          width={92}
+          height={92}
+          hideLegend
+          skipAnimation={reducedMotion}
+          margin={{ top: 4, right: 4, bottom: 4, left: 4 }}
+          series={[
+            {
+              data: [
+                {
+                  id: "flagged",
+                  value: baseline,
+                  label: "Meet rule",
+                  color: "#d97706",
+                },
+                {
+                  id: "clear",
+                  value: Math.max(0, assessable - baseline),
+                  label: "Outside rule",
+                  color: "#cbd5e1",
+                },
+                {
+                  id: "unable",
+                  value: unable,
+                  label: "Exceptions",
+                  color: "#0f766e",
+                },
+              ],
+              innerRadius: 24,
+              outerRadius: 42,
+              paddingAngle: 2,
+              cornerRadius: 3,
+              highlightScope: { fade: "global", highlight: "item" },
+            },
+          ]}
+        />
+      </div>
       <ul className="screening-legend">
         {outcomes.map(({ key, label, count }) => (
           <li key={key}>
@@ -427,11 +419,7 @@ export default function Overview() {
                 {flaggedShare.toFixed(1)}% of {digits.format(active.assessable)}{" "}
                 assessable · &lt;50% both years
               </span>
-              <MetricTrend
-                trend={active.trend}
-                year={displayYear}
-                field="meets"
-              />
+              <MetricTrend trend={active.trend} field="meets" />
             </a>
 
             <a
@@ -452,11 +440,7 @@ export default function Overview() {
               <span className="summary-sub" title={exactPesos.format(active.gap)}>
                 FY{displayYear} appropriation less spending for flagged LGUs
               </span>
-              <MetricTrend
-                trend={active.trend}
-                year={displayYear}
-                field="gap"
-              />
+              <MetricTrend trend={active.trend} field="gap" />
             </a>
 
             <a
@@ -477,11 +461,7 @@ export default function Overview() {
               <span className="summary-sub">
                 {unableShare.toFixed(1)}% of observed LGUs · unable to assess
               </span>
-              <MetricTrend
-                trend={active.trend}
-                year={displayYear}
-                field="unable"
-              />
+              <MetricTrend trend={active.trend} field="unable" />
             </a>
 
             <div className="summary-cell" role="region" aria-label="Screening outcomes">
@@ -496,6 +476,7 @@ export default function Overview() {
                 assessable={active.assessable}
                 baseline={active.baseline}
                 unable={active.unable}
+                reducedMotion={reducedMotion}
               />
             </div>
           </section>
@@ -511,8 +492,6 @@ export default function Overview() {
                   <h2>Priority flagged LGUs</h2>
                   <p>
                     Largest FY{displayYear} gaps among recurring cases.
-                    Compare the gap with regular income to judge its size
-                    relative to the local budget.
                   </p>
                 </div>
                 <a className="btn btn-sm" href={agenda(displayYear)}>
@@ -913,6 +892,73 @@ export default function Overview() {
                     <ArrowUpRight size={14} aria-hidden="true" />
                   </a>
                 </div>
+                {active.sharp_declines_top.length > 0 && (
+                  <div className="visual-card" style={{ marginBottom: 14 }}>
+                    <div className="visual-card-head">
+                      <h3>Top utilization drops vs 50% rule</h3>
+                      <span className="visual-card-meta">
+                        Select a bar to open the LGU brief
+                      </span>
+                    </div>
+                    <div className="chart-frame">
+                      <BarChart
+                        height={Math.max(
+                          210,
+                          active.sharp_declines_top.length * 32,
+                        )}
+                        layout="horizontal"
+                        borderRadius={4}
+                        grid={{ vertical: true }}
+                        margin={{ left: 4, right: 18, top: 8, bottom: 28 }}
+                        skipAnimation={reducedMotion}
+                        yAxis={[
+                          {
+                            scaleType: "band",
+                            data: active.sharp_declines_top.map(
+                              (d) => d["LGU NAME"],
+                            ),
+                            width: 128,
+                          },
+                        ]}
+                        xAxis={[{ min: 0, max: 100, label: "Utilization (%)" }]}
+                        series={[
+                          {
+                            data: active.sharp_declines_top.map((d) =>
+                              Number(d["Earlier %"].toFixed(1)),
+                            ),
+                            label: `FY${displayYear - 1} %`,
+                            color: "#94a3b8",
+                          },
+                          {
+                            data: active.sharp_declines_top.map((d) =>
+                              Number(d["Latest %"].toFixed(1)),
+                            ),
+                            label: `FY${displayYear} %`,
+                            color: "#d97706",
+                          },
+                        ]}
+                        onItemClick={(_, item) => {
+                          const target =
+                            active.sharp_declines_top?.[item.dataIndex];
+                          if (target) {
+                            navigate(
+                              "/brief?" +
+                                new URLSearchParams({ id: target.case_id }),
+                            );
+                          }
+                        }}
+                      >
+                        <ChartsReferenceLine
+                          x={50}
+                          lineStyle={{
+                            stroke: "#b45309",
+                            strokeDasharray: "4 4",
+                          }}
+                        />
+                      </BarChart>
+                    </div>
+                  </div>
+                )}
                 <div className="table-scroll is-bordered">
                   <table>
                     <thead>
@@ -1067,38 +1113,79 @@ export default function Overview() {
                   <div>
                     <h2>Multi-year national trajectory</h2>
                     <p>
-                      LGUs meeting the 50% two-year rule. Click any bar to
-                      switch review period. Post-FY2022 periods reflect the
-                      Mandanas–Garcia NTA baseline; FY2024–FY2025 is preliminary
-                      and reflects RA 12000 Negros Island Region
-                      reclassifications.
+                      Click any bar to switch period (FY2024–FY2025 preliminary).
                     </p>
                   </div>
                 </div>
-                <BarChart
-                  height={250}
-                  borderRadius={4}
-                  grid={{ horizontal: true }}
-                  skipAnimation={reducedMotion}
-                  xAxis={[
-                    {
-                      scaleType: "band",
-                      data: active.trend.map((pt) => pt.period),
-                    },
-                  ]}
-                  yAxis={[{ label: "Flagged LGUs" }]}
-                  series={[
-                    {
-                      data: active.trend.map((pt) => pt.meets),
-                      label: "Meets review rule",
-                      color: "#1d4ed8",
-                    },
-                  ]}
-                  onItemClick={(_, item) => {
-                    const chosen = active.trend[item.dataIndex];
-                    if (chosen) setYear(chosen.year);
-                  }}
-                />
+                <div className="visual-card-grid">
+                  <div className="visual-card">
+                    <div className="visual-card-head">
+                      <h3>Flagged LGUs (&lt;50% both years)</h3>
+                    </div>
+                    <div className="chart-frame">
+                      <BarChart
+                        height={230}
+                        borderRadius={4}
+                        grid={{ horizontal: true }}
+                        skipAnimation={reducedMotion}
+                        xAxis={[
+                          {
+                            scaleType: "band",
+                            data: active.trend.map((pt) => pt.period),
+                          },
+                        ]}
+                        yAxis={[{ label: "Flagged LGUs" }]}
+                        series={[
+                          {
+                            data: active.trend.map((pt) => pt.meets),
+                            label: "Meets review rule",
+                            color: "#1d4ed8",
+                          },
+                        ]}
+                        onItemClick={(_, item) => {
+                          const chosen = active.trend[item.dataIndex];
+                          if (chosen) setYear(chosen.year);
+                        }}
+                      />
+                    </div>
+                  </div>
+                  <div className="visual-card">
+                    <div className="visual-card-head">
+                      <h3>Reported program gap</h3>
+                    </div>
+                    <div className="chart-frame">
+                      <LineChart
+                        height={230}
+                        grid={{ horizontal: true }}
+                        skipAnimation={reducedMotion}
+                        xAxis={[
+                          {
+                            scaleType: "point",
+                            data: active.trend.map((pt) => pt.period),
+                          },
+                        ]}
+                        yAxis={[
+                          {
+                            valueFormatter: (v: number | null) =>
+                              v == null ? "" : pesos.format(v),
+                            width: 72,
+                          },
+                        ]}
+                        series={[
+                          {
+                            data: active.trend.map((pt) => pt.gap),
+                            label: "Program gap",
+                            color: "#b45309",
+                            area: true,
+                            curve: "monotoneX",
+                            valueFormatter: (v) =>
+                              v == null ? "N/A" : pesos.format(v),
+                          },
+                        ]}
+                      />
+                    </div>
+                  </div>
+                </div>
                 <details className="chart-surface-details">
                   <summary>Screening figures by period</summary>
                   <div className="table-scroll is-bordered">

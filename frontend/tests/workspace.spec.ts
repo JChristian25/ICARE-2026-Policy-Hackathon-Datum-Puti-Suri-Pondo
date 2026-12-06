@@ -60,7 +60,16 @@ test("LGU brief timeline matches cited AIP activities by identity and fiscal yea
   const timeline = page.getByRole("region", { name: "Budget and activity timeline" });
 
   try {
+    await page.setViewportSize({ width: 375, height: 810 });
     await page.goto(briefUrl(2024, "Region IX", "Zamboanga Del Sur", "Molave", "Municipality"));
+    const jump = page.getByRole("link", { name: "Budget timeline", exact: true });
+    await jump.focus();
+    await page.keyboard.press("Enter");
+    await expect(timeline.getByRole("heading", { name: "Budget and activity timeline" }))
+      .toBeFocused();
+    await expect(page).toHaveURL(/#brief-timeline-title$/);
+    expect(await timeline.evaluate((section) => section.scrollWidth))
+      .toBe(await timeline.evaluate((section) => section.clientWidth));
     await expect(timeline).toContainText("August 15");
     await expect(timeline).toContainText("By October 16");
     await expect(timeline).toContainText("Oct 2024 – Dec 2024");
@@ -69,6 +78,11 @@ test("LGU brief timeline matches cited AIP activities by identity and fiscal yea
     await expect(timeline).toContainText("₱3,800,000.00 planned");
     await expect(timeline.getByRole("link", { name: /5th Supplemental AIP/ }))
       .toHaveAttribute("href", /^https:\/\/www\.molave\.gov\.ph\/.*#page=8$/);
+    const filings = timeline.getByRole("link", { name: "BLGF filing figures and workbook sources" });
+    await filings.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("heading", { name: "Reported fiscal figures", exact: true }))
+      .toBeFocused();
 
     await page.goto(briefUrl(2025, "Region I", "La Union", "La Union", "Province"));
     await expect(timeline).toContainText("Purchase of emergency/trauma bags");
@@ -82,7 +96,8 @@ test("LGU brief timeline matches cited AIP activities by identity and fiscal yea
 
     await page.goto(briefUrl(2024, "CAR", "Abra", "Boliney", "Municipality"));
     await expect(timeline.getByText("No verified AIP entries for this LGU and year.")).toHaveCount(2);
-    await expect(timeline).toContainText("₱500,000.00 reported spent");
+    await expect(timeline.getByRole("row", { name: /^FY2024 / })
+      .getByRole("cell", { name: "₱500,000.00", exact: true })).toBeVisible();
     await expect(timeline.getByText("Acquisition of one dump truck")).toHaveCount(0);
   } finally {
     await server.stop();
@@ -109,6 +124,7 @@ test("read-only screening, printable brief, and source exports", async ({
     await expect(
       page.locator('[aria-label="Regional screening rates"] svg'),
     ).toHaveCount(1);
+    await expect(page.locator(".metric-grid .MuiChartsSurface-root svg")).toHaveCount(4);
     await expect(page.locator("#panel-simulator svg")).toHaveCount(1);
 
     for (const [threshold, changes, direction] of [
@@ -142,6 +158,9 @@ test("read-only screening, printable brief, and source exports", async ({
     await page
       .getByRole("link", { name: "LGU screening", exact: true })
       .click();
+    await expect(
+      page.locator('[aria-label="Agenda visual summary"] .MuiChartsSurface-root svg'),
+    ).toHaveCount(2);
     const scopeCounts = page.locator(
       '[data-metric="meets"] .segmented-count, [data-metric="assessable"] .segmented-count, [data-metric="unable"] .segmented-count',
     );
@@ -182,6 +201,8 @@ test("read-only screening, printable brief, and source exports", async ({
     await link.focus();
     await page.keyboard.press("Enter");
     await expect(page.getByRole("heading", { name: "Boliney" })).toBeVisible();
+    await expect(page.locator(".brief-kpi-strip .MuiChartsSurface-root svg")).toHaveCount(2);
+    await expect(page.locator(".brief-chart-block .MuiChartsSurface-root svg")).toHaveCount(2);
     const pdf = path.join(dir, "brief.pdf");
     await page.pdf({ format: "A4", path: pdf });
     expect(execFileSync("pdfinfo", [pdf], { encoding: "utf8" })).toMatch(
@@ -226,6 +247,11 @@ test("read-only screening, printable brief, and source exports", async ({
         .getByRole("table", { name: "Adjacent-year screening" })
         .locator("tbody tr"),
     ).toHaveCount(7);
+    await expect(page.locator(".chart-frame .MuiChartsSurface-root svg")).toHaveCount(3);
+    await page.getByText(/Inspect annual source inventory table/).click();
+    await expect(
+      page.getByRole("table", { name: "Annual source inventory" }),
+    ).toBeVisible();
 
     await page
       .getByRole("button", { name: "Open workspace navigation" })
@@ -235,6 +261,13 @@ test("read-only screening, printable brief, and source exports", async ({
       .click();
     await expect(
       page.getByRole("heading", { name: "Source filings" }),
+    ).toBeVisible();
+    await expect(
+      page.locator('[aria-label="Source filing summary"] .MuiChartsSurface-root svg'),
+    ).toHaveCount(1);
+    await page.getByText(/Dataset notes & caveats/).click();
+    await expect(
+      page.getByText(/RA 12000 Negros Island Region reclassifications/),
     ).toBeVisible();
     for (const dataset of ["LDRRMF", "ARI"]) {
       await page.getByLabel("Dataset", { exact: true }).selectOption(dataset);
@@ -332,6 +365,10 @@ test("interactive simulator slider, spotlight search, and rapid case triage", as
     await expect(
       page.getByRole("heading", { name: "Sharp single-year declines" }),
     ).toBeVisible();
+    await expect(page.locator("#panel-declines .MuiChartsSurface-root svg")).toHaveCount(1);
+    await page.getByRole("tab", { name: /Multi-year trend/i }).click();
+    await expect(page.locator("#panel-trend .MuiChartsSurface-root svg")).toHaveCount(2);
+    await page.getByRole("tab", { name: /Sharp declines/i }).click();
     await page.getByRole("link", { name: "Iloilo", exact: true }).first().click();
     await expect(page.locator(".brief-title")).toContainText(
       "Does not meet review rule",
@@ -388,6 +425,9 @@ test("Budget Flow map and read-only allotment reconciliation", async ({
       page.getByRole("heading", { name: "Budget Flow" }),
     ).toBeVisible();
     await expect(
+      page.locator('[aria-label="Budget Flow visual summary"] .MuiChartsSurface-root svg'),
+    ).toHaveCount(2);
+    await expect(
       page
         .getByRole("region", { name: "LGU boundaries map" })
         .locator("path.leaflet-interactive"),
@@ -442,6 +482,7 @@ test("Budget Flow map and read-only allotment reconciliation", async ({
     await map.locator("path.leaflet-interactive").dispatchEvent("click");
     const detail = page.getByRole("region", { name: "Selected LGU" });
     await expect(detail.getByRole("heading", { name: "Poblacion" })).toBeVisible();
+    await expect(detail.locator(".bf-detail-chart .MuiChartsSurface-root svg")).toHaveCount(1);
     await expect(
       detail.getByText("Partial receipt", { exact: false }),
     ).toBeVisible();
@@ -481,9 +522,72 @@ test("Flood-control contract verification docket, Capiz 2nd DEO pilot, and print
       .getByRole("link", { name: "Flood contracts", exact: true })
       .click();
     await expect(
-      page.getByRole("heading", { name: "Flood contracts", exact: true }),
+      page.getByRole("heading", { name: "Flood contract review", exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByText(
+        "Choose a contract, check the evidence, and prepare a records request.",
+      ),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Current project conditions require verification", {
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(
+      page
+        .getByLabel("Coverage and snapshot metadata")
+        .getByText(/separate from local LGU LDRRMF/i),
     ).toBeVisible();
 
+    const sidePanel = page.getByLabel("Selected contract review");
+    await expect(sidePanel.getByText("Why this case appears")).toBeVisible();
+    await expect(sidePanel.getByText("What the source records say")).toBeVisible();
+    await expect(sidePanel.getByText("What needs verification")).toBeVisible();
+    await expect(sidePanel.getByText("Next review action")).toBeVisible();
+    await expect(
+      sidePanel.getByRole("link", { name: "Open full evidence brief" }),
+    ).toBeVisible();
+    await expect(sidePanel.locator(".flood-panel-gauges .MuiChartsSurface-root svg")).toHaveCount(2);
+    await expect(
+      page.locator('[aria-label="Portfolio screening charts"] .MuiChartsSurface-root svg'),
+    ).toHaveCount(2);
+
+    // Desktop 130% zoom acceptance: first contract and review action visible without scrolling
+    for (const vp of [
+      { width: 1108, height: 692 },
+      { width: 985, height: 615 },
+    ]) {
+      await page.setViewportSize(vp);
+      const metrics = await page.evaluate(() => {
+        const row = document.querySelector(".flood-queue-table tbody tr");
+        const rowBrief = row?.querySelector(".flood-row-brief");
+        const sideBrief = document.querySelector(
+          ".flood-detail-pane a[href*='contract=']",
+        );
+        const rowRect = row?.getBoundingClientRect();
+        const rowBriefRect = rowBrief?.getBoundingClientRect();
+        const sideBriefRect = sideBrief?.getBoundingClientRect();
+        return {
+          scrollWidth: document.documentElement.scrollWidth,
+          innerWidth: window.innerWidth,
+          innerHeight: window.innerHeight,
+          rowTop: rowRect?.top ?? -1,
+          rowBottom: rowRect?.bottom ?? 9999,
+          rowBriefBottom: rowBriefRect?.bottom ?? 9999,
+          sideBriefBottom: sideBriefRect?.bottom ?? 9999,
+        };
+      });
+      expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.innerWidth);
+      expect(metrics.rowTop).toBeGreaterThanOrEqual(0);
+      expect(metrics.rowBottom).toBeLessThanOrEqual(metrics.innerHeight);
+      expect(metrics.rowBriefBottom).toBeLessThanOrEqual(metrics.innerHeight);
+      expect(metrics.sideBriefBottom).toBeLessThanOrEqual(metrics.innerHeight);
+    }
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+
+    // Consolidated overlapping counts and threshold sensitivity
     await expect(
       page.locator('[data-reason="flagged"] .segmented-count'),
     ).toHaveText("599");
@@ -496,9 +600,37 @@ test("Flood-control contract verification docket, Capiz 2nd DEO pilot, and print
     await expect(
       page.locator('[data-reason="both"] .segmented-count'),
     ).toHaveText("1");
-    await expect(page.getByText(/DPWH amount_paid_php is ₱0/)).toBeVisible();
-    await expect(page.getByText(/Separate from local LGU LDRRMF/)).toBeVisible();
+    await expect(
+      page.locator('[data-reason="unassessable"] .segmented-count'),
+    ).toHaveText("155");
+    await expect(
+      page.locator('[data-reason="all"] .segmented-count'),
+    ).toHaveText("9,646");
 
+    // Detailed methodology/exclusions/data quality sit behind "Sources & methodology"
+    await page.getByRole("button", { name: "Sources & methodology" }).click();
+    const methodDialog = page.getByRole("dialog", {
+      name: "Sources & methodology",
+    });
+    await expect(methodDialog).toBeVisible();
+    for (const token of [
+      "DPWH amount_paid_php is ₱0",
+      "248,220",
+      "4,269",
+      "9,855",
+      "9,698",
+      "109",
+      "39",
+      ">30d: 892",
+      ">60d: 686",
+      ">90d: 508",
+    ]) {
+      await expect(methodDialog).toContainText(token);
+    }
+    await page.keyboard.press("Escape");
+    await expect(methodDialog).toHaveCount(0);
+
+    // Threshold sensitivity select
     await page
       .getByLabel("Schedule threshold", { exact: true })
       .selectOption("30");
@@ -518,9 +650,61 @@ test("Flood-control contract verification docket, Capiz 2nd DEO pilot, and print
       page.locator('[data-reason="schedule"] .segmented-count'),
     ).toHaveText("508");
 
+    // Keyboard focus stays visible across interactive controls
+    const searchBox = page.getByLabel("Find contract", { exact: true });
+    await searchBox.focus();
+    await expect(searchBox).toBeFocused();
+    await searchBox.fill("22GP0062");
+    await expect(searchBox).toBeFocused();
+    await expect(
+      page.locator(".flood-queue-table tbody tr"),
+    ).toHaveCount(1);
+    await searchBox.fill("");
+    await expect(
+      page.locator('[data-reason="flagged"] .segmented-count'),
+    ).toHaveText("599");
+
+    // Accessible "More filters" disclosure and secondary filters + sorting
+    const moreBtn = page.getByRole("button", { name: /More filters/ });
+    await expect(moreBtn).toHaveAttribute("aria-expanded", "false");
+    await moreBtn.focus();
+    const outlineStyle = await moreBtn.evaluate((el) => {
+      const style = getComputedStyle(el);
+      return { style: style.outlineStyle, width: style.outlineWidth };
+    });
+    expect(outlineStyle.style).not.toBe("none");
+    expect(outlineStyle.width).not.toBe("0px");
+
+    await moreBtn.click();
+    await expect(moreBtn).toHaveAttribute("aria-expanded", "true");
+    await page.getByLabel("Region", { exact: true }).selectOption("Region VI");
+    await page.getByLabel("Fiscal year", { exact: true }).selectOption("2022");
+    await expect(
+      page.getByRole("button", { name: /Region: Region VI/ }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: /Year: 2022/ }),
+    ).toBeVisible();
+
+    await page.getByLabel("Order by", { exact: true }).selectOption("award_ratio");
+    await expect(page.locator(".flood-row-trigger").first()).toHaveText(
+      "22GP0062",
+    );
+    await page.getByLabel("Order by", { exact: true }).selectOption("contract_id");
+    await expect(page.locator(".flood-row-trigger").first()).toHaveText(
+      "22G00061",
+    );
+
+    // Chip removal updates filters
+    await page.getByRole("button", { name: /Year: 2022/ }).click();
+    await expect(
+      page.getByRole("button", { name: /Year: 2022/ }),
+    ).toHaveCount(0);
+
+    // Pilot navigation & CSV export
     await page
-      .getByLabel("Implementing office", { exact: true })
-      .selectOption("Capiz 2nd District Engineering Office");
+      .getByRole("button", { name: /Capiz 2nd DEO pilot/ })
+      .click();
     await expect(
       page.locator('[data-reason="all"] .segmented-count'),
     ).toHaveText("15");
@@ -528,10 +712,10 @@ test("Flood-control contract verification docket, Capiz 2nd DEO pilot, and print
       page.locator('[data-reason="flagged"] .segmented-count'),
     ).toHaveText("2");
     await expect(
-      page.getByRole("link", { name: "22GP0056", exact: true }),
+      page.getByRole("button", { name: "22GP0056", exact: true }),
     ).toBeVisible();
     await expect(
-      page.getByRole("link", { name: "22GP0062", exact: true }),
+      page.getByRole("button", { name: "22GP0062", exact: true }),
     ).toBeVisible();
 
     const csvPath = await download(page, "Export filtered docket");
@@ -548,10 +732,62 @@ test("Flood-control contract verification docket, Capiz 2nd DEO pilot, and print
     );
     expect(ids).toEqual(["22GP0056", "22GP0062"]);
 
-    await page.getByRole("link", { name: "22GP0062", exact: true }).click();
+    // Select 22GP0062 via real keyboard Tab and inspect desktop side panel
+    await page
+      .getByRole("link", { name: "Open full evidence brief for 22GP0056" })
+      .focus();
+    await page.keyboard.press("Tab");
+    const trigger22 = page.getByRole("button", { name: "22GP0062", exact: true });
+    await expect(trigger22).toBeFocused();
+    const rowOutline = await trigger22.evaluate((el) => {
+      const style = getComputedStyle(el);
+      return {
+        matchesFocusVisible: el.matches(":focus-visible"),
+        style: style.outlineStyle,
+        width: style.outlineWidth,
+      };
+    });
+    expect(rowOutline.matchesFocusVisible).toBe(true);
+    expect(rowOutline.style).not.toBe("none");
+    expect(rowOutline.width).not.toBe("0px");
+    await page.keyboard.press("Enter");
+
+    await expect(sidePanel.getByRole("heading", { name: "22GP0062" })).toBeVisible();
+    for (const token of [
+      "Why this case appears",
+      "What the source records say",
+      "What needs verification",
+      "Next review action",
+      "+116",
+      "2023-10-15",
+      "2024-02-08",
+      "102.37%",
+      "100.77%",
+      "6,152",
+      "43,225,821.07",
+      "42,225,822.30",
+    ]) {
+      await expect(sidePanel).toContainText(token);
+    }
+    await expect(sidePanel.locator("form")).toHaveCount(0);
+    await sidePanel
+      .getByRole("button", { name: "Copy records request" })
+      .click();
+    await expect(
+      sidePanel.getByRole("button", { name: "Copied request" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Open pilot case (22GP0062)" }),
+    ).toHaveAttribute("href", "/flood-contracts?contract=22GP0062");
+
+    // Open full evidence brief from side panel and verify 1-page printable dossier
+    await sidePanel
+      .getByRole("link", { name: "Open full evidence brief" })
+      .click();
     await expect(
       page.getByRole("heading", { name: "22GP0062", exact: true }),
     ).toBeVisible();
+    await expect(page.locator(".flood-dossier-charts .MuiChartsSurface-root svg")).toHaveCount(2);
     for (const token of [
       "+116",
       "2023-10-15",
@@ -589,17 +825,48 @@ test("Flood-control contract verification docket, Capiz 2nd DEO pilot, and print
       expect(printed).toContain(text);
     }
 
+    // Mobile reflow verification across dossier, workspace, filters, and dialogs
     await page.setViewportSize({ width: 390, height: 844 });
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(390);
     await page.getByRole("link", { name: "Back to flood contracts" }).click();
     await expect(
-      page.getByRole("heading", { name: "Flood contracts", exact: true }),
+      page.getByRole("heading", { name: "Flood contract review", exact: true }),
     ).toBeVisible();
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(390);
+
+    // Open mobile review dialog and verify no overflow
+    await page.getByRole("button", { name: "22GP0062", exact: true }).click();
+    const mobileReview = page.getByRole("dialog", {
+      name: /Contract review · 22GP0062/,
+    });
+    await expect(mobileReview).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(390);
+    await page.keyboard.press("Escape");
+    await expect(mobileReview).toHaveCount(0);
+
+    // Mobile More filters and Sources & methodology reflow without overflow
+    await page.getByRole("button", { name: /More filters/ }).click();
+    await expect(
+      page.getByRole("region", { name: "Secondary filters" }),
+    ).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(390);
+
+    await page.getByRole("button", { name: "Sources & methodology" }).click();
+    await expect(
+      page.getByRole("dialog", { name: "Sources & methodology" }),
+    ).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(390);
+    await page.keyboard.press("Escape");
   } finally {
     await server.stop();
     await rm(dir, { recursive: true, force: true });
