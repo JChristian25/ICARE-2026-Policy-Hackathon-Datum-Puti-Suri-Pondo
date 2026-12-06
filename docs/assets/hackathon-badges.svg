@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 30" width="384" height="30">
+  <title>ICARE 2026 Policy Hackathon · Student Track · Team Datum Puti</title>
+  <rect x="1" y="1" width="168" height="28" rx="14" fill="#18181b" stroke="#a1a1aa" />
+  <rect x="177" y="1" width="86" height="28" rx="14" fill="#ecf4f7" stroke="#bcc5d3" />
+  <rect x="271" y="1" width="112" height="28" rx="14" fill="#f4f4f5" stroke="#bcc5d3" />
+  <g font-family="system-ui, sans-serif" font-size="11" font-weight="600" text-anchor="middle">
+    <text x="85" y="19" fill="#fff">ICARE 2026 Policy Hackathon</text>
+    <text x="220" y="19" fill="#152235">Student Track</text>
+    <text x="327" y="19" fill="#18181b">Team Datum Puti</text>
+  </g>
+</svg>

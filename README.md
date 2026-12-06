@@ -1,12 +1,29 @@
-# TATAG-PONDO
+<p align="center">
+  <img src="docs/assets/tatag-pondo-mark.svg" width="88" height="88" alt="TATAG-PONDO logo">
+</p>
 
-**ICARE 2026 Policy Hackathon · Student Track · Team Datum Puti**
+<h1 align="center">TATAG-PONDO</h1>
 
-Polytechnic University of the Philippines, Quezon City Campus
+<p align="center">
+  <strong>Targeted Accountability, Transparency, and Administrative Governance for Local Disaster Funds</strong>
+</p>
+
+<p align="center">
+  <img src="docs/assets/hackathon-badges.svg" width="384" alt="ICARE 2026 Policy Hackathon · Student Track · Team Datum Puti">
+  <br>
+  Polytechnic University of the Philippines, Quezon City Campus
+</p>
+
+<p align="center">
+  <a href="#1-project-title-and-overview">Overview</a> ·
+  <a href="#6-insights-and-analyses">Findings</a> ·
+  <a href="#7-setup-and-installation-guide">Run locally</a> ·
+  <a href="#8-data-sources">Data sources</a>
+</p>
+
+---
 
 ## 1. Project Title and Overview
-
-**Targeted Accountability, Transparency, and Administrative Governance for Local Disaster Funds**
 
 Before approving next year's disaster budget, a local council needs to know which activities are still open, which obligations are outstanding, and what carried forward. Annual fiscal returns can show a recurring spending gap. The explanation sits in work plans, obligation registers, procurement files and ledgers.
 
@@ -92,6 +109,24 @@ python -m uvicorn suri_pondo.web:app --host 127.0.0.1 --port 8000
 ```
 
 On Windows PowerShell, activate with `.\.venv\Scripts\Activate.ps1` and run the two pnpm commands from `frontend`, then return to the repository root before running Uvicorn. The bundled datasets are sufficient to run the app after installation. Open [TATAG-PONDO locally](http://127.0.0.1:8000).
+
+### Deploy to Cloud Run
+
+From the repository root, use the same Node.js and pnpm versions as the local build. The staging script builds the frontend from the current checkout, bundles the published runtime snapshots, and prepares the Python source for Google Buildpacks.
+
+```bash
+project_id=YOUR_BILLING_ENABLED_PROJECT
+stage_dir="$(mktemp -d)/source"
+python deploy/stage_cloud_run.py "$stage_dir"
+
+gcloud run deploy tatag-pondo \
+  --project="$project_id" --region=asia-southeast1 --source="$stage_dir" \
+  --set-build-env-vars='GOOGLE_PYTHON_VERSION=3.14.x,GOOGLE_ENTRYPOINT=python -m uvicorn suri_pondo.web:app --host 0.0.0.0 --port 8080' \
+  --port=8080 --cpu=1 --memory=2Gi --concurrency=8 --timeout=120s \
+  --min=1 --max=2 --no-invoker-iam-check
+```
+
+On first setup, enable the Cloud Run Admin, Cloud Build, and Artifact Registry APIs and grant the Cloud Build service account the Cloud Run Builder role. The demo command makes the service public and keeps one instance ready between requests. Google bills for the warm instance while idle. After judging, use `gcloud run services update tatag-pondo --project="$project_id" --region=asia-southeast1 --min=0` to let the service scale to zero. [Google Cloud setup and permissions](https://docs.cloud.google.com/run/docs/quickstarts/build-and-deploy/deploy-python-service) · [Minimum instances and billing](https://docs.cloud.google.com/run/docs/configuring/min-instances)
 
 ### Walk through a budget hearing
 
