@@ -7,6 +7,7 @@ import {
   Printer,
 } from "lucide-react";
 import { Button } from "./components/ui/button";
+import { BriefTimeline } from "./BriefTimeline";
 import { ErrorState, LoadingState } from "./components/ui/StatePanel";
 import { ScreeningBadge } from "./components/ui/StatusBadge";
 import { UtilMeter } from "./components/ui/UtilMeter";
@@ -229,6 +230,7 @@ function CaseBrief({ id }: { id: string }) {
       <div className="brief-tools brief-no-print">
         {back}
         <div className="brief-tools-right">
+          <a className="brief-back" href="#brief-timeline-title">Budget timeline</a>
           {flagged && triage && (
             <div className="brief-triage-nav" aria-label="Flagged LGUs by program gap">
               <span className="brief-queue-count">
@@ -399,7 +401,7 @@ function CaseBrief({ id }: { id: string }) {
           </div>
         </div>
 
-        <section className="brief-figures-body">
+        <section className="brief-figures-body" id="brief-fiscal-figures">
           <div className="brief-figures-head">
             <h2>Reported fiscal figures</h2>
             <p className="brief-rule">
@@ -439,6 +441,8 @@ function CaseBrief({ id }: { id: string }) {
           </div>
         </section>
       </div>
+
+      <BriefTimeline row={row} year={year} figures={brief.figures} />
 
       <section className="surface brief-income-card">
         <h2>Income and filing history</h2>

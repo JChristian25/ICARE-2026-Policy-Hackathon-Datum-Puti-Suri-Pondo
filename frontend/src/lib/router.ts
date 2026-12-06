@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 const LOCATION_EVENT = "suri:location";
 const AGENDA_KEY = "suri:lastAgenda";
+const FLOOD_KEY = "suri:lastFloodDocket";
 
 export type LocationState = {
   pathname: string;
@@ -33,12 +34,31 @@ export function lastAgendaHref(): string {
   }
 }
 
+export function rememberFloodDocket(search: string) {
+  if (new URLSearchParams(search).has("contract")) return;
+  try {
+    sessionStorage.setItem(FLOOD_KEY, "/flood-contracts" + search);
+  } catch {
+    // Ignore storage unavailability in private contexts.
+  }
+}
+
+export function lastFloodDocketHref(): string {
+  try {
+    return sessionStorage.getItem(FLOOD_KEY) || "/flood-contracts";
+  } catch {
+    return "/flood-contracts";
+  }
+}
+
 export function navigate(href: string, replace = false) {
   const target = new URL(href, window.location.origin);
   const previousPath = window.location.pathname;
   const nextUrl = target.pathname + target.search + target.hash;
   if (target.pathname === "/agenda") {
     rememberAgenda(target.search);
+  } else if (target.pathname === "/flood-contracts") {
+    rememberFloodDocket(target.search);
   }
   window.history[replace ? "replaceState" : "pushState"](null, "", nextUrl);
   window.dispatchEvent(new Event(LOCATION_EVENT));
@@ -49,7 +69,12 @@ export function navigate(href: string, replace = false) {
       const el = document.getElementById(id);
       if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
     });
-  } else if (previousPath !== target.pathname || target.pathname === "/brief") {
+  } else if (
+    previousPath !== target.pathname ||
+    target.pathname === "/brief" ||
+    (target.pathname === "/flood-contracts" &&
+      new URLSearchParams(target.search).has("contract"))
+  ) {
     window.scrollTo({ top: 0, behavior: "instant" });
   }
 }
@@ -61,6 +86,8 @@ export function useLocationState(): LocationState {
       const next = readLocation();
       if (next.pathname === "/agenda") {
         rememberAgenda(next.search);
+      } else if (next.pathname === "/flood-contracts") {
+        rememberFloodDocket(next.search);
       }
       setLoc(next);
     };

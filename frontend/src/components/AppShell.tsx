@@ -10,6 +10,7 @@ import {
   Menu,
   ScanSearch,
   Search,
+  Waves,
   X,
 } from "lucide-react";
 import Spotlight from "../Spotlight";
@@ -17,6 +18,7 @@ import Spotlight from "../Spotlight";
 interface AppShellProps {
   path: string;
   onBrief: boolean;
+  onContract?: boolean;
   children: ReactNode;
 }
 
@@ -34,10 +36,12 @@ const referenceRoutes = [
 function NavLinks({
   path,
   onBrief,
+  onContract,
   onSelect,
 }: {
   path: string;
   onBrief: boolean;
+  onContract: boolean;
   onSelect?: () => void;
 }) {
   return (
@@ -67,6 +71,29 @@ function NavLinks({
         )}
       </div>
       <div className="sidebar-group">
+        <span className="sidebar-group-label">National projects</span>
+        <a
+          href="/flood-contracts"
+          className="sidebar-link"
+          aria-current={
+            path === "/flood-contracts" && !onContract ? "page" : undefined
+          }
+          onClick={onSelect}
+        >
+          <Waves size={16} aria-hidden="true" />
+          <span>Flood contracts</span>
+        </a>
+        {onContract && (
+          <span
+            className="sidebar-link sidebar-link-nested"
+            aria-current="page"
+          >
+            <FileText size={15} aria-hidden="true" />
+            <span>Contract dossier</span>
+          </span>
+        )}
+      </div>
+      <div className="sidebar-group">
         <span className="sidebar-group-label">Allotment &amp; data</span>
         {referenceRoutes.map(({ path: routePath, title, icon: Icon }) => (
           <a
@@ -85,7 +112,12 @@ function NavLinks({
   );
 }
 
-export function AppShell({ path, onBrief, children }: AppShellProps) {
+export function AppShell({
+  path,
+  onBrief,
+  onContract = false,
+  children,
+}: AppShellProps) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [navDrawerOpen, setNavDrawerOpen] = useState(false);
 
@@ -120,11 +152,11 @@ export function AppShell({ path, onBrief, children }: AppShellProps) {
         </button>
 
         <nav className="sidebar-nav" aria-label="Workspace">
-          <NavLinks path={path} onBrief={onBrief} />
+          <NavLinks path={path} onBrief={onBrief} onContract={onContract} />
         </nav>
 
         <div className="sidebar-footer">
-          Sources · BLGF fiscal filings and DBM allotments
+          Sources · BLGF, DBM &amp; BetterGov DPWH
         </div>
       </aside>
 
@@ -158,6 +190,7 @@ export function AppShell({ path, onBrief, children }: AppShellProps) {
                   <NavLinks
                     path={path}
                     onBrief={onBrief}
+                    onContract={onContract}
                     onSelect={() => setNavDrawerOpen(false)}
                   />
                 </nav>
@@ -193,7 +226,7 @@ export function AppShell({ path, onBrief, children }: AppShellProps) {
         <div className="page-container">
           {children}
           <footer className="app-footer brief-no-print">
-            Data sources: ICARE 2026 Policy Hackathon Open Data Repository (UP-NCPAG GRIT Labs), derived from BLGF LIFT &amp; eSRE. Budget Flow supplemental data: DBM COMPASS / LBM No. 92-B; boundaries © NAMRIA &amp; PSA via OCHA HDX (CC BY 3.0 IGO) and philippines-json-maps (MIT).
+            Data sources: ICARE 2026 Policy Hackathon Open Data Repository (UP-NCPAG GRIT Labs) — BLGF LIFT &amp; eSRE, BetterGov.PH Flood Control (Aug 2025), and DPWH Contracts (Nov 2025). Budget Flow supplemental data: DBM COMPASS / LBM No. 92-B; boundaries © NAMRIA &amp; PSA via OCHA HDX (CC BY 3.0 IGO) and philippines-json-maps (MIT).
           </footer>
         </div>
       </main>

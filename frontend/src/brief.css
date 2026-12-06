@@ -257,6 +257,56 @@
   margin-top: 4px !important;
 }
 
+.brief-timeline {
+  margin-bottom: var(--space-5);
+}
+
+.brief-timeline h2 {
+  margin: 0 0 var(--space-3);
+}
+
+.brief-timeline h3 {
+  margin: var(--space-4) 0 var(--space-2);
+  font-size: 1rem;
+}
+
+.brief-timeline-list {
+  list-style: none;
+  padding: 0 0 0 var(--space-4);
+  margin: var(--space-3) 0;
+  border-inline-start: 1px solid var(--border-subtle);
+}
+
+.brief-timeline-list > li {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  padding-block: 0 var(--space-3);
+}
+
+.brief-timeline-list > li:last-child {
+  padding-bottom: 0;
+}
+
+.brief-timeline-list > li::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: calc(-1 * var(--space-4));
+  top: 0.72em;
+  width: 9px;
+  height: 2px;
+  background: var(--border-strong);
+}
+
+.brief-timeline-activities {
+  padding: 0;
+  list-style: none;
+}
+
+.brief-timeline-activities li + li {
+  margin-top: var(--space-3);
+}
+
 /* Income & Filing History Card */
 .brief-income-card {
   margin-bottom: var(--space-5);

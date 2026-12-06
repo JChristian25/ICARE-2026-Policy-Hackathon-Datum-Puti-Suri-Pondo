@@ -11,6 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from .budget_flow import router as budget_flow_router, shared_budget_flow
+from .flood_contracts import router as flood_contracts_router, shared_flood_contracts
 from .panels import AMOUNTS, CLEAR, GROUPS, KEY, MEETS, UNABLE, Panels, ratio
 
 DIST = Path(__file__).resolve().parents[1] / "frontend" / "dist"
@@ -21,11 +22,13 @@ PAGE_SIZE = 25
 async def lifespan(app: FastAPI):
     app.state.panels = Panels()
     app.state.budget_flow = shared_budget_flow()
+    app.state.flood_contracts = shared_flood_contracts()
     yield
 
 
 app = FastAPI(title="Suri-Pondo", lifespan=lifespan)
 app.include_router(budget_flow_router)
+app.include_router(flood_contracts_router)
 
 
 def records(frame):

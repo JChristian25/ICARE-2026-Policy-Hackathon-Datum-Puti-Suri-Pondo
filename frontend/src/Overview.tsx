@@ -1176,15 +1176,16 @@ function RegionalChart({
       hideLegend
       borderRadius={4}
       grid={{ vertical: true }}
+      margin={{ left: 4, right: 16, top: 8, bottom: 38 }}
       skipAnimation={reducedMotion}
       yAxis={[
         {
           scaleType: "band",
           data: shown.map((r) => r.region),
-          width: showAll ? 140 : 126,
+          width: showAll ? 132 : 118,
         },
       ]}
-      xAxis={[{ min: 0, label: "Share of assessable LGUs (%)" }]}
+      xAxis={[{ min: 0, label: "Flagged share (%)" }]}
       series={[
         {
           data: shown.map((r) => r.share),

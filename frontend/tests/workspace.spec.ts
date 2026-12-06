@@ -52,6 +52,44 @@ async function download(page: Page, label: string) {
   return (await (await pending).path())!;
 }
 
+test("LGU brief timeline matches cited AIP activities by identity and fiscal year", async ({ page }) => {
+  const dir = await mkdtemp(path.join(tmpdir(), "suri-aip-"));
+  const server = await startServer(dir);
+  const briefUrl = (year: number, region: string, province: string, lgu: string, type: string) =>
+    server.url + "/brief?" + new URLSearchParams({ id: JSON.stringify([year, region, province, lgu, type]) });
+  const timeline = page.getByRole("region", { name: "Budget and activity timeline" });
+
+  try {
+    await page.goto(briefUrl(2024, "Region IX", "Zamboanga Del Sur", "Molave", "Municipality"));
+    await expect(timeline).toContainText("August 15");
+    await expect(timeline).toContainText("By October 16");
+    await expect(timeline).toContainText("Oct 2024 – Dec 2024");
+    await expect(timeline).toContainText("₱4,648,640.79 planned");
+    await expect(timeline).toContainText("Road concreting at Barangay Sudlon");
+    await expect(timeline).toContainText("₱3,800,000.00 planned");
+    await expect(timeline.getByRole("link", { name: /5th Supplemental AIP/ }))
+      .toHaveAttribute("href", /^https:\/\/www\.molave\.gov\.ph\/.*#page=8$/);
+
+    await page.goto(briefUrl(2025, "Region I", "La Union", "La Union", "Province"));
+    await expect(timeline).toContainText("Purchase of emergency/trauma bags");
+    await expect(timeline).toContainText("₱50,000.00 planned");
+    await expect(timeline.getByRole("link", { name: /CY 2025 AIP/ }))
+      .toHaveAttribute("href", /^https:\/\/launion\.gov\.ph\/.*#page=33$/);
+
+    await page.goto(briefUrl(2024, "Region I", "La Union", "La Union", "Province"));
+    await expect(timeline.getByText("No verified AIP entries for this LGU and year.")).toHaveCount(2);
+    await expect(timeline.getByText("Purchase of emergency/trauma bags")).toHaveCount(0);
+
+    await page.goto(briefUrl(2024, "CAR", "Abra", "Boliney", "Municipality"));
+    await expect(timeline.getByText("No verified AIP entries for this LGU and year.")).toHaveCount(2);
+    await expect(timeline).toContainText("₱500,000.00 reported spent");
+    await expect(timeline.getByText("Acquisition of one dump truck")).toHaveCount(0);
+  } finally {
+    await server.stop();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
 test("read-only screening, printable brief, and source exports", async ({
   page,
 }) => {
@@ -424,6 +462,144 @@ test("Budget Flow map and read-only allotment reconciliation", async ({
     await expect(
       page.getByRole("button", { name: "Poblacion", exact: true }),
     ).toBeVisible();
+  } finally {
+    await server.stop();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("Flood-control contract verification docket, Capiz 2nd DEO pilot, and printable 22GP0062 dossier", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  page.setDefaultTimeout(10_000);
+  const dir = await mkdtemp(path.join(tmpdir(), "suri-flood-"));
+  const server = await startServer(dir);
+  try {
+    await page.goto(server.url);
+    await page
+      .getByRole("link", { name: "Flood contracts", exact: true })
+      .click();
+    await expect(
+      page.getByRole("heading", { name: "Flood contracts", exact: true }),
+    ).toBeVisible();
+
+    await expect(
+      page.locator('[data-reason="flagged"] .segmented-count'),
+    ).toHaveText("599");
+    await expect(
+      page.locator('[data-reason="schedule"] .segmented-count'),
+    ).toHaveText("508");
+    await expect(
+      page.locator('[data-reason="price"] .segmented-count'),
+    ).toHaveText("92");
+    await expect(
+      page.locator('[data-reason="both"] .segmented-count'),
+    ).toHaveText("1");
+    await expect(page.getByText(/DPWH amount_paid_php is ₱0/)).toBeVisible();
+    await expect(page.getByText(/Separate from local LGU LDRRMF/)).toBeVisible();
+
+    await page
+      .getByLabel("Schedule threshold", { exact: true })
+      .selectOption("30");
+    await expect(
+      page.locator('[data-reason="schedule"] .segmented-count'),
+    ).toHaveText("892");
+    await page
+      .getByLabel("Schedule threshold", { exact: true })
+      .selectOption("60");
+    await expect(
+      page.locator('[data-reason="schedule"] .segmented-count'),
+    ).toHaveText("686");
+    await page
+      .getByLabel("Schedule threshold", { exact: true })
+      .selectOption("90");
+    await expect(
+      page.locator('[data-reason="schedule"] .segmented-count'),
+    ).toHaveText("508");
+
+    await page
+      .getByLabel("Implementing office", { exact: true })
+      .selectOption("Capiz 2nd District Engineering Office");
+    await expect(
+      page.locator('[data-reason="all"] .segmented-count'),
+    ).toHaveText("15");
+    await expect(
+      page.locator('[data-reason="flagged"] .segmented-count'),
+    ).toHaveText("2");
+    await expect(
+      page.getByRole("link", { name: "22GP0056", exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "22GP0062", exact: true }),
+    ).toBeVisible();
+
+    const csvPath = await download(page, "Export filtered docket");
+    const ids = JSON.parse(
+      execFileSync(
+        python,
+        [
+          "-c",
+          "import csv,json,sys; print(json.dumps([r['Contract ID'] for r in csv.DictReader(open(sys.argv[1], encoding='utf-8-sig'))]))",
+          csvPath,
+        ],
+        { encoding: "utf8" },
+      ),
+    );
+    expect(ids).toEqual(["22GP0056", "22GP0062"]);
+
+    await page.getByRole("link", { name: "22GP0062", exact: true }).click();
+    await expect(
+      page.getByRole("heading", { name: "22GP0062", exact: true }),
+    ).toBeVisible();
+    for (const token of [
+      "+116",
+      "2023-10-15",
+      "2024-02-08",
+      "102.37%",
+      "100.77%",
+      "6,152",
+      "43,225,821.07",
+      "42,225,822.30",
+    ]) {
+      await expect(page.locator(".case-brief")).toContainText(token);
+    }
+
+    await expect(page.locator(".case-brief form")).toHaveCount(0);
+    expect(
+      (await page.request.post(server.url + "/api/flood-contracts")).status(),
+    ).toBe(405);
+    await expect(
+      stat(path.join(dir, "reviews.sqlite3")),
+    ).rejects.toHaveProperty("code", "ENOENT");
+
+    const pdf = path.join(dir, "contract-22gp0062.pdf");
+    await page.pdf({ format: "A4", path: pdf });
+    expect(execFileSync("pdfinfo", [pdf], { encoding: "utf8" })).toMatch(
+      /Pages:\s+1\b/,
+    );
+    const printed = execFileSync("pdftotext", [pdf, "-"], { encoding: "utf8" });
+    for (const text of [
+      "22GP0062",
+      "Capiz 2nd District Engineering Office",
+      "43,225,821.07",
+      "102.37%",
+      "ICARE 2026 Policy Hackathon",
+    ]) {
+      expect(printed).toContain(text);
+    }
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(390);
+    await page.getByRole("link", { name: "Back to flood contracts" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Flood contracts", exact: true }),
+    ).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(390);
   } finally {
     await server.stop();
     await rm(dir, { recursive: true, force: true });

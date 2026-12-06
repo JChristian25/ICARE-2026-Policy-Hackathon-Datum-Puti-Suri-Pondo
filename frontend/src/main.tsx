@@ -15,6 +15,8 @@ const Coverage = lazy(() =>
 const BudgetFlow = lazy(() => import("./BudgetFlow"));
 const Overview = lazy(() => import("./Overview"));
 const Agenda = lazy(() => import("./Agenda"));
+const FloodContracts = lazy(() => import("./FloodContracts"));
+const FloodDossier = lazy(() => import("./FloodDossier"));
 
 function App() {
   const { pathname: requested, search } = useLocationState();
@@ -22,13 +24,22 @@ function App() {
 
   // Existing bookmarks with agenda filters used the root path.
   const path = requested === "/" && search ? "/agenda" : requested;
-  const id = new URLSearchParams(search).get("id");
+  const params = new URLSearchParams(search);
+  const id = params.get("id");
+  const contractId = params.get("contract");
   const onBrief = path === "/brief" && Boolean(id);
+  const onContract = path === "/flood-contracts" && Boolean(contractId);
 
   return (
-    <AppShell path={path} onBrief={onBrief}>
+    <AppShell path={path} onBrief={onBrief} onContract={onContract}>
       <Suspense fallback={<LoadingState label="Loading workspace…" />}>
-        <div key={path + (id ? ":" + id : "")} className="view-stage">
+        <div
+          key={
+            path +
+            (id ? ":" + id : contractId ? ":" + contractId : "")
+          }
+          className="view-stage"
+        >
           {path === "/" ? (
             <Overview />
           ) : path === "/budget-flow" ? (
@@ -37,6 +48,10 @@ function App() {
             <Agenda />
           ) : path === "/brief" && id ? (
             <Brief id={id} />
+          ) : onContract && contractId ? (
+            <FloodDossier contractId={contractId} />
+          ) : path === "/flood-contracts" ? (
+            <FloodContracts />
           ) : path === "/coverage" ? (
             <Coverage />
           ) : path === "/sources" ? (
