@@ -1,4 +1,4 @@
-import { annualInvestmentPrograms } from "./lib/annualInvestmentPrograms";
+import { annualInvestmentPrograms, aipCaveats } from "./lib/annualInvestmentPrograms";
 
 type BriefRow = Record<string, string | number | null>;
 
@@ -81,10 +81,11 @@ export function BriefTimeline({
                     <h4>FY{fiscalYear}</h4>
                     {yearPrograms.length === 0 ? (
                       <p className="brief-timeline-note">
-                        No verified AIP entries for this LGU and year.
+                        No verified public AIP entry is loaded for this LGU and fiscal year. BLGF filings do not include Annual Investment Programs; request the LGU's approved AIP / LDRRMF Investment Plan from the LDRRMO.
                       </p>
                     ) : (
                       <div className="brief-timeline-programs">
+                        <p className="brief-timeline-note">{aipCaveats}</p>
                         {yearPrograms.map((program) => (
                           <div key={program.source}>
                             <ul className="brief-timeline-activities" role="list">
@@ -150,7 +151,10 @@ export function BriefTimeline({
               </tbody>
             </table>
             <p className="brief-timeline-source">
-              <a href="#brief-fiscal-figures">
+              <a
+                href="#brief-fiscal-figures"
+                onClick={() => document.getElementById("brief-fiscal-figures")?.focus()}
+              >
                 BLGF filing figures and workbook sources
               </a>
             </p>

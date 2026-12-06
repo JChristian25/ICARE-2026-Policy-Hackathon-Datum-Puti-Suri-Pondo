@@ -1,7 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { BarChart } from "@mui/x-charts/BarChart";
-import { Gauge, gaugeClasses } from "@mui/x-charts/Gauge";
 import { PieChart } from "@mui/x-charts/PieChart";
 import {
   ArrowDownToLine,
@@ -20,7 +19,12 @@ import {
   ErrorState,
   LoadingState,
 } from "./components/ui/StatePanel";
-import { navigate, rememberFloodDocket, useLocationState } from "./lib/router";
+import { PageHeader } from "./components/ui/PageHeader";
+import { AuthorityTag, UnavailableTag } from "./components/ui/StatusBadge";
+import type { ContractAvailability, ContractDossierData } from "./FloodDossier";
+import {
+  consumeFloodSelection, navigate, rememberFloodDocket, rememberFloodSelection, useLocationState,
+} from "./lib/router";
 import "./flood-contracts.css";
 
 interface SensitivityRow {
@@ -31,6 +35,14 @@ interface SensitivityRow {
 
 interface FloodSummary {
   total_contracts: number;
+  cohort_breakdown: {
+    schedule_only: number;
+    price_only: number;
+    both: number;
+    unassessable_only: number;
+    assessed_outside_rules: number;
+    total_contracts: number;
+  };
   schedule_eligible: number;
   schedule_flagged: number;
   schedule_unassessable: number;
@@ -54,7 +66,6 @@ interface PortfolioAudit {
   pilot_contracts: number;
   pilot_years: string;
   dpwh_total_rows: number;
-  dpwh_nonzero_paid: number;
   dpwh_matched_contracts: number;
   flood_valid_coords: number;
   dpwh_valid_coords: number;
@@ -78,7 +89,7 @@ interface PilotHighlight {
   demo_contract_id: string;
 }
 
-interface ContractRow {
+interface ContractRow extends ContractAvailability {
   contract_id: string;
   fiscal_year: number;
   region: string | null;
@@ -92,15 +103,9 @@ interface ContractRow {
   abc: number | null;
   contract_cost: number | null;
   max_variance_days: number | null;
-  schedule_eligible: boolean;
-  schedule_review: boolean;
-  schedule_ineligible_reason: string | null;
   award_to_abc: number | null;
   peer_fence: number | null;
   price_peer_count: number | null;
-  price_eligible: boolean;
-  price_review: boolean;
-  price_ineligible_reason: string | null;
   flagged_any: boolean;
   flagged_both: boolean;
   signal: string;
@@ -122,88 +127,6 @@ interface FloodResponse {
   page: number;
   page_size: number;
   rows: ContractRow[];
-}
-
-interface ContractDossierData {
-  threshold_days: number;
-  signal: string;
-  contract: {
-    contract_id: string;
-    fiscal_year: number;
-    region: string | null;
-    province: string | null;
-    municipality: string | null;
-    implementing_office: string | null;
-    typeof_work: string | null;
-    project_id: string | null;
-    project_description: string | null;
-    contractor: string | null;
-    source_of_funds: string | null;
-    status: string | null;
-    progress_pct: number | null;
-    amount_paid_php: number | null;
-    abc: number | null;
-    contract_cost: number | null;
-    latitude: number | null;
-    longitude: number | null;
-    has_valid_coords: number | null;
-    has_valid_coords_dpwh: number | null;
-    source_rows: number;
-    pilot_source_rows: number;
-    signal: string;
-  };
-  schedule: {
-    eligible: boolean;
-    flagged: boolean;
-    threshold_days: number;
-    start_date: string | null;
-    target_date: string | null;
-    actual_date: string | null;
-    snapshot_date: string | null;
-    max_variance_days: number | null;
-    usable_component_rows: number;
-    source_global_id: string | null;
-    ineligible_reason: string | null;
-  };
-  price: {
-    eligible: boolean;
-    flagged: boolean;
-    abc: number | null;
-    contract_cost: number | null;
-    award_ratio_pct: number | null;
-    peer_fence_pct: number | null;
-    peer_q1_pct: number | null;
-    peer_q3_pct: number | null;
-    peer_count: number | null;
-    typeof_work: string | null;
-    ineligible_reason: string | null;
-  };
-  components: {
-    global_id: string;
-    project_component_id: string | null;
-    project_component_description: string | null;
-    typeof_work: string | null;
-    fiscal_year: number;
-    start_date_iso: string | null;
-    target_date_iso: string | null;
-    actual_date_iso: string | null;
-    snapshot_date_iso: string | null;
-    variance_days: number | null;
-    abc: number | null;
-    contract_cost: number | null;
-  }[];
-  review_questions: string[];
-  requested_records: string[];
-  office_context: {
-    office: string;
-    total_contracts: number;
-    flagged_contracts: number;
-    position: number | null;
-    prev_flagged_id: string | null;
-    next_flagged_id: string | null;
-  };
-  citations: string[];
-  caveats: string[];
 }
 
 const num = new Intl.NumberFormat("en-PH");
@@ -247,18 +170,18 @@ function shortPriceExclusion(reason: string | null): string {
 
 function fallbackQuestions(row: ContractRow, thresholdDays: number): string[] {
   const qs: string[] = [];
-  if (row.schedule_review && row.max_variance_days != null) {
+  if (row.schedule_check.flagged && row.max_variance_days != null) {
     qs.push(
       `Recorded completion occurred ${num.format(Math.round(row.max_variance_days))} days after original target (>${thresholdDays}-day cutoff). Do approved time extensions or suspension orders explain this variance?`,
     );
   }
-  if (row.price_review && row.award_to_abc != null && row.peer_fence != null) {
+  if (row.price_check.flagged && row.award_to_abc != null && row.peer_fence != null) {
     qs.push(
       `Recorded award-to-ABC ratio (${(row.award_to_abc * 100).toFixed(2)}%) meets or exceeds the peer cutoff (${(row.peer_fence * 100).toFixed(2)}%). What accounts for the contract cost relative to posted ABC?`,
     );
   }
   if (qs.length === 0) {
-    if (!row.schedule_eligible || !row.price_eligible) {
+    if (row.schedule_check.status !== "eligible" || row.price_check.status !== "eligible") {
       qs.push(
         "One or more automated screening checks are unavailable in the historical extract. Verify missing dates, multi-component rows, or peer context in the primary file.",
       );
@@ -273,13 +196,13 @@ function fallbackQuestions(row: ContractRow, thresholdDays: number): string[] {
 
 function fallbackRecords(row: ContractRow): string[] {
   const recs: string[] = [];
-  if (row.schedule_review) {
+  if (row.schedule_check.flagged) {
     recs.push(
       "Certificate of Completion / Acceptance and statement of work accomplished",
       "Approved Time Extension(s), Suspension Orders, or Resume Orders",
     );
   }
-  if (row.price_review) {
+  if (row.price_check.flagged) {
     recs.push(
       "Approved Budget for the Contract (ABC) breakdown for the exact scope",
       "Notice of Award, signed Contract Agreement, and any approved variation orders",
@@ -319,6 +242,7 @@ function buildRecordsRequestText(
     (row.peer_fence != null ? row.peer_fence * 100 : null);
   const questions = dossier?.review_questions ?? fallbackQuestions(row, thresholdDays);
   const records = dossier?.requested_records ?? fallbackRecords(row);
+  const payment = dossier?.payment ?? row.payment;
 
   return [
     `DOCUMENTARY REVIEW REQUEST — NATIONAL DPWH FLOOD-CONTROL CONTRACT ${row.contract_id}`,
@@ -332,7 +256,8 @@ function buildRecordsRequestText(
     `- Target -> Actual completion: ${targetDate} -> ${actualDate} (${formatVariance(varianceDays)})`,
     `- ABC: ${row.abc != null ? pesos.format(row.abc) : "N/A"} | Contract Cost: ${row.contract_cost != null ? pesos.format(row.contract_cost) : "N/A"}`,
     `- Award / ABC: ${awardPct != null ? `${awardPct.toFixed(2)}%` : "N/A"}${fencePct != null ? ` (peer cutoff ${fencePct.toFixed(2)}%)` : ""}`,
-    `- DPWH status: ${dossier?.contract.status ?? row.status ?? "N/A"} | amount_paid_php: ₱0 across all DB rows (unavailable)`,
+    `- DPWH status: ${dossier?.contract.status ?? row.status ?? "N/A"}`,
+    `- ${payment.label}. ${payment.detail}`,
     "",
     "Verification Questions:",
     ...questions.map((q) => `- ${q}`),
@@ -342,6 +267,28 @@ function buildRecordsRequestText(
     "",
     "Note: This request reflects automated screening of historical national DPWH records (separate from local LGU LDRRMF). Screening signals prioritize documentary review and do not establish fraud, overpricing, unauthorized delay, or current field conditions.",
   ].join("\n");
+}
+
+function rememberDossierReturn(event: MouseEvent<HTMLAnchorElement>, contractId: string | null) {
+  if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+    rememberFloodSelection(contractId);
+  }
+}
+
+function ReferenceBar({ value, cutoff, max, flagged }: {
+  value: number | null;
+  cutoff: number | null;
+  max: number;
+  flagged: boolean | null;
+}) {
+  if (value == null) return null;
+  return (
+    <div className="flood-reference-bar" aria-hidden="true">
+      <span className={flagged ? "is-flagged" : undefined}
+        style={{ width: `${Math.max(0, Math.min(100, value / max * 100))}%` }} />
+      {cutoff != null && <i style={{ left: `${cutoff / max * 100}%` }} />}
+    </div>
+  );
 }
 
 interface ContractReviewPanelProps {
@@ -384,17 +331,13 @@ function ContractReviewPanel({
     .filter(Boolean)
     .join(", ");
 
-  const schedFlag = dossier ? dossier.schedule.flagged : row.schedule_review;
-  const schedEligible = dossier ? dossier.schedule.eligible : row.schedule_eligible;
-  const schedReason =
-    dossier?.schedule.ineligible_reason ?? row.schedule_ineligible_reason;
-  const varianceDays =
-    dossier?.schedule.max_variance_days ?? row.max_variance_days;
-
-  const priceFlag = dossier ? dossier.price.flagged : row.price_review;
-  const priceEligible = dossier ? dossier.price.eligible : row.price_eligible;
-  const priceReason =
-    dossier?.price.ineligible_reason ?? row.price_ineligible_reason;
+  const scheduleCheck = dossier?.schedule_check ?? row.schedule_check;
+  const priceCheck = dossier?.price_check ?? row.price_check;
+  const { flagged: schedFlag, reason: schedReason } = scheduleCheck;
+  const { flagged: priceFlag, reason: priceReason } = priceCheck;
+  const schedEligible = scheduleCheck.status === "eligible";
+  const priceEligible = priceCheck.status === "eligible";
+  const varianceDays = dossier?.schedule.max_variance_days ?? row.max_variance_days;
   const awardRatioPct =
     dossier?.price.award_ratio_pct ??
     (row.award_to_abc != null ? row.award_to_abc * 100 : null);
@@ -410,7 +353,9 @@ function ContractReviewPanel({
     contract?.progress_pct != null
       ? ` (${contract.progress_pct.toFixed(0)}%)`
       : "";
-  const workType = contract?.typeof_work ?? row.typeof_work ?? "N/A";
+  const workType = contract?.typeof_work ?? row.typeof_work ?? "Work type unavailable";
+  const implementingOffice = contract?.implementing_office ?? row.implementing_office ?? "Office unavailable";
+  const payment = dossier?.payment ?? row.payment;
   const contractor = contract?.contractor ?? row.contractor ?? "N/A";
   const description =
     contract?.project_description ?? row.project_description ?? workType;
@@ -428,12 +373,13 @@ function ContractReviewPanel({
         <div className="flood-panel-eyebrow">
           <span>
             National DPWH · FY {row.fiscal_year} ·{" "}
-            {contract?.implementing_office ?? row.implementing_office ?? "N/A"}
+            {implementingOffice}
           </span>
           {showTopBriefLink && (
             <a
               className="flood-panel-top-link"
               href={dossierHref}
+              onClick={(event) => rememberDossierReturn(event, row.contract_id)}
               aria-label={`Open full brief for ${row.contract_id}`}
             >
               Full brief <ArrowUpRight size={12} aria-hidden="true" />
@@ -447,6 +393,12 @@ function ContractReviewPanel({
         <p className="flood-panel-desc" title={description}>
           {location ? `${location} — ` : ""}
           {description}
+        </p>
+        <p className="flood-comparison-context">
+          {workType} · Pooled FY2021–FY2024 peers ({peerCount == null ? "sample size unavailable" : `n=${num.format(peerCount)}`})
+          · Price cutoff {peerFencePct == null ? "unavailable" : `${peerFencePct.toFixed(2)}%`}
+          · Schedule cutoff &gt;{thresholdDays} days · Flood snapshot {audit.flood_snapshot_date}
+          · DPWH snapshot {audit.dpwh_snapshot_date} · Request primary records from {implementingOffice}.
         </p>
       </div>
 
@@ -489,7 +441,7 @@ function ContractReviewPanel({
               <strong>Price ratio (Q3+1.5·IQR):</strong>{" "}
               <strong>{awardRatioPct.toFixed(2)}%</strong> vs{" "}
               {peerFencePct.toFixed(2)}% cutoff (
-              {peerCount != null ? num.format(peerCount) : "0"} peers).
+              {peerCount != null ? num.format(peerCount) : "unavailable"} peers).
             </p>
           ) : !priceEligible && priceReason ? (
             <p>
@@ -499,7 +451,7 @@ function ContractReviewPanel({
 
           {!schedFlag && !priceFlag && schedEligible && priceEligible && (
             <p>
-              Within &gt;{thresholdDays}d schedule cutoff and peer price cutoff
+              Within the {thresholdDays}-day schedule cutoff and below the peer price cutoff
               (included in all-contracts baseline).
             </p>
           )}
@@ -512,87 +464,33 @@ function ContractReviewPanel({
 
       <section className="flood-panel-section">
         <h3>What the source records say</h3>
-        <div className="flood-panel-gauges">
-          <div className="flood-gauge-card">
-            <span className="flood-gauge-label">Schedule variance</span>
-            <Gauge
-              width={86}
-              height={44}
-              startAngle={-105}
-              endAngle={105}
-              valueMin={0}
-              valueMax={Math.max(
-                thresholdDays * 2,
-                varianceDays != null ? Math.abs(varianceDays) : thresholdDays,
-              )}
-              value={varianceDays != null ? Math.max(0, varianceDays) : null}
-              cornerRadius="50%"
-              text={
-                varianceDays != null
-                  ? formatVariance(varianceDays)
-                  : "N/A"
-              }
-              sx={{
-                [`& .${gaugeClasses.valueArc}`]: {
-                  fill: schedFlag ? "#d97706" : "#059669",
-                },
-                [`& .${gaugeClasses.referenceArc}`]: {
-                  fill: "#e5e7eb",
-                },
-                [`& .${gaugeClasses.valueText}`]: {
-                  fontSize: 11.5,
-                  fontWeight: 700,
-                  fill: "#111827",
-                },
-              }}
+        <div className="flood-panel-metrics">
+          <div className="flood-metric-card">
+            <span>Schedule variance</span>
+            <strong>{formatVariance(varianceDays)}</strong>
+            <ReferenceBar
+              value={varianceDays}
+              cutoff={thresholdDays}
+              max={Math.max(thresholdDays * 2, varianceDays ?? 0)}
+              flagged={schedFlag}
             />
-            <span className="flood-gauge-caption">
-              {dossier?.schedule.target_date || dossier?.schedule.actual_date
-                ? `${dossier.schedule.target_date ?? "N/A"} → ${dossier.schedule.actual_date ?? "N/A"}`
-                : dossierLoading
-                  ? "Loading dates…"
-                  : (schedReason ? "Unavailable" : `Cutoff >${thresholdDays}d`)}
-              {varianceDays === 1 ? " · 1d pattern" : ""}
-            </span>
+            <small>
+              Cutoff &gt;{thresholdDays}d
+              {dossier?.schedule.target_date && dossier.schedule.actual_date
+                ? ` · ${dossier.schedule.target_date} → ${dossier.schedule.actual_date}`
+                : ""}
+            </small>
           </div>
-
-          <div className="flood-gauge-card">
-            <span className="flood-gauge-label">Award / ABC ratio</span>
-            <Gauge
-              width={86}
-              height={44}
-              startAngle={-105}
-              endAngle={105}
-              valueMin={80}
-              valueMax={110}
-              value={
-                awardRatioPct != null
-                  ? Math.min(110, Math.max(80, awardRatioPct))
-                  : null
-              }
-              cornerRadius="50%"
-              text={
-                awardRatioPct != null ? `${awardRatioPct.toFixed(2)}%` : "Excl."
-              }
-              sx={{
-                [`& .${gaugeClasses.valueArc}`]: {
-                  fill: priceFlag ? "#d97706" : "#1d4ed8",
-                },
-                [`& .${gaugeClasses.referenceArc}`]: {
-                  fill: "#e5e7eb",
-                },
-                [`& .${gaugeClasses.valueText}`]: {
-                  fontSize: 11.5,
-                  fontWeight: 700,
-                  fill: "#111827",
-                },
-              }}
+          <div className="flood-metric-card">
+            <span>Award / ABC ratio</span>
+            <strong>{awardRatioPct == null ? "Unavailable" : `${awardRatioPct.toFixed(2)}%`}</strong>
+            <ReferenceBar
+              value={awardRatioPct}
+              cutoff={peerFencePct}
+              max={Math.max(110, awardRatioPct ?? 0, peerFencePct ?? 0)}
+              flagged={priceFlag}
             />
-            <span className="flood-gauge-caption">
-              {awardRatioPct != null && peerFencePct != null
-                ? `Cutoff ${peerFencePct.toFixed(2)}% · ${num.format(peerCount ?? 0)} peers`
-                : shortPriceExclusion(priceReason)}
-            </span>
+            <small>{peerFencePct == null ? shortPriceExclusion(priceReason) : `Peer cutoff ${peerFencePct.toFixed(2)}%`}</small>
           </div>
         </div>
 
@@ -605,20 +503,15 @@ function ContractReviewPanel({
             </dd>
           </div>
           <div>
-            <dt>DPWH status &amp; paid</dt>
+            <dt>DPWH status</dt>
             <dd>
               {dpwhStatus}
-              {progressText} · Paid ₱0 (unavailable)
+              {progressText}
             </dd>
           </div>
-          <div>
-            <dt>Work type &amp; rows</dt>
-            <dd>
-              {workType}
-              {dossier
-                ? ` · ${num.format(dossier.components.length)} row${dossier.components.length === 1 ? "" : "s"}`
-                : ""}
-            </dd>
+          <div className="flood-panel-payment">
+            <dt><UnavailableTag>{payment.label}</UnavailableTag></dt>
+            <dd>{payment.detail}</dd>
           </div>
           <div>
             <dt>Contractor</dt>
@@ -649,10 +542,6 @@ function ContractReviewPanel({
           {questions.map((question, idx) => (
             <li key={idx}>{question}</li>
           ))}
-          <li>
-            Expenditure cannot be checked here: DPWH{" "}
-            <code>amount_paid_php</code> is ₱0 across all rows.
-          </li>
         </ul>
       </section>
 
@@ -667,7 +556,7 @@ function ContractReviewPanel({
         </ul>
         <div className="flood-panel-actions">
           <Button asChild size="sm">
-            <a href={dossierHref}>
+            <a href={dossierHref} onClick={(event) => rememberDossierReturn(event, row.contract_id)}>
               Open full evidence brief{" "}
               <ArrowUpRight size={14} aria-hidden="true" />
             </a>
@@ -708,6 +597,16 @@ export default function FloodContracts() {
   const [attempt, setAttempt] = useState(0);
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const returnSelection = useRef<string | null>(null);
+  const rowButtons = useRef(new Map<string, HTMLButtonElement>());
+
+  useEffect(() => {
+    const remembered = consumeFloodSelection();
+    if (remembered) {
+      returnSelection.current = remembered;
+      setSelectedId(remembered);
+    }
+  }, []);
   const [mobileDetailOpen, setMobileDetailOpen] = useState(false);
   const [moreFiltersOpen, setMoreFiltersOpen] = useState(false);
   const [methodOpen, setMethodOpen] = useState(false);
@@ -762,6 +661,15 @@ export default function FloodContracts() {
     data?.rows.find((r) => r.contract_id === selectedId) ??
     data?.rows[0] ??
     null;
+
+  useEffect(() => {
+    if (!ready || !returnSelection.current) return;
+    const button = rowButtons.current.get(returnSelection.current);
+    returnSelection.current = null;
+    if (!button) return;
+    button.scrollIntoView({ block: "nearest", inline: "nearest" });
+    button.focus({ preventScroll: true });
+  }, [ready, data]);
 
   const activeDossierKey = activeRow
     ? `${activeRow.contract_id}:${thresholdDays}`
@@ -896,6 +804,15 @@ export default function FloodContracts() {
   const audit = data?.portfolio_audit;
   const summary = data?.summary;
   const pilot = data?.pilot_highlight;
+  const breakdown = summary?.cohort_breakdown;
+  const cohorts = breakdown ? [
+    { id: "schedule", label: "Schedule only", value: breakdown.schedule_only, color: "#b45309" },
+    { id: "price", label: "Price only", value: breakdown.price_only, color: "#1d4ed8" },
+    { id: "both", label: "Both rules", value: breakdown.both, color: "#b91c1c" },
+    { id: "unassessable", label: "Unassessable only", value: breakdown.unassessable_only, color: "#64748b" },
+    { id: "outside", label: "Assessed — outside rules", value: breakdown.assessed_outside_rules, color: "#cbd5e1" },
+  ] : [];
+
 
   const docketTitle =
     currentReason === "flagged"
@@ -920,45 +837,46 @@ export default function FloodContracts() {
     dossierState.key === activeDossierKey ? dossierState.error : "";
 
   const isPilotActive = Boolean(pilot && q.get("office") === pilot.office);
+  const pilotId = pilot?.demo_contract_id ?? "22GP0062";
 
   return (
     <section
       className="flood-workspace-page"
       aria-label="Flood contract review workspace"
     >
-      <header className="flood-header">
-        <div className="flood-header-main">
-          <div className="flood-title-row">
-            <h1>Flood contract review</h1>
-            <span className="badge badge-info">National DPWH</span>
-          </div>
-          <p className="flood-subtitle">
-            Choose a contract, check the evidence, and prepare a records
-            request.
-          </p>
-        </div>
-
-        <div className="flood-header-actions">
-          <a
-            className="btn btn-sm"
-            href={
-              "/flood-contracts?contract=" +
-              encodeURIComponent(pilot?.demo_contract_id ?? "22GP0062") +
-              (thresholdDays !== 90 ? "&threshold_days=" + thresholdDays : "")
-            }
-          >
-            Open pilot case ({pilot?.demo_contract_id ?? "22GP0062"})
-          </a>
-          {data && (
-            <Button asChild size="sm">
-              <a href={"/api/flood-contracts.csv" + search}>
-                <ArrowDownToLine size={14} aria-hidden="true" /> Export filtered
-                docket
-              </a>
-            </Button>
-          )}
-        </div>
-      </header>
+      <PageHeader
+        title="Flood contract review"
+        authority={<AuthorityTag>National DPWH · Project Monitoring Committee review</AuthorityTag>}
+        period="FY2021–FY2024"
+        subtitle="Choose a contract, check the evidence, and prepare a records request."
+        actions={
+          <>
+            <a
+              className="btn btn-sm"
+              onClick={(event) => {
+                const returnId = data?.rows.some((row) => row.contract_id === pilotId)
+                  ? pilotId
+                  : activeRow?.contract_id ?? null;
+                rememberDossierReturn(event, returnId);
+              }}
+              href={
+                "/flood-contracts?contract=" +
+                encodeURIComponent(pilotId) +
+                (thresholdDays !== 90 ? "&threshold_days=" + thresholdDays : "")
+              }
+            >
+              Open pilot case ({pilotId})
+            </a>
+            {data && (
+              <Button asChild size="sm">
+                <a href={"/api/flood-contracts.csv" + search}>
+                  <ArrowDownToLine size={14} aria-hidden="true" /> Export filtered docket
+                </a>
+              </Button>
+            )}
+          </>
+        }
+      />
 
       {error && !data ? (
         <ErrorState
@@ -1285,7 +1203,7 @@ export default function FloodContracts() {
                   <span className="flood-overlap-note">
                     {!ready
                       ? "Updating…"
-                      : `${num.format(summary.flagged_schedule_only)} sched-only · ${num.format(summary.flagged_price_only)} price-only · ${num.format(summary.flagged_both)} both · ${summary.total_flagged_cost == null ? "Cost unavailable" : compactPesos.format(summary.total_flagged_cost)}`}
+                      : `${num.format(summary.schedule_flagged)} schedule + ${num.format(summary.price_flagged)} price − ${num.format(summary.cohort_breakdown.both)} both = ${num.format(summary.flagged_any)} unique flagged contracts`}
                   </span>
                 </div>
 
@@ -1328,6 +1246,10 @@ export default function FloodContracts() {
                                   type="button"
                                   className="flood-row-trigger"
                                   aria-pressed={isSelected}
+                                  ref={(button) => {
+                                    if (button) rowButtons.current.set(row.contract_id, button);
+                                    else rowButtons.current.delete(row.contract_id);
+                                  }}
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     handleSelectContract(row.contract_id);
@@ -1359,9 +1281,9 @@ export default function FloodContracts() {
                                 }
                                 title={
                                   row.max_variance_days == null
-                                    ? (row.schedule_ineligible_reason ??
+                                    ? (row.schedule_check.reason ??
                                       "Unavailable")
-                                    : row.schedule_review
+                                    : row.schedule_check.flagged
                                       ? `Exceeds >${thresholdDays}d cutoff`
                                       : `Within ≤${thresholdDays}d cutoff`
                                 }
@@ -1378,7 +1300,7 @@ export default function FloodContracts() {
                                 }
                                 title={
                                   row.award_to_abc == null
-                                    ? (row.price_ineligible_reason ?? "Excluded")
+                                    ? (row.price_check.reason ?? "Excluded")
                                     : row.peer_fence != null
                                       ? `Peer cutoff ${(row.peer_fence * 100).toFixed(2)}%`
                                       : "Insufficient peers"
@@ -1386,7 +1308,7 @@ export default function FloodContracts() {
                               >
                                 {row.award_to_abc == null
                                   ? shortPriceExclusion(
-                                      row.price_ineligible_reason,
+                                      row.price_check.reason,
                                     )
                                   : `${(row.award_to_abc * 100).toFixed(2)}%`}
                               </small>
@@ -1407,7 +1329,10 @@ export default function FloodContracts() {
                               <a
                                 className="flood-row-brief"
                                 href={dossierHref}
-                                onClick={(e) => e.stopPropagation()}
+                                onClick={(event) => {
+                                  event.stopPropagation();
+                                  rememberDossierReturn(event, row.contract_id);
+                                }}
                                 aria-label={`Open full evidence brief for ${row.contract_id}`}
                               >
                                 Brief{" "}
@@ -1484,7 +1409,7 @@ export default function FloodContracts() {
                 <div className="visual-card-head">
                   <h2>Screening cohort mix</h2>
                   <span className="visual-card-meta">
-                    {num.format(summary.total_contracts)} contracts in filter scope
+                    {num.format(summary.cohort_breakdown.total_contracts)} contracts in filter scope
                   </span>
                 </div>
                 <div className="visual-donut-layout">
@@ -1497,35 +1422,7 @@ export default function FloodContracts() {
                       margin={{ top: 4, right: 4, bottom: 4, left: 4 }}
                       series={[
                         {
-                          data: [
-                            {
-                              id: "schedule",
-                              label: "Schedule-only",
-                              value: summary.flagged_schedule_only,
-                              color: "#d97706",
-                            },
-                            {
-                              id: "price",
-                              label: "Price-only",
-                              value: summary.flagged_price_only,
-                              color: "#1d4ed8",
-                            },
-                            {
-                              id: "both",
-                              label: "Both rules",
-                              value: summary.flagged_both,
-                              color: "#b91c1c",
-                            },
-                            {
-                              id: "outside",
-                              label: "Not flagged",
-                              value: Math.max(
-                                0,
-                                summary.total_contracts - summary.flagged_any,
-                              ),
-                              color: "#cbd5e1",
-                            },
-                          ].filter((d) => d.value > 0),
+                          data: cohorts.filter(({ value }) => value > 0),
                           innerRadius: 32,
                           outerRadius: 54,
                           paddingAngle: 2,
@@ -1533,92 +1430,16 @@ export default function FloodContracts() {
                           highlightScope: { fade: "global", highlight: "item" },
                         },
                       ]}
-                      onItemClick={(_, item) => {
-                        const slices = [
-                          {
-                            reason: "schedule",
-                            value: summary.flagged_schedule_only,
-                          },
-                          {
-                            reason: "price",
-                            value: summary.flagged_price_only,
-                          },
-                          {
-                            reason: "both",
-                            value: summary.flagged_both,
-                          },
-                          {
-                            reason: "all",
-                            value: Math.max(
-                              0,
-                              summary.total_contracts - summary.flagged_any,
-                            ),
-                          },
-                        ].filter((s) => s.value > 0);
-                        const chosen = slices[item.dataIndex];
-                        if (chosen) change("reason", chosen.reason);
-                      }}
                     />
                   </div>
                   <ul className="visual-donut-legend">
-                    {[
-                      {
-                        label: "Schedule-only",
-                        value: summary.flagged_schedule_only,
-                        color: "#d97706",
-                        reason: "schedule",
-                      },
-                      {
-                        label: "Price-only",
-                        value: summary.flagged_price_only,
-                        color: "#1d4ed8",
-                        reason: "price",
-                      },
-                      {
-                        label: "Both rules",
-                        value: summary.flagged_both,
-                        color: "#b91c1c",
-                        reason: "both",
-                      },
-                      {
-                        label: "Not flagged",
-                        value: Math.max(
-                          0,
-                          summary.total_contracts - summary.flagged_any,
-                        ),
-                        color: "#cbd5e1",
-                        reason: "all",
-                      },
-                    ].map((row) => (
-                      <li key={row.label}>
-                        <span
-                          className="visual-legend-dot"
-                          style={{ backgroundColor: row.color }}
-                        />
-                        <button
-                          type="button"
-                          className="flood-legend-btn"
-                          onClick={() => change("reason", row.reason)}
-                        >
-                          {row.label}
-                        </button>
-                        <strong>{num.format(row.value)}</strong>
+                    {cohorts.map(({ id, label, color, value }) => (
+                      <li key={id}>
+                        <span aria-hidden="true" className="visual-legend-dot" style={{ backgroundColor: color }} />
+                        <span>{label}</span>
+                        <strong>{num.format(value)}</strong>
                       </li>
                     ))}
-                    <li>
-                      <span
-                        className="visual-legend-dot"
-                        style={{ backgroundColor: "#64748b" }}
-                      />
-                      <button
-                        type="button"
-                        className="flood-legend-btn"
-                        onClick={() => change("reason", "unassessable")}
-                      >
-                        Unassessable check (overlap)
-                      </button>
-                      <strong>{num.format(summary.has_unassessable)}</strong>
-                    </li>
                   </ul>
                 </div>
               </div>
@@ -1835,12 +1656,11 @@ export default function FloodContracts() {
                         </small>
                       </div>
                       <div className="visual-stat-tile">
-                        <span>DPWH amount_paid_php field</span>
-                        <strong>DPWH amount_paid_php is ₱0</strong>
+                        <span>DPWH payments</span>
+                        <strong><UnavailableTag>{activeRow?.payment.label ?? "Payment data unavailable"}</UnavailableTag></strong>
                         <small>
-                          {num.format(audit.dpwh_nonzero_paid)} non-zero across{" "}
-                          {num.format(audit.dpwh_total_rows)} rows (unusable for
-                          disbursement claims)
+                          {activeRow?.payment.detail ??
+                            `This DPWH snapshot provides no usable payment amounts across ${num.format(audit.dpwh_total_rows)} rows.`}
                         </small>
                       </div>
                       <div className="visual-stat-tile">

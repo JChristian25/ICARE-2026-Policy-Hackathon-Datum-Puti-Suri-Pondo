@@ -19,6 +19,9 @@ type InvestmentProgram = {
   activities: InvestmentActivity[];
 };
 
+export const aipCaveats =
+  "Planned amounts describe programming only. Verify spending and delivery separately. Mixed funding includes non-DRRM funds. These selections cover part of the annual plan.";
+
 // Selected DRRM entries transcribed from the public LGU documents.
 export const annualInvestmentPrograms: InvestmentProgram[] = [
   {

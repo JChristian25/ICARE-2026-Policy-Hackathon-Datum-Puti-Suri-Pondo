@@ -4,50 +4,6 @@
   min-width: 0;
 }
 
-.flood-header {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px 16px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--border-subtle);
-}
-
-.flood-header-main {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-
-.flood-title-row {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.flood-title-row h1 {
-  font-size: clamp(1.25rem, 1.55vw, 1.5rem);
-  font-weight: 690;
-  letter-spacing: -0.025em;
-  line-height: 1.15;
-}
-
-.flood-subtitle {
-  margin: 0;
-  font-size: 13px;
-  color: var(--ink-muted);
-  line-height: 1.35;
-}
-
-.flood-header-actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
 /* Single Restrained Metadata Line */
 .flood-meta-bar {
   display: flex;
@@ -538,36 +494,71 @@
   margin: 0 0 3px;
 }
 
-.flood-panel-gauges {
+.flood-panel-metrics {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-  margin-bottom: 6px;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
 }
 
-.flood-gauge-card {
+.flood-metric-card {
   display: grid;
-  justify-items: center;
-  gap: 2px;
-  padding: 5px 6px;
+  align-content: start;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-2);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
   background: var(--bg-subtle);
-  text-align: center;
-  min-width: 0;
 }
 
-.flood-gauge-label {
-  font-size: 10.5px;
-  font-weight: 600;
-  color: var(--ink-muted);
-}
-
-.flood-gauge-caption {
-  font-size: 10.5px;
-  line-height: 1.25;
+.flood-metric-card > span,
+.flood-metric-card > small,
+.flood-comparison-context {
+  font-size: 12px;
+  line-height: 1.4;
   color: var(--ink-muted);
   overflow-wrap: anywhere;
+}
+
+.flood-metric-card > strong {
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-primary);
+}
+
+.flood-reference-bar {
+  position: relative;
+  height: 6px;
+  background: var(--border-default);
+  border-radius: 3px;
+}
+
+.flood-reference-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+
+.flood-reference-bar > span.is-flagged {
+  background: var(--warn-bar);
+}
+
+.flood-reference-bar > i {
+  position: absolute;
+  inset-block: -2px;
+  width: 2px;
+  background: var(--ink-primary);
+}
+
+.flood-panel-kv .flood-panel-payment {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.flood-panel-kv .flood-panel-payment dd {
+  text-align: start;
 }
 
 .flood-panel-reasons p {
@@ -641,21 +632,6 @@
   margin-top: 12px;
 }
 
-.flood-legend-btn {
-  border: 0;
-  padding: 0;
-  background: transparent;
-  color: var(--ink-body);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.flood-legend-btn:hover {
-  color: var(--accent-hover);
-  text-decoration: underline;
-}
-
 .flood-method-stat-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -674,18 +650,117 @@
   color: var(--ink-muted);
 }
 
-.flood-dossier-charts {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-4);
-  padding: var(--space-4) var(--space-5);
+.flood-findings {
+  padding: var(--space-5);
   border-bottom: 1px solid var(--border-subtle);
 }
 
-.flood-dossier-chart-card {
+.flood-peer-comparison {
+  margin: var(--space-4) 0 0;
+  padding: var(--space-3);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.flood-peer-comparison figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  margin-bottom: var(--space-2);
+}
+
+.flood-peer-comparison figcaption span,
+.flood-peer-reference-label,
+.flood-peer-axis {
+  font-size: var(--text-meta);
+  color: var(--ink-muted);
+}
+
+.flood-peer-reference-label::before {
+  content: "";
+  display: inline-block;
+  width: 2px;
+  height: 0.9em;
+  margin-inline-end: 6px;
+  vertical-align: -1px;
+  background: var(--ink-muted);
+}
+
+.flood-peer-values {
+  margin: var(--space-2) 0 0;
+}
+
+.flood-peer-row {
   display: grid;
-  gap: 4px;
-  min-width: 0;
+  grid-template-columns: minmax(0, 10rem) minmax(0, 1fr);
+  gap: var(--space-2);
+  align-items: center;
+  min-height: 30px;
+  font-size: var(--text-meta);
+}
+
+.flood-peer-row dd,
+.flood-peer-axis {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 6.5rem;
+  gap: var(--space-3);
+}
+
+.flood-peer-row dd {
+  align-items: center;
+  margin: 0;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.flood-peer-axis {
+  margin-inline-start: calc(10rem + var(--space-2));
+  min-height: 24px;
+}
+
+.flood-peer-axis-labels {
+  display: flex;
+  justify-content: space-between;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.flood-peer-track {
+  position: relative;
+  display: block;
+  height: 2px;
+  background: var(--border-default);
+}
+
+.flood-peer-reference,
+.flood-peer-dot {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.flood-peer-reference {
+  width: 2px;
+  height: 30px;
+  background: var(--ink-muted);
+}
+
+.flood-peer-dot {
+  width: 9px;
+  height: 9px;
+  background: #475569;
+  border-radius: 50%;
+}
+
+.flood-peer-dot.is-cutoff {
+  background: #b45309;
+  border-radius: 1px;
+}
+
+.flood-peer-dot.is-contract {
+  width: 12px;
+  height: 12px;
+  background: var(--accent);
 }
 
 /* Dialogs (Sources & methodology + Mobile Review) */
@@ -811,8 +886,6 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-4);
-  padding: var(--space-5);
-  border-bottom: 1px solid var(--border-subtle);
 }
 
 .flood-check-card {
@@ -826,6 +899,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 10px;
 }
@@ -856,17 +930,23 @@
   overflow-wrap: anywhere;
 }
 
-.flood-ineligible-note {
-  margin: 8px 0 0 !important;
-  font-size: 12.5px;
-  color: var(--ink-muted);
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  padding: 7px 9px;
+.flood-check-card p,
+.flood-general-review,
+.flood-dossier-payment {
+  font-size: var(--text-meta);
+}
+
+.flood-comp-table td span,
+.flood-comp-table td strong {
+  display: block;
+}
+
+.flood-dossier-requests > div + div {
+  margin-top: var(--space-3);
 }
 
 .flood-records-list {
+  list-style: disc;
   margin: 8px 0 0;
   padding-left: 18px;
   display: grid;
@@ -912,10 +992,8 @@
 }
 
 @media (max-width: 768px) {
-  .flood-checks-grid,
-  .flood-dossier-charts {
+  .flood-checks-grid {
     grid-template-columns: 1fr;
-    padding: var(--space-4);
   }
 }
 
@@ -948,12 +1026,81 @@
   }
 }
 
+@media (max-width: 480px) {
+  .flood-findings {
+    padding: var(--space-4);
+  }
+
+  .flood-peer-row {
+    grid-template-columns: minmax(0, 7rem) minmax(0, 1fr);
+  }
+
+  .flood-peer-row dd,
+  .flood-peer-axis {
+    grid-template-columns: minmax(0, 1fr) 4.75rem;
+    gap: var(--space-2);
+  }
+
+  .flood-peer-axis {
+    margin-inline-start: calc(7rem + var(--space-2));
+  }
+}
+
 @media print {
+  .flood-dossier-page .brief-dossier,
+  .flood-dossier-page .brief-table-scroll,
+  .flood-dossier-page .flood-comp-table td,
+  .flood-dossier-page .flood-comp-table th {
+    overflow: visible;
+    white-space: normal;
+    text-overflow: clip;
+    overflow-wrap: anywhere;
+  }
+
+  .flood-dossier-page .flood-comp-table {
+    table-layout: fixed;
+  }
+
+  .flood-comp-table th:nth-child(1) {
+    width: 20%;
+  }
+
+  .flood-comp-table th:nth-child(2),
+  .flood-comp-table th:nth-child(6),
+  .flood-comp-table th:nth-child(7) {
+    width: 16%;
+  }
+
+  .flood-comp-table th:nth-child(3),
+  .flood-comp-table th:nth-child(4) {
+    width: 11%;
+  }
+
+  .flood-comp-table th:nth-child(5) {
+    width: 10%;
+  }
+
+  .flood-findings {
+    padding: 0 0 6pt;
+    margin-bottom: 6pt;
+  }
+
+  .flood-dossier-page .flood-check-card p,
+  .flood-dossier-page .flood-general-review,
+  .flood-dossier-page .flood-dossier-payment {
+    font-size: 8.5pt;
+  }
+
+  .flood-dossier-requests h3 {
+    margin-top: 3pt;
+    font-size: 9pt;
+  }
+
   .flood-checks-grid {
     break-inside: avoid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8pt;
-    padding: 6pt 0;
+    padding: 0;
   }
 
   .flood-check-card {

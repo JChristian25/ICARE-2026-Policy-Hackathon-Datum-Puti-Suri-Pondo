@@ -1,6 +1,4 @@
 import { useEffect, useState } from "react";
-import { BarChart } from "@mui/x-charts/BarChart";
-import { ChartsReferenceLine } from "@mui/x-charts/ChartsReferenceLine";
 import {
   ArrowLeft,
   ChevronLeft,
@@ -9,11 +7,25 @@ import {
 } from "lucide-react";
 import { Button } from "./components/ui/button";
 import { ErrorState, LoadingState } from "./components/ui/StatePanel";
+import { PageHeader } from "./components/ui/PageHeader";
+import { AuthorityTag, UnavailableTag } from "./components/ui/StatusBadge";
 import { lastFloodDocketHref, useLocationState } from "./lib/router";
 import "./brief.css";
 import "./flood-contracts.css";
 
-interface ContractDossierData {
+type CheckAvailability = {
+  flagged: boolean | null;
+  status: "eligible" | "unavailable";
+  reason: string | null;
+};
+
+export interface ContractAvailability {
+  payment: { value_php: null; status: "source_unusable"; label: string; detail: string };
+  schedule_check: CheckAvailability;
+  price_check: CheckAvailability;
+}
+
+export interface ContractDossierData extends ContractAvailability {
   threshold_days: number;
   signal: string;
   contract: {
@@ -30,7 +42,6 @@ interface ContractDossierData {
     source_of_funds: string | null;
     status: string | null;
     progress_pct: number | null;
-    amount_paid_php: number | null;
     abc: number | null;
     contract_cost: number | null;
     latitude: number | null;
@@ -42,8 +53,6 @@ interface ContractDossierData {
     signal: string;
   };
   schedule: {
-    eligible: boolean;
-    flagged: boolean;
     threshold_days: number;
     start_date: string | null;
     target_date: string | null;
@@ -52,11 +61,8 @@ interface ContractDossierData {
     max_variance_days: number | null;
     usable_component_rows: number;
     source_global_id: string | null;
-    ineligible_reason: string | null;
   };
   price: {
-    eligible: boolean;
-    flagged: boolean;
     abc: number | null;
     contract_cost: number | null;
     award_ratio_pct: number | null;
@@ -65,7 +71,6 @@ interface ContractDossierData {
     peer_q3_pct: number | null;
     peer_count: number | null;
     typeof_work: string | null;
-    ineligible_reason: string | null;
   };
   components: {
     global_id: string;
@@ -84,7 +89,7 @@ interface ContractDossierData {
   review_questions: string[];
   requested_records: string[];
   office_context: {
-    office: string;
+    office: string | null;
     total_contracts: number;
     flagged_contracts: number;
     position: number | null;
@@ -99,6 +104,7 @@ const num = new Intl.NumberFormat("en-PH");
 const pesos = new Intl.NumberFormat("en-PH", {
   style: "currency",
   currency: "PHP",
+  minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 });
 
@@ -108,6 +114,100 @@ function signalBadgeClass(signal: string): string {
     return "badge badge-warn";
   if (signal === "Outside rule") return "badge badge-ok";
   return "badge badge-neutral";
+}
+
+const amount = (value: number | null) => value == null ? "Unavailable" : pesos.format(value);
+const pct = (value: number | null) => value == null ? "Unavailable" : `${value.toFixed(2)}%`;
+const days = (value: number | null) => value == null ? "Unavailable" : `${value > 0 ? "+" : ""}${num.format(value)} days`;
+
+interface PeerPage {
+  page_size: number;
+  summary: { price_eligible: number };
+  rows: { award_to_abc: number | null }[];
+}
+
+async function readPeerMedian(workType: string, peerCount: number, signal: AbortSignal) {
+  const readPage = async (page: number): Promise<PeerPage> => {
+    const params = new URLSearchParams({
+      typeof_work: workType, reason: "all", sort: "award_ratio", page: String(page),
+    });
+    const response = await fetch(`/api/flood-contracts?${params}`, { signal });
+    if (!response.ok) throw new Error("Peer data unavailable");
+    return response.json();
+  };
+  const first = await readPage(1);
+  if (first.summary.price_eligible !== peerCount || first.page_size < 1) {
+    throw new Error("Peer scope changed");
+  }
+
+  // For an eligible work type, the API sorts the pooled price peers before
+  // contracts without usable ratios. Read just the pages with middle ranks.
+  const middle = [Math.floor((peerCount - 1) / 2), Math.floor(peerCount / 2)];
+  const pages = middle.map((index) => Math.floor(index / first.page_size) + 1);
+  const firstMiddlePage = pages[0] === 1 ? Promise.resolve(first) : readPage(pages[0]);
+  const secondMiddlePage = pages[0] === pages[1] ? firstMiddlePage : readPage(pages[1]);
+  const [lower, upper] = await Promise.all([firstMiddlePage, secondMiddlePage]);
+  const firstRatio = lower.rows[middle[0] % first.page_size]?.award_to_abc;
+  const secondRatio = upper.rows[middle[1] % first.page_size]?.award_to_abc;
+  if (firstRatio == null || secondRatio == null) throw new Error("Peer ratios unavailable");
+  return (firstRatio + secondRatio) / 2 * 100;
+}
+
+function PeerComparison({ price }: { price: ContractDossierData["price"] }) {
+  const { typeof_work, peer_count, peer_q1_pct, peer_q3_pct, peer_fence_pct, award_ratio_pct } = price;
+  const [median, setMedian] = useState<number | null | undefined>(undefined);
+
+  useEffect(() => {
+    if (!typeof_work || !peer_count) return;
+    const controller = new AbortController();
+    readPeerMedian(typeof_work, peer_count, controller.signal)
+      .then((value) => {
+        if (!controller.signal.aborted) setMedian(value);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setMedian(null);
+      });
+    return () => controller.abort();
+  }, [typeof_work, peer_count]);
+
+  const points = [
+    { label: "Peer Q1", value: peer_q1_pct, kind: "peer" },
+    { label: "Peer median", value: median, kind: "peer" },
+    { label: "Peer Q3", value: peer_q3_pct, kind: "peer" },
+    { label: "Peer outlier cutoff", value: peer_fence_pct, kind: "cutoff" },
+    { label: "Contract Award / ABC", value: award_ratio_pct, kind: "contract" },
+  ];
+  const values = points.flatMap(({ value }) => value == null ? [] : [value]);
+  const min = Math.floor((Math.min(100, ...values) - 1) / 5) * 5;
+  const max = Math.ceil((Math.max(100, ...values) + 1) / 5) * 5;
+  const position = (value: number) => `${(value - min) / (max - min) * 100}%`;
+
+  return (
+    <figure className="flood-peer-comparison brief-no-print">
+      <figcaption>
+        <strong>Award / ABC peer comparison</strong>
+        <span>{typeof_work} · FY2021–FY2024 pooled · n={peer_count == null ? "unavailable" : num.format(peer_count)}</span>
+      </figcaption>
+      <p className="flood-peer-reference-label">100% ABC reference</p>
+      <dl className="flood-peer-values">
+        {points.map(({ label, value, kind }) => (
+          <div className="flood-peer-row" key={label}>
+            <dt>{label}</dt>
+            <dd>
+              <span className="flood-peer-track" aria-hidden="true">
+                <i className="flood-peer-reference" style={{ left: position(100) }} />
+                {value != null && <i className={`flood-peer-dot is-${kind}`} style={{ left: position(value) }} />}
+              </span>
+              <strong>{value === undefined ? "Loading…" : pct(value)}</strong>
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <div className="flood-peer-row flood-peer-axis" aria-hidden="true">
+        <div className="flood-peer-axis-labels"><span>{min}%</span><span>{max}%</span></div>
+      </div>
+    </figure>
+  );
 }
 
 function ContractDossier({
@@ -177,9 +277,20 @@ function ContractDossier({
     );
   }
 
-  const { contract, schedule, price, components, office_context: office } =
-    dossier;
-  const flagged = schedule.flagged || price.flagged;
+  const { contract, schedule, price, components, payment, office_context: office } = dossier;
+  const scheduleFlagged = dossier.schedule_check.flagged;
+  const priceFlagged = dossier.price_check.flagged;
+  const generalReview = !scheduleFlagged && !priceFlagged;
+  const implementingOffice = contract.implementing_office ?? office.office ?? "the implementing office";
+  // The dossier returns schedule questions and records before price requests.
+  const scheduleQuestion = scheduleFlagged ? dossier.review_questions[0] : null;
+  const priceQuestion = priceFlagged ? dossier.review_questions[scheduleFlagged ? 1 : 0] : null;
+  const recordGroups = generalReview ? [
+    { label: "Contract verification", records: dossier.requested_records },
+  ] : [
+    { label: "Schedule finding", records: scheduleFlagged ? dossier.requested_records.slice(0, 2) : [] },
+    { label: "Award / ABC finding", records: priceFlagged ? dossier.requested_records.slice(scheduleFlagged ? 2 : 0) : [] },
+  ];
   const suffix =
     thresholdDays !== 90 ? `&threshold_days=${thresholdDays}` : "";
 
@@ -243,414 +354,112 @@ function ContractDossier({
         </div>
       </div>
 
-      <header className="brief-title">
-        <h1>{contract.contract_id}</h1>
-        <p className="brief-subtitle">
-          {contract.project_description ?? contract.typeof_work}
-        </p>
-        <div className="brief-period-row">
-          <strong>FY {contract.fiscal_year}</strong>
-          <span>·</span>
-          <span>{contract.implementing_office}</span>
-          <span>·</span>
-          <span className={signalBadgeClass(dossier.signal)}>
-            {dossier.signal}
-          </span>
-          <span className="badge badge-info">
-            National DPWH (Historical Snapshot)
-          </span>
-        </div>
-        <div className="flood-dossier-meta">
-          <span>
-            <strong>Location:</strong>{" "}
-            {[contract.municipality, contract.province, contract.region]
-              .filter(Boolean)
-              .join(", ")}
-          </span>
-          <span>
-            <strong>Contractor:</strong> {contract.contractor ?? "N/A"}
-          </span>
-          {contract.source_of_funds && (
-            <span>
-              <strong>Fund source:</strong> {contract.source_of_funds}
-            </span>
-          )}
-        </div>
-      </header>
+      <PageHeader
+        title={contract.contract_id}
+        authority={<AuthorityTag>National DPWH · Project Monitoring Committee documentary review</AuthorityTag>}
+        period={`FY${contract.fiscal_year}`}
+        badge={<span className={signalBadgeClass(dossier.signal)}>{dossier.signal}</span>}
+        subtitle={
+          <>
+            <p>{contract.project_description ?? contract.typeof_work}</p>
+            <div className="flood-dossier-meta">
+              <span><strong>Implementing office</strong> {implementingOffice}</span>
+              <span><strong>Location</strong> {[contract.municipality, contract.province, contract.region].filter(Boolean).join(", ") || "Unavailable"}</span>
+              <span><strong>Contractor</strong> {contract.contractor ?? "Unavailable"}</span>
+              {contract.source_of_funds && <span><strong>Fund source</strong> {contract.source_of_funds}</span>}
+            </div>
+          </>
+        }
+      />
 
       <div className="brief-dossier">
-        <section
-          className={
-            flagged ? "brief-question is-flagged" : "brief-question"
-          }
-        >
-          <h2>
-            {flagged
-              ? "Documentary review prompt (Project Monitoring Committee)"
-              : "Contract screening summary"}
-          </h2>
-          {dossier.review_questions.map((question, idx) => (
-            <p key={idx} className="brief-question-text">
-              {question}
-            </p>
-          ))}
-          <ul className="flood-records-list">
-            {dossier.requested_records.map((rec, idx) => (
-              <li key={idx}>
-                <strong>Request:</strong> {rec}
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <div className="brief-kpi-strip brief-no-print">
-          <div className="brief-kpi">
-            <span>Schedule variance</span>
-            <strong>
-              {schedule.max_variance_days == null
-                ? "N/A"
-                : `${schedule.max_variance_days > 0 ? "+" : ""}${num.format(Math.round(schedule.max_variance_days))} days`}
-            </strong>
-            <span style={{ marginTop: 4 }}>
-              {schedule.target_date ?? "N/A"} → {schedule.actual_date ?? "N/A"}
-            </span>
-          </div>
-          <div className="brief-kpi">
-            <span>Award / ABC ratio</span>
-            <strong>
-              {price.award_ratio_pct == null
-                ? "N/A"
-                : `${price.award_ratio_pct.toFixed(2)}%`}
-            </strong>
-            <span style={{ marginTop: 4 }}>
-              {price.peer_fence_pct == null
-                ? "Peer cutoff N/A"
-                : `Cutoff ${price.peer_fence_pct.toFixed(2)}% (${num.format(price.peer_count ?? 0)} peers)`}
-            </span>
-          </div>
-          <div className="brief-kpi">
-            <span>Recorded contract cost</span>
-            <strong>
-              {contract.contract_cost == null
-                ? "N/A"
-                : pesos.format(contract.contract_cost)}
-            </strong>
-            <span style={{ marginTop: 4 }}>
-              ABC {contract.abc == null ? "N/A" : pesos.format(contract.abc)}
-            </span>
-          </div>
-          <div className="brief-kpi">
-            <span>DPWH status &amp; paid</span>
-            <strong>
-              {contract.status ?? "N/A"}
-              {contract.progress_pct != null
-                ? ` (${contract.progress_pct.toFixed(0)}%)`
-                : ""}
-            </strong>
-            <span style={{ marginTop: 4 }}>
-              Paid: ₱0 (field unavailable across DB)
-            </span>
-          </div>
-        </div>
-
-        {((schedule.eligible && schedule.max_variance_days != null) ||
-          (price.eligible &&
-            price.award_ratio_pct != null &&
-            price.peer_fence_pct != null)) && (
-          <div className="flood-dossier-charts brief-no-print">
-            {schedule.eligible && schedule.max_variance_days != null && (
-              <div className="flood-dossier-chart-card">
-                <div className="visual-card-head">
-                  <h2>Schedule vs desk-review cutoff</h2>
-                  <span className="visual-card-meta">
-                    Cutoff {schedule.threshold_days} days
-                  </span>
-                </div>
-                <div className="chart-frame">
-                  <BarChart
-                    height={126}
-                    layout="horizontal"
-                    hideLegend
-                    borderRadius={4}
-                    grid={{ vertical: true }}
-                    margin={{ left: 4, right: 18, top: 6, bottom: 20 }}
-                    skipAnimation
-                    yAxis={[
-                      {
-                        scaleType: "band",
-                        data: [
-                          "Actual variance",
-                          `Cutoff (${schedule.threshold_days}d)`,
-                        ],
-                        width: 110,
-                      },
-                    ]}
-                    xAxis={[
-                      {
-                        min: Math.min(0, Math.round(schedule.max_variance_days)),
-                        label: "Days",
-                      },
-                    ]}
-                    series={[
-                      {
-                        data: [
-                          Math.round(schedule.max_variance_days),
-                          schedule.threshold_days,
-                        ],
-                        color: schedule.flagged ? "#d97706" : "#059669",
-                        valueFormatter: (v) =>
-                          v == null ? "N/A" : `${num.format(v)} days`,
-                      },
-                    ]}
-                  >
-                    <ChartsReferenceLine
-                      x={schedule.threshold_days}
-                      lineStyle={{ stroke: "#b45309", strokeDasharray: "4 4" }}
-                    />
-                  </BarChart>
-                </div>
+        <section className="flood-findings" aria-label="Schedule and award findings">
+          <div className="flood-checks-grid">
+            <section className="flood-check-card">
+              <div className="flood-check-head">
+                <h2>Schedule finding</h2>
+                <span className={scheduleFlagged == null ? "badge badge-neutral" : scheduleFlagged ? "badge badge-warn" : "badge badge-ok"}>
+                  {scheduleFlagged == null ? "Unable to assess" : scheduleFlagged ? `>${schedule.threshold_days} days` : `≤${schedule.threshold_days} days`}
+                </span>
               </div>
-            )}
-
-            {price.eligible &&
-              price.award_ratio_pct != null &&
-              price.peer_fence_pct != null && (
-                <div className="flood-dossier-chart-card">
-                  <div className="visual-card-head">
-                    <h2>Award ratio vs peer distribution</h2>
-                    <span className="visual-card-meta">
-                      {num.format(price.peer_count ?? 0)} peers
-                    </span>
-                  </div>
-                  <div className="chart-frame">
-                    {(() => {
-                      const points: { label: string; value: number }[] = [];
-                      if (price.peer_q1_pct != null) {
-                        points.push({
-                          label: "Peer Q1",
-                          value: Number(price.peer_q1_pct.toFixed(2)),
-                        });
-                      }
-                      if (price.peer_q3_pct != null) {
-                        points.push({
-                          label: "Peer Q3",
-                          value: Number(price.peer_q3_pct.toFixed(2)),
-                        });
-                      }
-                      points.push(
-                        {
-                          label: "Cutoff",
-                          value: Number(price.peer_fence_pct.toFixed(2)),
-                        },
-                        {
-                          label: "This contract",
-                          value: Number(price.award_ratio_pct.toFixed(2)),
-                        },
-                      );
-                      const minVal = Math.max(
-                        0,
-                        Math.floor(Math.min(...points.map((p) => p.value)) - 3),
-                      );
-                      return (
-                        <BarChart
-                          height={146}
-                          layout="horizontal"
-                          hideLegend
-                          borderRadius={4}
-                          grid={{ vertical: true }}
-                          margin={{ left: 4, right: 18, top: 6, bottom: 20 }}
-                          skipAnimation
-                          yAxis={[
-                            {
-                              scaleType: "band",
-                              data: points.map((p) => p.label),
-                              width: 96,
-                            },
-                          ]}
-                          xAxis={[{ min: minVal, label: "Award / ABC (%)" }]}
-                          series={[
-                            {
-                              data: points.map((p) => p.value),
-                              color: price.flagged ? "#d97706" : "#1d4ed8",
-                              valueFormatter: (v) =>
-                                v == null ? "N/A" : `${v.toFixed(2)}%`,
-                            },
-                          ]}
-                        >
-                          <ChartsReferenceLine
-                            x={Number(price.peer_fence_pct.toFixed(2))}
-                            lineStyle={{
-                              stroke: "#b45309",
-                              strokeDasharray: "4 4",
-                            }}
-                          />
-                        </BarChart>
-                      );
-                    })()}
-                  </div>
-                </div>
-              )}
+              <dl className="flood-kv">
+                <dt>Start</dt><dd>{schedule.start_date ?? "Unavailable"}</dd>
+                <dt>Original target</dt><dd>{schedule.target_date ?? "Unavailable"}</dd>
+                <dt>Actual completion</dt><dd>{schedule.actual_date ?? "Unavailable"}</dd>
+                <dt>Max variance</dt><dd>{days(schedule.max_variance_days)}</dd>
+                <dt>Schedule source ID</dt><dd className="mono">{schedule.source_global_id ?? "Unavailable"}</dd>
+              </dl>
+              {scheduleQuestion && <p>{scheduleQuestion}</p>}
+              {dossier.schedule_check.reason && <p>{dossier.schedule_check.reason}</p>}
+            </section>
+            <section className="flood-check-card">
+              <div className="flood-check-head">
+                <h2>Award / ABC finding</h2>
+                <span className={priceFlagged == null ? "badge badge-neutral" : priceFlagged ? "badge badge-warn" : "badge badge-ok"}>
+                  {priceFlagged == null ? "Unable to assess" : priceFlagged ? "Meets peer cutoff" : "Below peer cutoff"}
+                </span>
+              </div>
+              <dl className="flood-kv">
+                <dt>Approved budget (ABC)</dt><dd>{amount(price.abc)}</dd>
+                <dt>Recorded contract cost</dt><dd>{amount(price.contract_cost)}</dd>
+                <dt>Award / ABC</dt><dd>{pct(price.award_ratio_pct)}</dd>
+                <dt>Peer cutoff (Q3 + 1.5·IQR)</dt><dd>{pct(price.peer_fence_pct)}</dd>
+                <dt>Pooled work-type peers</dt><dd>{price.peer_count == null ? "Unavailable" : num.format(price.peer_count)}</dd>
+              </dl>
+              {priceQuestion && <p>{priceQuestion}</p>}
+              {dossier.price_check.reason && <p>{dossier.price_check.reason}</p>}
+            </section>
           </div>
-        )}
-
-        <div className="flood-checks-grid">
-          <section
-            className="flood-check-card"
-            aria-label="Schedule check (OCP R067 adaptation)"
-          >
-            <div className="flood-check-head">
-              <h2>Schedule screen (OCP R067)</h2>
-              <span
-                className={
-                  !schedule.eligible
-                    ? "badge badge-neutral"
-                    : schedule.flagged
-                      ? "badge badge-warn"
-                      : "badge badge-ok"
-                }
-              >
-                {!schedule.eligible
-                  ? "Unable to assess"
-                  : schedule.flagged
-                    ? `>${schedule.threshold_days} days`
-                    : `≤${schedule.threshold_days} days`}
-              </span>
-            </div>
-            <dl className="flood-kv">
-              <dt>Start date</dt>
-              <dd>{schedule.start_date ?? "N/A"}</dd>
-              <dt>Original target</dt>
-              <dd>{schedule.target_date ?? "N/A"}</dd>
-              <dt>Actual completion</dt>
-              <dd>{schedule.actual_date ?? "N/A"}</dd>
-              <dt>Variance (max component)</dt>
-              <dd>
-                {schedule.max_variance_days == null
-                  ? "N/A"
-                  : `${schedule.max_variance_days > 0 ? "+" : ""}${num.format(Math.round(schedule.max_variance_days))} days`}
-              </dd>
-              <dt>Schedule source ID</dt>
-              <dd className="mono">{schedule.source_global_id ?? "N/A"}</dd>
-            </dl>
-            {schedule.ineligible_reason && (
-              <p className="flood-ineligible-note">
-                {schedule.ineligible_reason}
-              </p>
-            )}
-          </section>
-
-          <section
-            className="flood-check-card"
-            aria-label="Price check (OCP R031 proxy)"
-          >
-            <div className="flood-check-head">
-              <h2>Price ratio screen (OCP R031)</h2>
-              <span
-                className={
-                  !price.eligible
-                    ? "badge badge-neutral"
-                    : price.flagged
-                      ? "badge badge-warn"
-                      : "badge badge-ok"
-                }
-              >
-                {!price.eligible
-                  ? "Excluded"
-                  : price.flagged
-                    ? "Above cutoff"
-                    : "Within peers"}
-              </span>
-            </div>
-            <dl className="flood-kv">
-              <dt>Approved Budget (ABC)</dt>
-              <dd>{price.abc == null ? "N/A" : pesos.format(price.abc)}</dd>
-              <dt>Recorded contract cost</dt>
-              <dd>
-                {price.contract_cost == null
-                  ? "N/A"
-                  : pesos.format(price.contract_cost)}
-              </dd>
-              <dt>Award / ABC ratio</dt>
-              <dd>
-                {price.award_ratio_pct == null
-                  ? "N/A"
-                  : `${price.award_ratio_pct.toFixed(2)}%`}
-              </dd>
-              <dt>Peer cutoff (Q3 + 1.5·IQR)</dt>
-              <dd>
-                {price.peer_fence_pct == null
-                  ? "N/A"
-                  : `${price.peer_fence_pct.toFixed(2)}%`}
-              </dd>
-              <dt>Work-type peer count</dt>
-              <dd>
-                {price.peer_count == null
-                  ? "N/A"
-                  : `${num.format(price.peer_count)} (${price.typeof_work})`}
-              </dd>
-            </dl>
-            {price.ineligible_reason && (
-              <p className="flood-ineligible-note">
-                {price.ineligible_reason}
-              </p>
-            )}
-          </section>
-        </div>
+          {generalReview && dossier.review_questions.map((question) => (
+            <p key={question} className="flood-general-review">{question}</p>
+          ))}
+          {priceFlagged !== null && <PeerComparison price={price} />}
+        </section>
 
         <section className="brief-figures-body">
           <div className="brief-figures-head">
-            <h2>Source component record(s) &amp; location check</h2>
+            <h2>Component and source evidence</h2>
             <p className="brief-rule">
-              Implementing office portfolio: {num.format(office.total_contracts)}{" "}
-              contracts in FY2021–2024 pilot (
-              {num.format(office.flagged_contracts)} flagged). Joined DPWH
-              coordinates:{" "}
+              {num.format(office.flagged_contracts)} of {num.format(office.total_contracts)} contracts flagged in the implementing office’s FY2021–FY2024 portfolio.
               {contract.latitude != null && contract.longitude != null
-                ? `${contract.latitude.toFixed(5)}, ${contract.longitude.toFixed(5)} (DPWH valid=${contract.has_valid_coords_dpwh ?? 0}; original flood-file valid=${contract.has_valid_coords ?? 0}).`
-                : "Unavailable."}
+                ? ` Published DPWH coordinates ${contract.latitude.toFixed(5)}, ${contract.longitude.toFixed(5)}.`
+                : " DPWH coordinates unavailable."}
             </p>
+            <p>
+              <strong>DPWH status</strong> {contract.status ?? "Unavailable"}
+              {contract.progress_pct != null && ` · ${contract.progress_pct.toFixed(0)}% recorded progress`}
+            </p>
+            <p className="flood-dossier-payment"><UnavailableTag>{payment.label}</UnavailableTag> {payment.detail} Verify payments against primary disbursement records.</p>
           </div>
-          <div
-            className="brief-table-scroll"
-            role="region"
-            aria-label="Flood-control component rows"
-            tabIndex={0}
-          >
-            <table
-              className="flood-comp-table"
-              aria-label="Flood-control component rows"
-            >
+          <div className="brief-table-scroll" role="region" aria-label="Flood-control component rows" tabIndex={0}>
+            <table className="flood-comp-table" aria-label="Flood-control component rows">
               <thead>
                 <tr>
-                  <th>Component</th>
-                  <th>Work type</th>
-                  <th>Target</th>
-                  <th>Actual</th>
-                  <th className="numeric">Variance</th>
-                  <th className="numeric">ABC</th>
-                  <th className="numeric">Cost</th>
+                  <th scope="col">Component and global ID</th>
+                  <th scope="col">Work type</th>
+                  <th scope="col">Target / actual</th>
+                  <th scope="col">Snapshot</th>
+                  <th scope="col" className="numeric">Variance</th>
+                  <th scope="col" className="numeric">ABC</th>
+                  <th scope="col" className="numeric">Recorded cost</th>
                 </tr>
               </thead>
               <tbody>
                 {components.map((comp) => (
                   <tr key={comp.global_id}>
-                    <td className="mono">{comp.project_component_id ?? comp.global_id}</td>
-                    <td>{comp.typeof_work ?? "N/A"}</td>
-                    <td>{comp.target_date_iso ?? "N/A"}</td>
-                    <td>{comp.actual_date_iso ?? "N/A"}</td>
-                    <td className="numeric">
-                      {comp.variance_days == null
-                        ? "N/A"
-                        : `${comp.variance_days > 0 ? "+" : ""}${num.format(Math.round(comp.variance_days))} d`}
+                    <td className="mono">
+                      {comp.project_component_id && <strong>{comp.project_component_id}</strong>}
+                      <span>{comp.global_id}</span>
                     </td>
-                    <td className="numeric">
-                      {comp.abc == null ? "N/A" : pesos.format(comp.abc)}
+                    <td>{comp.typeof_work ?? "Unavailable"}</td>
+                    <td>
+                      <span>{comp.target_date_iso ?? "Unavailable"}</span>
+                      <span>{comp.actual_date_iso ?? "Unavailable"}</span>
                     </td>
-                    <td className="numeric">
-                      {comp.contract_cost == null
-                        ? "N/A"
-                        : pesos.format(comp.contract_cost)}
-                    </td>
+                    <td>{comp.snapshot_date_iso ?? "Unavailable"}</td>
+                    <td className="numeric">{days(comp.variance_days)}</td>
+                    <td className="numeric">{amount(comp.abc)}</td>
+                    <td className="numeric">{amount(comp.contract_cost)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -659,20 +468,25 @@ function ContractDossier({
 
           <div className="brief-provenance">
             <div className="brief-sources">
-              {dossier.citations.map((src, idx) => (
-                <p key={idx}>{src}</p>
-              ))}
-              <p>
-                Source repository · ICARE 2026 Policy Hackathon Open Data
-                Repository (UP-NCPAG GRIT Labs) / BetterGov.PH &amp; DPWH.
-              </p>
+              {dossier.citations.map((source) => <p key={source}>{source}</p>)}
+              <p>Source repository · ICARE 2026 Policy Hackathon Open Data Repository (UP-NCPAG GRIT Labs) / BetterGov.PH &amp; DPWH.</p>
             </div>
-            {dossier.caveats.map((cav, idx) => (
-              <p key={idx} className="flood-print-caption">
-                {cav}
-              </p>
+            {dossier.caveats.filter((caveat) => !caveat.startsWith(payment.label)).map((caveat) => (
+              <p key={caveat} className="flood-print-caption">{caveat}</p>
             ))}
           </div>
+        </section>
+
+        <section className="brief-evidence-section flood-dossier-requests">
+          <h2>Records requested from {implementingOffice}</h2>
+          {recordGroups.filter(({ records }) => records.length).map(({ label, records }) => (
+            <div key={label}>
+              <h3>{label}</h3>
+              <ul className="flood-records-list">
+                {records.map((record) => <li key={record}>{record}</li>)}
+              </ul>
+            </div>
+          ))}
         </section>
       </div>
     </article>

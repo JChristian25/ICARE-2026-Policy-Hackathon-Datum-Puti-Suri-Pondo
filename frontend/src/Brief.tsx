@@ -1,20 +1,22 @@
 import { useEffect, useState } from "react";
 import { BarChart } from "@mui/x-charts/BarChart";
 import { ChartsReferenceLine } from "@mui/x-charts/ChartsReferenceLine";
-import { Gauge, gaugeClasses } from "@mui/x-charts/Gauge";
 import { LineChart } from "@mui/x-charts/LineChart";
 import {
   ArrowLeft,
   CalendarDays,
   ChevronLeft,
   ChevronRight,
+  Copy,
   GitCompareArrows,
   Printer,
 } from "lucide-react";
 import { Button } from "./components/ui/button";
 import { BriefTimeline } from "./BriefTimeline";
 import { ErrorState, LoadingState } from "./components/ui/StatePanel";
-import { ScreeningBadge } from "./components/ui/StatusBadge";
+import { PageHeader } from "./components/ui/PageHeader";
+import { AuthorityTag, ScreeningBadge, UnavailableTag } from "./components/ui/StatusBadge";
+import { UtilMeter } from "./components/ui/UtilMeter";
 import { lastAgendaHref } from "./lib/router";
 import "./brief.css";
 
@@ -42,21 +44,41 @@ type TriageMeta = {
   prev_id: string | null;
   next_id: string | null;
 };
+type HistoryYear = {
+  fiscal_year: number;
+  program_utilization_pct: number | null;
+  reason: string | null;
+  above_100_pct: boolean;
+  preliminary: boolean;
+};
+type FiscalComposition = {
+  fiscal_year: number;
+  status: "available" | "missing" | "invalid_denominator" | "ambiguous";
+  reason: string | null;
+  match_method: "exact" | "lgu_key" | null;
+  ari_php: number | null;
+  transfer_label: string;
+  transfer_php: number | null;
+  local_revenue_php: number | null;
+  transfer_share_pct: number | null;
+  local_revenue_share_pct: number | null;
+  preliminary: boolean;
+  source: { dataset: string; file: string; sheet: string; fiscal_year: number } | null;
+};
 type FiscalBrief = {
   row: Row;
   year: number;
-  is_sharp_decline?: boolean;
   spelling_match?: SpellingMatch | null;
-  statutory_flags?: string[];
   stf_reversion_note?: string;
   figures: Row[];
   sources: string[];
-  income_sources: string[];
   notes: string[];
   question: string;
-  records: string;
-  context: string;
-  prior_context: string;
+  summary_finding: string;
+  short_question: string;
+  checks: string[];
+  fiscal_composition: FiscalComposition;
+  history_series: HistoryYear[];
   history: Row[];
   triage: TriageMeta | null;
 };
@@ -187,10 +209,163 @@ function DataTable({
   );
 }
 
+function FiscalContext({ composition }: { composition: FiscalComposition }) {
+  const {
+    status, reason, fiscal_year, preliminary, source, match_method, ari_php,
+    transfer_label, transfer_php, transfer_share_pct, local_revenue_php,
+    local_revenue_share_pct,
+  } = composition;
+  const measures = [
+    { label: transfer_label, amount: transfer_php, share: transfer_share_pct },
+    { label: "Locally-sourced revenue", amount: local_revenue_php, share: local_revenue_share_pct },
+  ];
+
+  return (
+    <section className="brief-evidence-section">
+      <h2>Fiscal context (same-year ARI composition)</h2>
+      <p className="brief-rule">
+        FY{fiscal_year} BLGF annual regular income{preliminary ? " · Preliminary" : ""}
+        {match_method && ` · ${match_method === "exact" ? "Exact LGU match" : "Normalized LGU key match"}`}
+      </p>
+      {status === "available" ? (
+        <>
+          {reason && <p>{reason}</p>}
+          <p><strong>Total ARI</strong> {ari_php == null ? "Unavailable" : pesos.format(ari_php)}</p>
+          <dl className="brief-ari-composition">
+            {measures.map(({ label, amount, share }) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>
+                  {share == null ? <UnavailableTag /> : <strong>{share.toFixed(2)}%</strong>}
+                  {amount != null && <span>{pesos.format(amount)}</span>}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <p>Shares use total ARI as the denominator. Income composition provides fiscal context and does not explain program spending or determine the screening result.</p>
+        </>
+      ) : (
+        <p><UnavailableTag>ARI composition unavailable</UnavailableTag> {reason}</p>
+      )}
+      {source && (
+        <div className="brief-sources">
+          <p>{source.dataset} · FY{source.fiscal_year} · {source.file} · sheet {source.sheet}</p>
+        </div>
+      )}
+    </section>
+  );
+}
+
+const historyCap = 120;
+const historyPercent = new Intl.NumberFormat("en-PH", {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
+
+function FilingHistory({ series, rows, id }: { series: HistoryYear[]; rows: Row[]; id: string }) {
+  const values = series.map((point) => point.program_utilization_pct);
+  const plotted = values.map((value) => value === null ? null : Math.min(value, historyCap));
+  const outliers = series.flatMap(({ fiscal_year, program_utilization_pct, above_100_pct }) =>
+    above_100_pct && program_utilization_pct !== null
+      ? [{ fiscalYear: fiscal_year, utilization: program_utilization_pct }]
+      : [],
+  );
+  const excluded = series.filter((point) => point.program_utilization_pct == null);
+  const valueFormatter = (_: number | null, { dataIndex }: { dataIndex: number }) => {
+    const exact = values[dataIndex];
+    return exact == null ? "Unavailable" : `${historyPercent.format(exact)}%`;
+  };
+
+  return (
+    <section className="surface brief-income-card brief-no-print">
+      <h2>Program utilization history · FY2018–FY2025</h2>
+      <figure className="brief-history-figure">
+        <div className="brief-chart-block brief-chart-scroll" role="region" aria-label="Historical utilization chart" tabIndex={0}>
+          <div className="brief-history-plot">
+            <LineChart
+              height={225}
+              hideLegend
+              grid={{ horizontal: true }}
+              skipAnimation
+              margin={{ right: 36 }}
+              xAxis={[{
+                scaleType: "point",
+                data: series.map(({ fiscal_year, preliminary }) => `FY${fiscal_year}${preliminary ? "*" : ""}`),
+                tickLabelInterval: () => true,
+              }]}
+              yAxis={[{
+                min: 0,
+                max: historyCap,
+                width: 52,
+                tickInterval: [0, 25, 50, 75, 100, historyCap],
+                valueFormatter: (v: number) => `${v}%`,
+              }]}
+              series={[
+                {
+                  data: plotted,
+                  label: "Program utilization",
+                  color: "#1d4ed8",
+                  area: false,
+                  curve: "linear",
+                  connectNulls: false,
+                  showMark: ({ index }) => !series[index].above_100_pct,
+                  valueFormatter: (value, context) => series[context.dataIndex].above_100_pct
+                    ? null
+                    : valueFormatter(value, context),
+                },
+                ...(outliers.length ? [{
+                  id: "over-100",
+                  data: plotted.map((value, index) => series[index].above_100_pct ? value : null),
+                  label: "Over 100%",
+                  color: "#475569",
+                  area: false as const,
+                  curve: "linear" as const,
+                  connectNulls: false,
+                  showMark: true,
+                  shape: "diamond" as const,
+                  valueFormatter,
+                }] : []),
+              ]}
+            >
+              <ChartsReferenceLine y={50} label="50% cutoff" labelAlign="start"
+                lineStyle={{ stroke: "#b45309", strokeDasharray: "4 4" }}
+              />
+            </LineChart>
+          </div>
+        </div>
+        <figcaption className="brief-rule">
+          * FY2025 preliminary. {excluded.length
+            ? `Breaks indicate excluded years: ${excluded.map(({ fiscal_year, reason }) => `FY${fiscal_year} (${reason ?? "utilization unavailable"})`).join(", ")}.`
+            : "All eight years have usable program utilization figures."}
+        </figcaption>
+      </figure>
+      {outliers.length > 0 && (
+        <aside className="brief-outlier-note" aria-labelledby="brief-outlier-title">
+          <h3 id="brief-outlier-title">Outlier reconciliation</h3>
+          <ul>
+            {outliers.map(({ fiscalYear, utilization }) => (
+              <li key={fiscalYear}>FY{fiscalYear} · {historyPercent.format(utilization)}%</li>
+            ))}
+          </ul>
+          <p>Slate markers denote utilization over 100%. Values above 120% sit at the chart ceiling. Under RA 7160 §305(a), reconcile reported spending with current appropriations, supplemental appropriations and prior-year Special Trust Fund disbursements.</p>
+        </aside>
+      )}
+      <details className="brief-history-details">
+        <summary>LGU filing history</summary>
+        {rows.length > 0 && (
+          <DataTable rows={rows} columns={Object.keys(rows[0])} label="LGU filing history" />
+        )}
+        <a download href={"/api/history.csv?" + new URLSearchParams({ id })}>Export LGU history</a>
+      </details>
+    </section>
+  );
+}
+
 function CaseBrief({ id }: { id: string }) {
   const [brief, setBrief] = useState<FiscalBrief | null>(null);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
+  const [copyStatus, setCopyStatus] = useState("");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -234,7 +409,7 @@ function CaseBrief({ id }: { id: string }) {
     );
   }
 
-  const { row, year, triage, is_sharp_decline, spelling_match } = brief;
+  const { row, year, triage, spelling_match } = brief;
   const flagged = row.Result === meets;
   const earlierPct =
     row["Earlier %"] == null ? null : Number(row["Earlier %"]);
@@ -252,12 +427,20 @@ function CaseBrief({ id }: { id: string }) {
       parsePeso(fig.Appropriated) !== null ||
       parsePeso(fig["Reported spent"]) !== null,
   );
-  const historyPoints = brief.history
-    .filter((h) => h["Program utilization (%)"] != null)
-    .map((h) => ({
-      fy: `FY${h.FY}`,
-      util: Number(h["Program utilization (%)"]),
-    }));
+  async function copyHearingPrompt() {
+    if (!brief) return;
+    setCopyStatus("");
+    try {
+      await navigator.clipboard.writeText([
+        `${brief.row["LGU NAME"]} · Local LDRRMF · FY${brief.year - 1}–FY${brief.year}`,
+        brief.summary_finding,
+        brief.short_question,
+      ].join("\n"));
+      setCopyStatus("Hearing prompt copied.");
+    } catch {
+      setCopyStatus("Could not copy. Select the hearing question to copy it manually.");
+    }
+  }
 
   return (
     <article className="case-brief">
@@ -270,7 +453,7 @@ function CaseBrief({ id }: { id: string }) {
             size="sm"
             className="brief-timeline-jump"
           >
-            <a href="#brief-timeline-title">
+            <a href="#brief-timeline-title" onClick={() => document.getElementById("brief-timeline-title")?.focus()}>
               <CalendarDays aria-hidden="true" />
               Budget timeline
             </a>
@@ -319,47 +502,26 @@ function CaseBrief({ id }: { id: string }) {
         </div>
       </div>
 
-      <header className="brief-title">
-        <h1>{row["LGU NAME"]}</h1>
-        <p className="brief-subtitle">
-          {row["LGU TYPE"]} · {row.PROVINCE} · {row.REGION}
-        </p>
-        <div className="brief-period-row">
-          <strong>
-            FY{year - 1}–FY{year}
-          </strong>
-          <span>·</span>
-          <ScreeningBadge result={row.Result} flags={row["Statutory flags"]} />
-          {year === 2025 && (
-            <span className="badge badge-info">FY2025 Preliminary</span>
-          )}
-          {brief.statutory_flags?.map((flag) => (
-            <span key={flag} className="badge badge-neutral brief-no-print">
-              {flag}
-            </span>
-          ))}
-        </div>
-      </header>
+      <PageHeader
+        title={String(row["LGU NAME"])}
+        authority={<AuthorityTag>Local LDRRMF · LDRRMC pre-budget hearing brief</AuthorityTag>}
+        period={`FY${year - 1}–FY${year}${year === 2025 ? " · FY2025 preliminary" : ""}`}
+        subtitle={`${row["LGU TYPE"]} · ${row.PROVINCE} · ${row.REGION}`}
+        badge={<ScreeningBadge result={row.Result} flags={row["Statutory flags"]} />}
+      />
 
       <div className="brief-dossier">
-        <section
-          className={
-            flagged ? "brief-question is-flagged" : "brief-question"
-          }
-        >
-          <h2>
-            {flagged
-              ? "Hearing question"
-              : is_sharp_decline
-                ? "Program utilization fell below 50%"
-                : "Screening finding"}
-          </h2>
-          <p className="brief-question-text">{brief.question}</p>
-          {brief.records && (
-            <p className="brief-records">
-              <strong>Recommended checks.</strong> {brief.records}
-            </p>
-          )}
+        <section className={flagged ? "brief-question is-flagged" : "brief-question"}>
+          <h2>Screening finding and hearing question</h2>
+          <p className="brief-question-text">{brief.summary_finding}</p>
+          <p className="brief-no-print">{brief.short_question}</p>
+          <p className="brief-print-question"><strong>Hearing question.</strong> {brief.question}</p>
+          <div className="brief-copy-action brief-no-print">
+            <Button type="button" size="sm" variant="outline" onClick={copyHearingPrompt}>
+              <Copy aria-hidden="true" /> Copy hearing prompt
+            </Button>
+            <span role="status">{copyStatus}</span>
+          </div>
         </section>
 
         {spelling_match && (
@@ -421,70 +583,19 @@ function CaseBrief({ id }: { id: string }) {
         )}
 
         <div className="brief-kpi-strip brief-no-print">
-          <div className="brief-kpi brief-kpi-gauge">
-            <span>FY{year - 1} program spent</span>
-            <Gauge
-              width={116}
-              height={68}
-              startAngle={-105}
-              endAngle={105}
-              valueMin={0}
-              valueMax={100}
-              value={
-                earlierPct == null ? null : Math.min(100, Math.max(0, earlierPct))
-              }
-              cornerRadius="50%"
-              text={earlierPct === null ? "N/A" : `${earlierPct.toFixed(1)}%`}
-              sx={{
-                [`& .${gaugeClasses.valueArc}`]: {
-                  fill:
-                    earlierPct != null && earlierPct < 50
-                      ? "#d97706"
-                      : "#059669",
-                },
-                [`& .${gaugeClasses.referenceArc}`]: {
-                  fill: "#e5e7eb",
-                },
-                [`& .${gaugeClasses.valueText}`]: {
-                  fontSize: 15,
-                  fontWeight: 700,
-                  fill: "#111827",
-                },
-              }}
-            />
-          </div>
-          <div className="brief-kpi brief-kpi-gauge">
-            <span>FY{year} program spent</span>
-            <Gauge
-              width={116}
-              height={68}
-              startAngle={-105}
-              endAngle={105}
-              valueMin={0}
-              valueMax={100}
-              value={
-                latestPct == null ? null : Math.min(100, Math.max(0, latestPct))
-              }
-              cornerRadius="50%"
-              text={latestPct === null ? "N/A" : `${latestPct.toFixed(1)}%`}
-              sx={{
-                [`& .${gaugeClasses.valueArc}`]: {
-                  fill:
-                    latestPct != null && latestPct < 50
-                      ? "#d97706"
-                      : "#059669",
-                },
-                [`& .${gaugeClasses.referenceArc}`]: {
-                  fill: "#e5e7eb",
-                },
-                [`& .${gaugeClasses.valueText}`]: {
-                  fontSize: 15,
-                  fontWeight: 700,
-                  fill: "#111827",
-                },
-              }}
-            />
-          </div>
+          {[{ fy: year - 1, pct: earlierPct }, { fy: year, pct: latestPct }].map(({ fy, pct }) => (
+            <div key={fy} className="brief-kpi">
+              <span>FY{fy} program utilization</span>
+              {pct === null ? (
+                <UnavailableTag>Utilization unavailable</UnavailableTag>
+              ) : (
+                <>
+                  <strong>{historyPercent.format(pct)}%</strong>
+                  <UtilMeter pct={pct} showCutoffLabel />
+                </>
+              )}
+            </div>
+          ))}
           <div className="brief-kpi">
             <span>FY{year} program gap</span>
             <strong>{gapPhp === null ? "N/A" : pesos.format(gapPhp)}</strong>
@@ -504,48 +615,51 @@ function CaseBrief({ id }: { id: string }) {
             </p>
           </div>
           {hasComponentAmounts && chartComponents.length > 0 && (
-            <div className="brief-chart-block brief-no-print">
-              <BarChart
-                height={195}
-                borderRadius={4}
-                grid={{ horizontal: true }}
-                skipAnimation
-                xAxis={[
-                  {
-                    scaleType: "band",
-                    data: chartComponents.map(
-                      (c) => `FY${c.FY} · ${String(c.Component)}`,
-                    ),
-                  },
-                ]}
-                yAxis={[
-                  {
-                    valueFormatter: (v: number | null) =>
-                      v == null ? "" : compactPesos.format(v),
-                    width: 68,
-                  },
-                ]}
-                series={[
-                  {
-                    data: chartComponents.map(
-                      (c) => parsePeso(c.Appropriated) ?? 0,
-                    ),
-                    label: "Appropriated",
-                    color: "#94a3b8",
-                    valueFormatter: (v) =>
-                      v == null ? "N/A" : pesos.format(v),
-                  },
-                  {
-                    data: chartComponents.map(
-                      (c) => parsePeso(c["Reported spent"]) ?? 0,
-                    ),
-                    label: "Reported spent",
-                    color: "#1d4ed8",
-                    valueFormatter: (v) =>
-                      v == null ? "N/A" : pesos.format(v),
-                  },
-                ]}
-              />
+            <div className="brief-chart-block brief-chart-scroll brief-no-print" role="region" aria-label="Appropriation and spending chart" tabIndex={0}>
+              <div className="brief-component-plot">
+                <BarChart
+                  height={195}
+                  borderRadius={4}
+                  grid={{ horizontal: true }}
+                  skipAnimation
+                  xAxis={[
+                    {
+                      scaleType: "band",
+                      tickLabelInterval: () => true,
+                      data: chartComponents.map(
+                        (c) => `FY${c.FY} ${String(c.Component).startsWith("70%") ? "70%" : "QRF"}`,
+                      ),
+                    },
+                  ]}
+                  yAxis={[
+                    {
+                      valueFormatter: (v: number | null) =>
+                        v == null ? "" : compactPesos.format(v),
+                      width: 68,
+                    },
+                  ]}
+                  series={[
+                    {
+                      data: chartComponents.map(
+                        (c) => parsePeso(c.Appropriated),
+                      ),
+                      label: "Appropriated",
+                      color: "#94a3b8",
+                      valueFormatter: (v) =>
+                        v == null ? "N/A" : pesos.format(v),
+                    },
+                    {
+                      data: chartComponents.map(
+                        (c) => parsePeso(c["Reported spent"]),
+                      ),
+                      label: "Reported spent",
+                      color: "#1d4ed8",
+                      valueFormatter: (v) =>
+                        v == null ? "N/A" : pesos.format(v),
+                    },
+                  ]}
+                />
+              </div>
             </div>
           )}
           <DataTable
@@ -564,92 +678,36 @@ function CaseBrief({ id }: { id: string }) {
                 Repository (UP-NCPAG GRIT Labs) / BLGF LIFT &amp; eSRE.
               </p>
             </div>
-            {brief.notes.map((note, i) => (
-              <p key={i} className="muted">
-                {note}
-              </p>
-            ))}
-            <p className="brief-qrf-note">
-              Before interpreting unused Quick Response Fund (QRF) money,
-              establish whether a Sanggunian or Presidential State of Calamity
-              declaration authorized a drawdown (RA 10121 §21; NDRRMC-DBM-DILG
-              JMC No. 2013-1). Under COA Circular No. 2012-002, verify whether
-              unexpended MOOE/QRF accrued to the 5-year Special Trust Fund while
-              Capital Outlay remained a continuing General Fund appropriation.
-            </p>
+            <details className="brief-exact-question brief-no-print">
+              <summary>Full hearing question with exact figures</summary>
+              <p>{brief.question}</p>
+            </details>
           </div>
         </section>
+
+        <section className="brief-evidence-section">
+          <h2>Statutory and reconciliation notes</h2>
+          <ul className="brief-evidence-notes">
+            {brief.notes.map((note) => <li key={note}>{note}</li>)}
+            {brief.stf_reversion_note && <li>{brief.stf_reversion_note}</li>}
+            <li>Confirm the State of Calamity declaration before assessing a QRF drawdown (RA 10121 §21 and JMC No. 2013-1). Check the treatment of unused MOOE, QRF and continuing capital outlay under COA Circular No. 2012-002.</li>
+          </ul>
+        </section>
+
+        <FiscalContext composition={brief.fiscal_composition} />
+
+        {brief.checks.length > 0 && (
+          <section className="brief-evidence-section">
+            <h2>Unresolved documentary requests</h2>
+            <ul className="brief-evidence-notes">
+              {brief.checks.map((check) => <li key={check}>{check}</li>)}
+            </ul>
+          </section>
+        )}
       </div>
 
       <BriefTimeline row={row} year={year} figures={brief.figures} />
-
-      <section className="surface brief-income-card">
-        <h2>Income and filing history</h2>
-        <div className="brief-income-summary">
-          <p>{brief.context}</p>
-          <p className="muted">{brief.prior_context}</p>
-        </div>
-        {historyPoints.length > 0 && (
-          <div className="brief-chart-block brief-no-print">
-            <LineChart
-              height={185}
-              grid={{ horizontal: true }}
-              skipAnimation
-              xAxis={[
-                {
-                  scaleType: "point",
-                  data: historyPoints.map((pt) => pt.fy),
-                },
-              ]}
-              yAxis={[{ min: 0, label: "Utilization (%)" }]}
-              series={[
-                {
-                  data: historyPoints.map((pt) => pt.util),
-                  label: "Program utilization (%)",
-                  color: "#1d4ed8",
-                  area: true,
-                  curve: "monotoneX",
-                  valueFormatter: (v) =>
-                    v == null ? "N/A" : `${v.toFixed(1)}%`,
-                },
-              ]}
-            >
-              <ChartsReferenceLine
-                y={50}
-                label="50% rule"
-                lineStyle={{ stroke: "#d97706", strokeDasharray: "4 4" }}
-              />
-            </LineChart>
-          </div>
-        )}
-        <div className="brief-sources">
-          {brief.income_sources.map((s, i) => (
-            <p key={i}>{s}</p>
-          ))}
-        </div>
-        {brief.stf_reversion_note && (
-          <p className="muted brief-no-print">{brief.stf_reversion_note}</p>
-        )}
-        <details className="brief-history-details brief-no-print">
-          <summary>LGU filing history</summary>
-          <p className="muted" style={{ fontSize: 12.5, marginBottom: 8 }}>
-            Note: IRA became NTA in FY2022 (Mandanas–Garcia structural break);
-            FY2017 ARI has ~68 missing LGU filings; FY2025 figures are
-            preliminary.
-          </p>
-          {brief.history.length > 0 && (
-            <DataTable
-              rows={brief.history}
-              columns={Object.keys(brief.history[0])}
-              label="LGU filing history"
-            />
-          )}
-          <a download href={"/api/history.csv?" + new URLSearchParams({ id })}>
-            Export LGU history
-          </a>
-        </details>
-      </section>
-
+      <FilingHistory series={brief.history_series} rows={brief.history} id={id} />
     </article>
   );
 }

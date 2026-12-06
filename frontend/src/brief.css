@@ -64,33 +64,6 @@
 }
 
 /* Identity Header */
-.brief-title {
-  padding-bottom: var(--space-4);
-  margin-bottom: var(--space-5);
-  border-bottom: 1px solid var(--border-subtle);
-}
-
-.brief-title h1 {
-  font-size: clamp(1.75rem, 2.8vw, 2.35rem);
-  letter-spacing: -0.03em;
-  margin: 0 0 4px;
-}
-
-.brief-subtitle {
-  color: var(--ink-muted);
-  font-size: 14px;
-  margin: 0 !important;
-}
-
-.brief-period-row {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 10px !important;
-  font-size: 13.5px;
-}
-
 /* Unified Evidence Dossier Card */
 .brief-dossier {
   background: var(--bg-surface);
@@ -104,11 +77,9 @@
   padding: var(--space-5);
   background: var(--bg-subtle);
   border-bottom: 1px solid var(--border-subtle);
-  border-left: 3px solid var(--accent);
 }
 
 .brief-question.is-flagged {
-  border-left-color: var(--warn-bar);
   background: #fdfaf5;
 }
 
@@ -128,10 +99,56 @@
   margin: 0 !important;
 }
 
-.brief-records {
-  margin-top: 8px !important;
-  font-size: 13.5px;
-  color: var(--ink-body);
+.brief-copy-action {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  margin-top: var(--space-3);
+  font-size: var(--text-meta);
+}
+
+.brief-print-question {
+  display: none;
+}
+
+.brief-exact-question {
+  font-size: var(--text-meta);
+}
+
+.brief-exact-question summary {
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.brief-evidence-section {
+  padding: var(--space-4) var(--space-5);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.brief-evidence-notes {
+  list-style: disc;
+  margin: var(--space-2) 0 0;
+  padding-inline-start: 1.25rem;
+}
+
+.brief-evidence-notes li + li {
+  margin-top: var(--space-1);
+}
+
+.brief-ari-composition {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-5);
+  margin-block: var(--space-3);
+}
+
+.brief-ari-composition dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin: 0;
 }
 
 .brief-split-callout {
@@ -188,10 +205,15 @@
   letter-spacing: -0.025em;
 }
 
-.brief-kpi-gauge {
-  display: grid;
-  justify-items: start;
-  gap: 2px;
+.brief-kpi .util-meter {
+  width: 100%;
+  margin-top: var(--space-2);
+}
+
+.brief-kpi .unavailable-chip {
+  display: inline-flex;
+  margin-top: var(--space-2);
+  white-space: normal;
 }
 
 .brief-chart-block {
@@ -204,10 +226,38 @@
   overflow: hidden;
 }
 
-.brief-income-summary {
-  display: grid;
-  gap: 2px;
-  margin-bottom: var(--space-2);
+.brief-chart-scroll {
+  overflow-x: auto;
+}
+
+.brief-component-plot {
+  min-width: 350px;
+}
+
+.brief-history-figure {
+  margin: 0;
+}
+
+.brief-history-plot {
+  min-width: 490px;
+}
+
+.brief-outlier-note {
+  margin-top: var(--space-4);
+  padding: var(--space-3);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+}
+
+.brief-outlier-note ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  list-style: disc;
+  margin: var(--space-2) 0;
+  padding-inline-start: 1.25rem;
+  font-weight: 650;
 }
 
 /* Fiscal Figures & Provenance Inside Dossier */
@@ -271,12 +321,6 @@
   font-family: var(--font-mono);
   font-size: 12px;
   color: var(--ink-muted);
-}
-
-.brief-qrf-note {
-  font-size: var(--text-meta);
-  color: var(--ink-body);
-  margin-top: 4px !important;
 }
 
 .brief-timeline-jump {
@@ -518,7 +562,8 @@
     border-bottom: 1px solid var(--border-subtle);
   }
   .brief-question,
-  .brief-figures-body {
+  .brief-figures-body,
+  .brief-evidence-section {
     padding: var(--space-4);
   }
 }
@@ -533,6 +578,7 @@
 }
 
 @page {
+  size: A4;
   margin: 12mm;
 }
 
@@ -560,14 +606,34 @@
     margin: 2.5pt 0;
   }
 
-  .case-brief .brief-title {
+  .case-brief .page-header {
+    gap: 3pt;
+    margin: 0 0 7pt;
     padding-bottom: 5pt;
-    margin-bottom: 7pt;
     border-bottom: 1px solid #888;
   }
 
-  .case-brief .brief-dossier,
-  .case-brief .brief-income-card {
+  .case-brief .page-header-context,
+  .case-brief .page-header-title-row {
+    gap: 3pt 5pt;
+  }
+
+  .case-brief .page-header-sub,
+  .case-brief .page-header-period,
+  .case-brief .authority-pill {
+    font-size: 8pt;
+  }
+
+  .case-brief .authority-pill {
+    white-space: normal;
+  }
+
+  .brief-print-question {
+    display: block;
+  }
+
+  .case-brief .brief-dossier {
+    overflow: visible;
     border: 0;
     border-radius: 0;
     padding: 0;
@@ -578,7 +644,6 @@
   .case-brief .brief-question {
     background: #ffffff;
     border: 1px solid #999;
-    border-left: 3pt solid #333;
     border-radius: 3pt;
     padding: 5pt 8pt;
     margin-bottom: 7pt;
@@ -591,6 +656,20 @@
 
   .brief-figures-body {
     padding: 0;
+  }
+
+  .brief-evidence-section {
+    padding: 5pt 0 0;
+    margin-top: 5pt;
+  }
+
+  .brief-evidence-notes,
+  .brief-ari-composition {
+    margin-block: 2pt;
+  }
+
+  .brief-evidence-notes li + li {
+    margin-top: 2pt;
   }
 
   .brief-table-scroll {
@@ -607,6 +686,10 @@
 
   .case-brief td,
   .case-brief th {
+    white-space: normal;
+    overflow: visible;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
     padding: 3.5pt 3pt;
     border-bottom: 1px solid #ccc;
   }
