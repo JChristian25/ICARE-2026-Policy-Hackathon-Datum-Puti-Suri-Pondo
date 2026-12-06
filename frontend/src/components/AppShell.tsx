@@ -24,7 +24,7 @@ import { useHearingAgenda } from "../lib/agendaStore";
 import { plural } from "../lib/format";
 import { useLocationState } from "../lib/router";
 import { AuthorityTag } from "./ui/StatusBadge";
-import { ActionToastViewport } from "./ui/ActionToast";
+import { actionToast, ActionToastViewport } from "./ui/ActionToast";
 import { Tooltip } from "./ui/Tooltip";
 
 interface AppShellProps {
@@ -214,6 +214,10 @@ export function AppShell({
   const mainRef = useRef<HTMLElement>(null);
 
   useWorkspaceMotion(mainRef, { enabled: motionReady, routeKey });
+
+  useEffect(() => {
+    actionToast.dismiss();
+  }, [routeKey]);
 
   return (
     <div className="app-shell">

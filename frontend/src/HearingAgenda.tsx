@@ -908,6 +908,7 @@ export default function HearingAgenda() {
     const restore = entry.kind === "local"
       ? () => agendaStore.restoreLocalCase(entry.item, index)
       : () => agendaStore.restoreNationalContract(entry.item, index);
+    actionToast.dismiss();
     nextFocus.current = "undo";
     runViewTransition(() => {
       if (entry.kind === "local") agendaStore.removeLocalCase(entry.id);
