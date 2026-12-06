@@ -15,7 +15,7 @@ The ICARE BetterGov.PH flood-control extract contains 9,855 component rows. All 
 | Actual completion more than 90 days after original target | 9,639 | 508 (5.3%) | Completion certificate and any approved time extension or revised schedule |
 | Recorded award-to-budget ratio unusually high for the type of work | 9,498 | 92 (1.0%) | Approved Budget for the Contract (ABC) for the same scope, notice of award and signed contract |
 
-**599 distinct contracts meet at least one rule.** The docket contains 507 schedule-only cases, 91 price-only cases and one case with both reasons. An unavailable check stays blank and carries an explanation. Each contract appears once. [Reproducible DuckDB query](flood_contract_review.sql)
+**599 distinct contracts meet at least one rule.** The docket contains 507 schedule-only cases, 91 price-only cases and one case with both reasons. An unavailable check stays blank and carries an explanation. Each contract appears once. The recorded costs of all pilot components belonging to the 599 contracts total ₱25,735,890,474.07. The schedule evidence comes from the component with the largest eligible variance. [Reproducible DuckDB query](flood_contract_review.sql)
 
 ### Schedule review
 

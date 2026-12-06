@@ -41,6 +41,21 @@ class WebApiTests(unittest.TestCase):
         self.assertIn("matched via dictionary lgu_key", mdn["context"])
         self.assertTrue(any("By-LGU-ARI-and-Dependencies-2024.xlsx" in s for s in mdn["income_sources"]))
 
+    def test_declines_rank_crossings_by_percentage_point_drop(self):
+        overview = web.overview(year=2024)
+        self.assertEqual(overview["sharp_declines_count"], 131)
+        rows = overview["sharp_declines_top"]
+        self.assertEqual(rows[0]["LGU NAME"], "Goa")
+        drops = [r["Earlier %"] - r["Latest %"] for r in rows]
+        self.assertAlmostEqual(drops[0], 108.99, places=2)
+        self.assertEqual(drops, sorted(drops, reverse=True))
+
+    def test_separate_cebu_municipalities_do_not_get_a_continuity_prompt(self):
+        for name in ("Bantayan", "Daanbantayan"):
+            case = web.brief(json.dumps([2019, "Region VII", "Cebu", name, "Municipality"]))
+            self.assertEqual(case["result"], "Unable to assess")
+            self.assertIsNone(case["spelling_match"])
+
     def test_agenda_csv_contains_only_screening_data(self):
         response = web.export_agenda(web.AgendaQuery(year=2024, region="CAR", province="Abra", lgu_type="Municipality"))
         reader = csv.DictReader(io.StringIO(response.body.decode("utf-8-sig")))

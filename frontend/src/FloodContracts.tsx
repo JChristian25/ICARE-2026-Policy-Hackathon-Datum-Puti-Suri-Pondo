@@ -43,7 +43,7 @@ interface FloodSummary {
   flagged_price_only: number;
   has_unassessable: number;
   one_day_contracts: number;
-  total_flagged_cost: number;
+  total_flagged_cost: number | null;
   threshold_sensitivity: SensitivityRow[];
 }
 
@@ -63,6 +63,7 @@ interface PortfolioAudit {
   one_day_diff_rows: number;
   schedule_exclusions: number;
   price_exclusions: {
+    unresolved_dpwh: number;
     multi_source_rows: number;
     invalid_amounts: number;
     insufficient_peers_or_spread: number;
@@ -1284,7 +1285,7 @@ export default function FloodContracts() {
                   <span className="flood-overlap-note">
                     {!ready
                       ? "Updating…"
-                      : `${num.format(summary.flagged_schedule_only)} sched-only · ${num.format(summary.flagged_price_only)} price-only · ${num.format(summary.flagged_both)} both · ${compactPesos.format(summary.total_flagged_cost)}`}
+                      : `${num.format(summary.flagged_schedule_only)} sched-only · ${num.format(summary.flagged_price_only)} price-only · ${num.format(summary.flagged_both)} both · ${summary.total_flagged_cost == null ? "Cost unavailable" : compactPesos.format(summary.total_flagged_cost)}`}
                   </span>
                 </div>
 
@@ -1768,8 +1769,7 @@ export default function FloodContracts() {
                           {num.format(summary.flagged_schedule_only)}{" "}
                           schedule-only · {num.format(summary.flagged_price_only)}{" "}
                           price-only · {num.format(summary.flagged_both)} both ·{" "}
-                          {pesos.format(summary.total_flagged_cost)} recorded
-                          cost)
+                          {summary.total_flagged_cost == null ? "Cost unavailable" : pesos.format(summary.total_flagged_cost) + " recorded pilot component cost"})
                         </dd>
                       </div>
                       <div>
@@ -1862,7 +1862,8 @@ export default function FloodContracts() {
                             audit.price_exclusions.multi_source_rows +
                               audit.price_exclusions
                                 .insufficient_peers_or_spread +
-                              audit.price_exclusions.invalid_amounts,
+                              audit.price_exclusions.invalid_amounts +
+                              audit.price_exclusions.unresolved_dpwh,
                           )}{" "}
                           price
                         </strong>
@@ -1879,6 +1880,8 @@ export default function FloodContracts() {
                           peers &lt;30 ·{" "}
                           {num.format(audit.price_exclusions.invalid_amounts)}{" "}
                           invalid
+                          {audit.price_exclusions.unresolved_dpwh > 0 &&
+                            ` · ${num.format(audit.price_exclusions.unresolved_dpwh)} unresolved DPWH records`}
                         </small>
                       </div>
                     </div>

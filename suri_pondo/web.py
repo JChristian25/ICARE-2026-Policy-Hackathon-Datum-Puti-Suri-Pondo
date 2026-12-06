@@ -132,7 +132,9 @@ def overview(year: int = 2024, threshold: int = 50):
     regions.sort(key=lambda r: (r["share"] is None, -(r["share"] or 0), r["region"]))
     declines = frame.loc[
         frame.Result.eq(CLEAR) & frame["Latest %"].notna() & (frame["Latest %"] < 50)
-    ].sort_values(["Program gap (PHP)", *KEY], ascending=[False, True, True, True, True], na_position="last")
+    ].copy()
+    declines["Drop (pp)"] = declines["Earlier %"] - declines["Latest %"]
+    declines = declines.sort_values(["Drop (pp)", *KEY], ascending=[False, True, True, True, True])
     trend = []
     for period_year in panels.periods:
         period_frame = panels.agendas[period_year]
@@ -152,7 +154,7 @@ def overview(year: int = 2024, threshold: int = 50):
             "sharp_declines_count": int(len(declines)),
             "sharp_declines_gap": float(declines["Program gap (PHP)"].sum()),
             "sharp_declines_top": records(
-                declines[[*KEY, "case_id", "Earlier %", "Latest %", "Program gap (PHP)", "Gap / ARI (%)"]].head(8)
+                declines[[*KEY, "case_id", "Earlier %", "Latest %", "Drop (pp)", "Program gap (PHP)", "Gap / ARI (%)"]].head(8)
             ),
             "spelling_splits": panels.splits[year],
             "trend": trend,

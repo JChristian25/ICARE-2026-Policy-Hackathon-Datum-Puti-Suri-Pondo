@@ -206,7 +206,7 @@ export default function Agenda() {
     activeChips.push({
       key: "decline",
       label: "Queue",
-      value: "Sharp single-year declines (<50% latest)",
+      value: "Fell below 50% in the latest year",
     });
   }
   for (const [key, label] of [
@@ -224,7 +224,7 @@ export default function Agenda() {
 
   const queueTitle =
     q.get("decline") === "true"
-      ? "Sharp single-year declines"
+      ? "Fell below 50%"
       : currentResult === "Meets review rule"
         ? "Flagged LGUs (<50% both years)"
         : currentResult === "Unable to assess"
@@ -598,7 +598,7 @@ export default function Agenda() {
                     aria-pressed={q.get("decline") === "true"}
                     onClick={toggleDeclines}
                   >
-                    <span>Sharp declines</span>
+                    <span>Fell below 50%</span>
                     <span className="segmented-count">
                       {num.format(data.decline_count)}
                     </span>

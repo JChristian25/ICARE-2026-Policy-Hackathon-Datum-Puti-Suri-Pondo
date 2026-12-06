@@ -1,9 +1,11 @@
 """Build the local FY2026 Budget Flow snapshot from the DBM workbook and boundary ZIP."""
 import argparse
 from collections import Counter, defaultdict
+from hashlib import sha256
 import json
 from pathlib import Path
 import re
+from tempfile import TemporaryDirectory
 import unicodedata
 from zipfile import ZipFile
 
@@ -25,6 +27,51 @@ TOTALS = {
     "Province": 273_817_224_560, "City": 274_103_597_953,
     "Municipality": 404_486_915_087, "Barangay": 238_101_934_400,
 }
+WORKBOOK_SHA256 = "ac2edac55189f974f446a375cb92648834e88bfae6694ed56b2800c2ed5caba0"
+BOUNDARIES_SHA256 = "a98f5a29bebac0708526d08d9452bbbe90b4bf72d28cb53e6535664e28e26086"
+MAPPED = {"Province": 82, "City": 149, "Municipality": 1491, "Barangay": 41912}
+ROW_COUNTS = {"Province": 83, "City": 149, "Municipality": 1491, "Barangay": 41986}
+
+
+def publish_snapshot(output, rows, geometry_rows):
+    """Expose a complete pair at once. Readers already on an older pair may finish."""
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=output.parent) as temp:
+        stage = Path(temp) / "pair"
+        stage.mkdir()
+        files = ("allotments.parquet", "boundaries.parquet")
+        for filename, records in zip(files, (rows, geometry_rows)):
+            pq.write_table(pa.Table.from_pylist(records), stage / filename,
+                           compression="zstd", compression_level=12, row_group_size=512)
+
+        # Preserve the historical flat-file layout for new destinations.
+        if not output.exists() or not any(output.iterdir()):
+            try:
+                stage.replace(output)
+                return
+            except OSError:
+                if not output.is_dir():
+                    raise
+
+        hashes = [sha256((stage / f).read_bytes()).hexdigest() for f in files]
+
+        def matches(directory):
+            return all((directory / f).is_file() and sha256((directory / f).read_bytes()).hexdigest() == digest
+                       for f, digest in zip(files, hashes))
+
+        pointer = output / "CURRENT"
+        if not pointer.exists() and matches(output):
+            return
+        generation = "snapshot-" + sha256("".join(hashes).encode("ascii")).hexdigest()
+        destination = output / generation
+        try:
+            stage.rename(destination)
+        except OSError:
+            if not matches(destination):
+                raise
+        marker = Path(temp) / "CURRENT"
+        marker.write_text(generation, encoding="ascii")
+        marker.replace(pointer)
 
 
 def name_key(value):
@@ -82,6 +129,9 @@ def boundary_index(path):
 
 
 def build(workbook, boundaries, output):
+    for path, digest in ((workbook, WORKBOOK_SHA256), (boundaries, BOUNDARIES_SHA256)):
+        if sha256(Path(path).read_bytes()).hexdigest() != digest:
+            raise ValueError(f"{path}: SHA-256 differs from the documented FY2026 input.")
     rows = list(workbook_rows(workbook))
     totals = Counter()
     for row in rows:
@@ -126,10 +176,14 @@ def build(workbook, boundaries, output):
     print("Mapped", Counter(row["kind"] for row in rows if row["mapped"]))
     print("Unmapped", Counter(row["kind"] for row in rows if not row["mapped"]))
     print("Unmapped upper-level rows", [(r["name"], r["province"]) for r in rows if not r["mapped"] and r["kind"] != "Barangay"])
-    output.mkdir(parents=True, exist_ok=True)
-    for name, records in (("allotments", rows), ("boundaries", geometry_rows)):
-        pq.write_table(pa.Table.from_pylist(records), output / f"{name}.parquet",
-                       compression="zstd", compression_level=12, row_group_size=512)
+    mapped_ids = {r["id"] for r in rows if r["mapped"]}
+    if (len(rows) != len({r["id"] for r in rows})
+            or Counter(r["kind"] for r in rows) != ROW_COUNTS
+            or Counter(r["kind"] for r in rows if r["mapped"]) != MAPPED
+            or len(mapped_ids) != len(geometry_rows)
+            or mapped_ids != {r["id"] for r in geometry_rows}):
+        raise ValueError("FY2026 boundary coverage or allotment IDs failed reconciliation.")
+    publish_snapshot(output, rows, geometry_rows)
 
 
 if __name__ == "__main__":

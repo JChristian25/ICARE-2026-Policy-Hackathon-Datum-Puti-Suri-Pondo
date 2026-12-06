@@ -2,6 +2,12 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
+
+from fastapi import HTTPException
+import pyarrow.parquet as pq
+
+from analysis.build_budget_flow import build, publish_snapshot
 
 from suri_pondo.budget_flow import BudgetFlow, BudgetQuery, FiscalRecord, reconciliation
 
@@ -53,6 +59,60 @@ class BudgetFlowTests(unittest.TestCase):
             (record(200), record(200), "Reconciled"),
         ):
             self.assertEqual(reconciliation(2, release, receipt), expected)
+
+    def test_burgos_region_selection_requires_a_single_municipality(self):
+        q = BudgetQuery(kind="Barangay", region="Region I (Ilocos Region)")
+        _, options = self.flow.matching(q)
+        for province, count in (("Ilocos Norte", 11), ("Ilocos Sur", 26), ("La Union", 12), ("Pangasinan", 14)):
+            label = f"Burgos ({province})"
+            self.assertIn(label, options["localities"])
+            rows, _ = self.flow.matching(q.model_copy(update={"locality": label}))
+            self.assertEqual({row["province"] for row in rows}, {province})
+            self.assertEqual(len(rows), count)
+            self.assertEqual({f["id"] for f in self.flow.geometry(rows)}, {r["id"] for r in rows})
+        with self.assertRaises(HTTPException) as error:
+            self.flow.matching(q.model_copy(update={"locality": "Burgos"}))
+        self.assertEqual(error.exception.status_code, 422)
+
+    def test_reconciliation_needs_comparable_cutoffs(self):
+        march = FiscalRecord(centavos=0, date="2026-03-31", reference="March ledger")
+        december = FiscalRecord(centavos=200, date="2026-12-31", reference="December ledger")
+        self.assertIn("Different statement dates", reconciliation(2, march, december))
+        self.assertEqual(reconciliation(1, march, december), "Amount discrepancy")
+
+    def test_rebuild_publishes_pairs_and_keeps_readers_on_one_generation(self):
+        def pair(version):
+            return ([{"id": "one", "version": version}], [{"id": "one", "version": version}])
+
+        with TemporaryDirectory() as tmp:
+            output = Path(tmp) / "nta"
+            publish_snapshot(output, *pair(1))
+            original = BudgetFlow(output)
+            self.assertEqual(original.rows["one"]["version"], 1)
+            publish_snapshot(output, *pair(2))
+            current = BudgetFlow(output)
+            self.assertEqual(current.rows["one"]["version"], 2)
+            self.assertEqual(pq.read_table(original.snapshot / "boundaries.parquet")["version"][0].as_py(), 1)
+            self.assertEqual(pq.read_table(current.snapshot / "boundaries.parquet")["version"][0].as_py(), 2)
+            with patch("analysis.build_budget_flow.pq.write_table", side_effect=[None, OSError("interrupted")]):
+                with self.assertRaises(OSError):
+                    publish_snapshot(output, *pair(3))
+            self.assertEqual(BudgetFlow(output).snapshot, current.snapshot)
+            publish_snapshot(output, *pair(2))
+            self.assertEqual(BudgetFlow(output).snapshot, current.snapshot)
+
+    def test_changed_archive_fails_before_publication(self):
+        with TemporaryDirectory() as tmp:
+            workbook = Path(tmp) / "workbook"
+            workbook.write_bytes(b"")
+            archive = Path(tmp) / "partial.zip"
+            archive.write_bytes(b"partial")
+            output = Path(tmp) / "nta"
+            with patch("analysis.build_budget_flow.WORKBOOK_SHA256",
+                       "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"):
+                with self.assertRaisesRegex(ValueError, r"partial.zip: SHA-256"):
+                    build(workbook, archive, output)
+            self.assertFalse(output.exists())
 
     def test_transfers_stay_outside_nta_totals_and_need_known_parties(self):
         sender, recipient = "Barangays-41", "Barangays-42"

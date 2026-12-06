@@ -170,6 +170,11 @@ function LGUDetail({
       : detail.status === "Compliant"
         ? "bf-finding-callout is-compliant"
         : "bf-finding-callout";
+  const amounts = [
+    { label: "Allotment", value: detail.allotment },
+    { label: "Released", value: detail.release ? detail.release.centavos / 100 : null },
+    { label: "Received", value: detail.receipt ? detail.receipt.centavos / 100 : null },
+  ];
 
   return (
     <section
@@ -275,8 +280,12 @@ function LGUDetail({
             yAxis={[
               {
                 scaleType: "band",
-                data: ["Allotment", "Released", "Received"],
-                width: 82,
+                data: amounts.map(({ label, value }) => {
+                  if (value === null) return `${label} · No record`;
+                  if (value === 0) return `${label} · ₱0`;
+                  return label;
+                }),
+                width: 144,
               },
             ]}
             xAxis={[
@@ -288,13 +297,9 @@ function LGUDetail({
             ]}
             series={[
               {
-                data: [
-                  detail.allotment,
-                  detail.release ? detail.release.centavos / 100 : 0,
-                  detail.receipt ? detail.receipt.centavos / 100 : 0,
-                ],
+                data: amounts.map(({ value }) => value),
                 color: "#1d4ed8",
-                valueFormatter: (v) => (v == null ? "N/A" : pesos.format(v)),
+                valueFormatter: (v) => (v == null ? "No record" : pesos.format(v)),
               },
             ]}
           />
@@ -446,7 +451,9 @@ export default function BudgetFlow() {
         row.kind === "Province" && row.name === "Metro Manila"
           ? ""
           : row.geographic_province,
-      locality: row.locality,
+      locality: row.locality && !row.geographic_province
+        ? `${row.locality} (${row.province})`
+        : row.locality,
       search: "",
     });
   }

@@ -1,7 +1,10 @@
 import csv
 import io
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from types import SimpleNamespace
+import pandas as pd
 
 from fastapi import HTTPException
 
@@ -79,6 +82,18 @@ class FloodContractTests(unittest.TestCase):
         self.assertEqual(dossier["contract"]["has_valid_coords"], 0)
         self.assertEqual(dossier["contract"]["has_valid_coords_dpwh"], 1)
 
+    def test_contract_and_portfolio_costs_include_all_pilot_components(self):
+        queue = self.fc.list_payload(FloodQuery(q="21K00294"))
+        self.assertEqual(queue["rows"][0]["contract_cost"], 85_228_745.40)
+        self.assertEqual(round(queue["summary"]["total_flagged_cost"], 2), 25_735_890_474.07)
+        exported = self.fc.export_frame(FloodQuery(reason="flagged")).set_index("Contract ID")
+        for cid, expected in [("21K00294", 85_228_745.40), ("21K00295", 84_259_219.84)]:
+            dossier = self.fc.dossier(cid)
+            self.assertEqual(round(sum(c["contract_cost"] for c in dossier["components"]), 2), expected)
+            self.assertEqual(dossier["contract"]["contract_cost"], expected)
+            self.assertEqual(exported.loc[cid, "Contract cost (PHP)"], expected)
+            self.assertFalse(dossier["price"]["eligible"])
+
     def test_unassessable_exclusions_keep_blank_metrics_and_reasons(self):
         ongoing = self.fc.dossier("24GH0043")
         self.assertFalse(ongoing["schedule"]["eligible"])
@@ -114,6 +129,44 @@ class FloodContractTests(unittest.TestCase):
             for method in (route.methods or ())
         }
         self.assertEqual(methods, {"GET"})
+
+    def test_export_preserves_unavailable_flags_and_reasons(self):
+        response = flood_contracts.export_flood_contracts(self.req, FloodQuery(reason="all"))
+        rows = list(csv.DictReader(io.StringIO(response.body.decode("utf-8-sig"))))
+        for flag, rule, count in (("Schedule review (>90d)", "Schedule", 7), ("Price review", "Price", 148)):
+            unavailable = [r for r in rows if r[flag] == ""]
+            self.assertEqual(len(unavailable), count)
+            self.assertTrue(all(r[rule + " eligible"] == "False" and r[rule + " exclusion"] for r in unavailable))
+            self.assertTrue(any(r[flag] == "False" and r[rule + " eligible"] == "True" for r in rows))
+
+    def test_all_component_work_types_find_the_same_contract(self):
+        cid = "21FA0059"
+        types = {r["typeof_work"] for r in self.fc.dossier(cid)["components"]}
+        self.assertEqual(len(types), 2)
+        for kind in types:
+            filtered, meta = self.fc.matching(FloodQuery(reason="all", typeof_work=kind, q=cid))
+            self.assertIn(kind, meta["options"]["work_types"])
+            self.assertEqual(filtered["contract_id"].tolist(), [cid])
+            self.assertIn(kind, filtered.iloc[0]["typeof_work"])
+
+    def test_conflicting_dpwh_records_are_excluded_in_both_orders(self):
+        cid = "22GP0062"
+        unaffected = "22GP0056"
+        filters = [("contract_id", "in", [cid, unaffected])]
+        with TemporaryDirectory() as tmp:
+            flood, dpwh = Path(tmp) / "flood.parquet", Path(tmp) / "dpwh.parquet"
+            pd.read_parquet(self.fc.flood_file, filters=filters).to_parquet(flood)
+            actual = pd.read_parquet(self.fc.dpwh_file, filters=filters)
+            conflict = actual.loc[actual["contract_id"] == cid].assign(status="On-Going")
+            for order in ([actual, conflict], [conflict, actual]):
+                pd.concat(order, ignore_index=True).to_parquet(dpwh)
+                data = FloodContracts(flood, dpwh)
+                result = data.dossier(cid)
+                self.assertEqual(data.portfolio_audit["dpwh_ambiguous_ids"], [cid])
+                self.assertEqual(data.dossier(unaffected)["schedule"]["max_variance_days"], 122)
+                for rule in ("schedule", "price"):
+                    self.assertFalse(result[rule]["eligible"])
+                    self.assertIn("Multiple DPWH records", result[rule]["ineligible_reason"])
 
 
 if __name__ == "__main__":

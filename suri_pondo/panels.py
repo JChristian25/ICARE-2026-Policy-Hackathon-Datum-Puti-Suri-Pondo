@@ -1,6 +1,7 @@
 """Read both complete BLGF panels and compute documented, exact-key review rules."""
 import json
 import re
+from collections import Counter
 from difflib import SequenceMatcher
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
@@ -137,9 +138,11 @@ class Panels:
                     used_earlier.add(r1["case_id"])
                     used_latest.add(r2["case_id"])
                     pairs.append(self._split_pair(r1, r2, "region_transfer", 1.0))
+        candidates = []
         for _, r1 in only_earlier.iterrows():
             if r1["case_id"] in used_earlier:
                 continue
+            earlier_key = tuple(r1[c] for c in KEY)
             for _, r2 in only_latest.iterrows():
                 if r2["case_id"] in used_latest:
                     continue
@@ -147,9 +150,16 @@ class Panels:
                         and r1["LGU TYPE"] == r2["LGU TYPE"]):
                     sim = SequenceMatcher(None, r1["LGU NAME"].lower(), r2["LGU NAME"].lower()).ratio()
                     if sim >= 0.75:
-                        used_earlier.add(r1["case_id"])
-                        used_latest.add(r2["case_id"])
-                        pairs.append(self._split_pair(r1, r2, "spelling_variant", sim))
+                        latest_key = tuple(r2[c] for c in KEY)
+                        # Coexisting filings in either source contradict a spelling-only change.
+                        if any(earlier_key in keys and latest_key in keys
+                               for years in self.index.values() for keys in years.values()):
+                            continue
+                        candidates.append(self._split_pair(r1, r2, "spelling_variant", sim))
+        earlier_counts = Counter(pair["earlier_case_id"] for pair in candidates)
+        latest_counts = Counter(pair["latest_case_id"] for pair in candidates)
+        pairs.extend(pair for pair in candidates
+                     if earlier_counts[pair["earlier_case_id"]] == latest_counts[pair["latest_case_id"]] == 1)
         pairs.sort(key=lambda item: (not item["both_below_50"], -(item["latest_gap"] or 0), item["latest_name"]))
         return pairs
 
@@ -201,11 +211,11 @@ class Panels:
         row, issue = self.filing(base_year, key)
         if not row or issue:
             return ""
-        unspent = row[AMOUNTS[4]] - row[AMOUNTS[5]]
-        if unspent > 0:
+        reported_gap = row[AMOUNTS[4]] - row[AMOUNTS[5]]
+        if reported_gap > 0:
             return (
-                f"5-year STF check (RA 10121 §21): FY{base_year} reported ₱{unspent:,.2f} unexpended LDRRMF; "
-                f"verify whether any FY{base_year} Special Trust Fund balance remained unutilized past FY{year} "
+                f"5-year STF check (RA 10121 §21): FY{base_year} appropriations exceeded reported expenditure "
+                f"by ₱{reported_gap:,.2f}. Verify whether any FY{base_year} Special Trust Fund balance remained unutilized past FY{year} "
                 f"and reverted to the General Fund for social services."
             )
         return ""

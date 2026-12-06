@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { BarChart } from "@mui/x-charts/BarChart";
-import { ChartsReferenceLine } from "@mui/x-charts/ChartsReferenceLine";
 import { LineChart } from "@mui/x-charts/LineChart";
 import { PieChart } from "@mui/x-charts/PieChart";
 import { SparkLineChart } from "@mui/x-charts/SparkLineChart";
@@ -46,7 +45,7 @@ type TrendPoint = {
   gap: number;
 };
 
-type SharpDecline = {
+type ThresholdCrossing = {
   case_id: string;
   "LGU NAME": string;
   PROVINCE: string;
@@ -54,6 +53,7 @@ type SharpDecline = {
   "LGU TYPE": string;
   "Earlier %": number;
   "Latest %": number;
+  "Drop (pp)": number;
   "Program gap (PHP)": number | null;
   "Gap / ARI (%)": number | null;
 };
@@ -102,7 +102,7 @@ interface Report {
   scenario_gap: number;
   sharp_declines_count?: number;
   sharp_declines_gap?: number;
-  sharp_declines_top?: SharpDecline[];
+  sharp_declines_top?: ThresholdCrossing[];
   spelling_splits?: SpellingSplit[];
   trend: TrendPoint[];
   regions: Region[];
@@ -331,7 +331,7 @@ export default function Overview() {
       ? [
           {
             id: "declines" as const,
-            label: "Sharp declines",
+            label: "Fell below 50%",
             icon: TrendingDown,
             count: declinesCount,
           },
@@ -878,7 +878,7 @@ export default function Overview() {
               >
                 <div className="dock-panel-head">
                   <div>
-                    <h2>Sharp single-year declines</h2>
+                    <h2>LGUs that fell below 50%</h2>
                     <p>
                       ≥50% in FY{displayYear - 1} → &lt;50% in FY{displayYear} (
                       {pesos.format(active.sharp_declines_gap ?? 0)} gap).
@@ -895,7 +895,7 @@ export default function Overview() {
                 {active.sharp_declines_top.length > 0 && (
                   <div className="visual-card" style={{ marginBottom: 14 }}>
                     <div className="visual-card-head">
-                      <h3>Top utilization drops vs 50% rule</h3>
+                      <h3>Largest drops in program utilization</h3>
                       <span className="visual-card-meta">
                         Select a bar to open the LGU brief
                       </span>
@@ -920,20 +920,12 @@ export default function Overview() {
                             width: 128,
                           },
                         ]}
-                        xAxis={[{ min: 0, max: 100, label: "Utilization (%)" }]}
+                        xAxis={[{ min: 0, label: "Drop (percentage points)" }]}
                         series={[
                           {
-                            data: active.sharp_declines_top.map((d) =>
-                              Number(d["Earlier %"].toFixed(1)),
-                            ),
-                            label: `FY${displayYear - 1} %`,
-                            color: "#94a3b8",
-                          },
-                          {
-                            data: active.sharp_declines_top.map((d) =>
-                              Number(d["Latest %"].toFixed(1)),
-                            ),
-                            label: `FY${displayYear} %`,
+                            data: active.sharp_declines_top.map((d) => d["Drop (pp)"]),
+                            label: "Utilization drop",
+                            valueFormatter: (v) => v == null ? "N/A" : `${v.toFixed(1)} pp`,
                             color: "#d97706",
                           },
                         ]}
@@ -947,15 +939,7 @@ export default function Overview() {
                             );
                           }
                         }}
-                      >
-                        <ChartsReferenceLine
-                          x={50}
-                          lineStyle={{
-                            stroke: "#b45309",
-                            strokeDasharray: "4 4",
-                          }}
-                        />
-                      </BarChart>
+                      />
                     </div>
                   </div>
                 )}

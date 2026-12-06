@@ -2,6 +2,10 @@
 WITH flood AS (
     SELECT *, count(*) OVER (PARTITION BY contract_id) AS source_rows
     FROM read_parquet('data/BetterGov/Flood_Control/bettergov_flood_control_projects.parquet')
+), unique_dpwh AS (
+    SELECT contract_id, status
+    FROM read_parquet('data/BetterGov/DPWH_Projects/dpwh_contracts_2016_2026.parquet')
+    QUALIFY count(*) OVER (PARTITION BY contract_id) = 1
 ), components AS (
     SELECT f.contract_id, f.fiscal_year, f.region, f.implementing_office, f.typeof_work,
            f.global_id, f.source_rows, f.abc, f.contract_cost, d.status,
@@ -10,7 +14,7 @@ WITH flood AS (
            try_cast(f.completion_date_actual AS DATE) AS finished,
            try_cast(f.edit_date AS DATE) AS snapshot_date
     FROM flood f
-    LEFT JOIN read_parquet('data/BetterGov/DPWH_Projects/dpwh_contracts_2016_2026.parquet') d
+    LEFT JOIN unique_dpwh d
         USING (contract_id)
     WHERE f.fiscal_year BETWEEN 2021 AND 2024
 ), measurements AS (
@@ -36,6 +40,7 @@ WITH flood AS (
 SELECT contract_id, string_agg(DISTINCT implementing_office, ' / ' ORDER BY implementing_office) AS offices,
        min(fiscal_year) AS first_pilot_year, max(fiscal_year) AS last_pilot_year,
        count(*) AS pilot_source_rows, count(variance_days) AS usable_schedule_rows,
+       CASE WHEN count(contract_cost) = count(*) THEN round(sum(contract_cost), 2) END AS contract_cost,
        max(variance_days) AS max_variance_days,
        first(global_id ORDER BY variance_days DESC NULLS LAST, global_id)
            FILTER (WHERE variance_days IS NOT NULL) AS schedule_source_id,

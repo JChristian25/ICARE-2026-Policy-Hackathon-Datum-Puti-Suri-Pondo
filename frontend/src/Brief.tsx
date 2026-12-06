@@ -351,7 +351,7 @@ function CaseBrief({ id }: { id: string }) {
             {flagged
               ? "Hearing question"
               : is_sharp_decline
-                ? "Sharp decline signal"
+                ? "Program utilization fell below 50%"
                 : "Screening finding"}
           </h2>
           <p className="brief-question-text">{brief.question}</p>

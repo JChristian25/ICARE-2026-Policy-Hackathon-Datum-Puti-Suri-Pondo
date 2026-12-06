@@ -82,7 +82,11 @@ def reconciliation(allotment, release, receipt):
         return "Missing release and receipt evidence" if release is None and receipt is None else (
             "Missing release evidence" if release is None else "Missing receipt evidence"
         )
-    if receipt.centavos > release.centavos or release.centavos > allotment * 100:
+    if max(release.centavos, receipt.centavos) > allotment * 100:
+        return "Amount discrepancy"
+    if release.date != receipt.date:
+        return "Different statement dates · request matching as-of dates"
+    if receipt.centavos > release.centavos:
         return "Amount discrepancy"
     if receipt.centavos < release.centavos:
         return "Partial receipt"
@@ -97,8 +101,18 @@ class BudgetFlow:
         self.evidence_path = evidence_path
 
     @cached_property
+    def snapshot(self):
+        try:
+            generation = (self.base / "CURRENT").read_text(encoding="ascii").strip()
+        except FileNotFoundError:
+            return self.base
+        if not generation.startswith("snapshot-") or Path(generation).name != generation:
+            raise ValueError("Invalid Budget Flow snapshot reference.")
+        return self.base / generation
+
+    @cached_property
     def rows(self):
-        rows = pq.read_table(self.base / "allotments.parquet").to_pylist()
+        rows = pq.read_table(self.snapshot / "allotments.parquet").to_pylist()
         return {row["id"]: row for row in rows}
 
     @cached_property
@@ -156,7 +170,7 @@ class BudgetFlow:
         return {**row, "transfers": self.transfers_by_lgu.get(row_id, [])}
 
     def matching(self, q):
-        regions, provinces, localities = set(), set(), set()
+        regions, provinces, parents = set(), set(), set()
         rows = []
         needle = q.search.strip().casefold()
         for row in self.data.values():
@@ -167,11 +181,9 @@ class BudgetFlow:
                 provinces.add(row["geographic_province"])
             if q.province and row["geographic_province"] != q.province:
                 continue
-            if row["locality"] and (q.region or q.province):
-                localities.add(row["locality"])
+            if row["locality"]:
+                parents.add((row["locality"], row["province"], row["region"]))
             if q.kind != "All LGU types" and row["kind"] != q.kind:
-                continue
-            if q.locality and row["locality"] != q.locality:
                 continue
             if needle and not any(needle in (row[field] or "").casefold()
                                   for field in ("name", "locality", "province", "psgc")):
@@ -179,15 +191,32 @@ class BudgetFlow:
             if q.status and row["status"] != q.status:
                 continue
             rows.append(row)
+        name_counts = Counter(name for name, _, _ in parents)
+        province_counts = Counter((name, province) for name, province, _ in parents)
+        localities = []
+        selected = set()
+        for parent in parents:
+            name, province, region = parent
+            qualified = f"{name} ({province})"
+            if province_counts[name, province] > 1:
+                qualified = f"{name} ({province}, {region})"
+            localities.append(qualified if name_counts[name] > 1 else name)
+            if q.locality in (name, qualified):
+                selected.add(parent)
+        if q.locality:
+            if len(selected) > 1:
+                raise HTTPException(422, f"Choose a province or a qualified locality for {q.locality}.")
+            rows = [row for row in rows if (row["locality"], row["province"], row["region"]) in selected]
         rows.sort(key=lambda row: (-row["allotment"], row["name"], row["id"]))
-        options = {"regions": sorted(regions), "provinces": sorted(provinces), "localities": sorted(localities)}
+        options = {"regions": sorted(regions), "provinces": sorted(provinces),
+                   "localities": sorted(localities) if q.region or q.province else []}
         return rows, options
 
     def geometry(self, rows):
         ids = {row["id"] for row in rows if row["mapped"]}
         if not ids:
             return []
-        shapes = pq.read_table(self.base / "boundaries.parquet",
+        shapes = pq.read_table(self.snapshot / "boundaries.parquet",
                                filters=[("id", "in", sorted(ids))]).to_pylist()
         selected = {row["id"]: (row, idx // PAGE_SIZE + 1) for idx, row in enumerate(rows)}
         return [{

@@ -167,10 +167,12 @@ class FloodContracts:
             all_snap.max().strftime("%Y-%m-%d") if pd.notna(all_snap.max()) else "2025-08-04"
         )
 
-        dpwh_sub = dpwh[dpwh["contract_id"].isin(fc["contract_id"])].drop_duplicates(
-            subset=["contract_id"], keep="first"
-        )
-        merged = fc.merge(dpwh_sub, on="contract_id", how="left", suffixes=("", "_dpwh"))
+        candidates = dpwh[dpwh["contract_id"].notna() & dpwh["contract_id"].isin(fc["contract_id"])]
+        duplicate = candidates["contract_id"].duplicated(keep=False)
+        ambiguous_ids = set(candidates.loc[duplicate, "contract_id"])
+        dpwh_sub = candidates.loc[~duplicate]
+        merged = fc.merge(dpwh_sub, on="contract_id", how="left", suffixes=("", "_dpwh"),
+                          validate="many_to_one")
 
         pilot = merged[merged["fiscal_year"].between(PILOT_YEARS[0], PILOT_YEARS[1])].copy()
         started = pd.to_datetime(pilot["start_date"], format="%m/%d/%Y", errors="coerce")
@@ -184,7 +186,7 @@ class FloodContracts:
         pilot["snapshot_date_iso"] = snap.dt.strftime("%Y-%m-%d")
 
         sched_ok = (
-            (pilot["status"] == "Completed")
+            pilot["status"].eq("Completed").fillna(False)
             & started.notna()
             & target.notna()
             & finished.notna()
@@ -234,12 +236,14 @@ class FloodContracts:
         )
         rep = pilot_sorted.drop_duplicates(subset=["contract_id"], keep="first").set_index("contract_id")
         grouped = pilot_sorted.groupby("contract_id", sort=True)
+        costs = grouped["contract_cost"]
 
         agg = pd.DataFrame(
             {
                 "first_pilot_year": grouped["fiscal_year"].min(),
                 "last_pilot_year": grouped["fiscal_year"].max(),
                 "pilot_source_rows": grouped["global_id"].count(),
+                "contract_cost": costs.sum().where(costs.count() == grouped.size()).round(2),
                 "usable_schedule_rows": grouped["variance_days"].count(),
                 "max_variance_days": grouped["variance_days"].max(),
                 "award_to_abc": grouped["award_ratio"].max(),
@@ -269,7 +273,6 @@ class FloodContracts:
             "amount_paid_php",
             "budget_php",
             "abc",
-            "contract_cost",
             "start_date",
             "start_date_iso",
             "target_date_iso",
@@ -312,12 +315,7 @@ class FloodContracts:
         contracts["schedule_ineligible_reason"] = contracts["contract_id"].map(sched_reasons)
 
         # Vectorized lookup on price exclusions using the peers map (including <30 peer groups).
-        raw_peers = (
-            pilot.loc[(pilot["source_rows"] == 1) & (pilot["abc"] > 0) & (pilot["contract_cost"] > 0)]
-            .groupby("typeof_work")["contract_id"]
-            .count()
-            .to_dict()
-        )
+        raw_peers = peers.set_index("typeof_work")["peer_contracts"].to_dict()
         price_reasons = {}
         for row in contracts.loc[~contracts["price_eligible"], [
             "contract_id",
@@ -336,6 +334,15 @@ class FloodContracts:
                 row.peer_fence,
             )
         contracts["price_ineligible_reason"] = contracts["contract_id"].map(price_reasons)
+        ambiguous = contracts["contract_id"].isin(ambiguous_ids)
+        missing_status = contracts["status"].isna()
+        for column in ("schedule_ineligible_reason", "price_ineligible_reason"):
+            contracts[column] = contracts[column].astype("string")
+            contracts.loc[missing_status, column] = "Missing DPWH contract record or status"
+            contracts.loc[ambiguous, column] = "Multiple DPWH records for this contract ID"
+        work_types = pilot[["contract_id", "typeof_work"]].dropna().drop_duplicates()
+        labels = work_types.sort_values("typeof_work").groupby("contract_id")["typeof_work"].agg(" / ".join)
+        contracts["typeof_work"] = contracts["contract_id"].map(labels)
 
         # Component index for fast O(1) dossier lookup.
         comp_cols = [
@@ -362,7 +369,7 @@ class FloodContracts:
             cid = rec.pop("contract_id")
             components_by_id.setdefault(cid, []).append(rec)
 
-        first_rows = contracts
+        first_rows = contracts.loc[~missing_status]
         price_excl_multi = int((first_rows["source_rows"] > 1).sum())
         price_excl_amt = int(
             ((first_rows["source_rows"] == 1) & ~((first_rows["abc"] > 0) & (first_rows["contract_cost"] > 0))).sum()
@@ -385,6 +392,7 @@ class FloodContracts:
             "dpwh_total_rows": int(len(dpwh)),
             "dpwh_nonzero_paid": int((dpwh["amount_paid_php"].fillna(0) != 0).sum()),
             "dpwh_matched_contracts": int(dpwh_sub["contract_id"].nunique()),
+            "dpwh_ambiguous_ids": sorted(ambiguous_ids),
             "flood_valid_coords": int(fc["has_valid_coords"].fillna(0).sum()),
             "dpwh_valid_coords": int(dpwh_sub["has_valid_coords"].fillna(0).sum()),
             "flood_snapshot_date": flood_snapshot_date,
@@ -392,6 +400,7 @@ class FloodContracts:
             "one_day_diff_rows": one_day_diff_rows,
             "schedule_exclusions": int((~contracts["schedule_eligible"]).sum()),
             "price_exclusions": {
+                "unresolved_dpwh": int(missing_status.sum()),
                 "multi_source_rows": price_excl_multi,
                 "invalid_amounts": price_excl_amt,
                 "insufficient_peers_or_spread": price_excl_peers,
@@ -401,11 +410,11 @@ class FloodContracts:
         return {
             "contracts": contracts,
             "components_by_id": components_by_id,
+            "work_types": work_types,
             "portfolio_audit": portfolio_audit,
             "all_regions": sorted(contracts["region"].dropna().unique().tolist()),
             "all_offices": sorted(contracts["implementing_office"].dropna().unique().tolist()),
             "all_years": sorted(int(y) for y in contracts["fiscal_year"].dropna().unique()),
-            "all_work_types": sorted(contracts["typeof_work"].dropna().unique().tolist()),
         }
 
     @property
@@ -446,7 +455,7 @@ class FloodContracts:
             "flagged_price_only": int((~sched_flag & price_flag).sum()),
             "has_unassessable": int((~sched_elig | ~price_elig).sum()),
             "one_day_contracts": int((scoped["max_variance_days"] == 1).sum()),
-            "total_flagged_cost": float(scoped.loc[flagged_any, "contract_cost"].fillna(0).sum()),
+            "total_flagged_cost": _py(scoped.loc[flagged_any, "contract_cost"].sum(skipna=False).round(2)),
             "threshold_sensitivity": [
                 {
                     "days": days,
@@ -466,11 +475,14 @@ class FloodContracts:
         scoped = region_filtered
         if q.office:
             scoped = scoped[scoped["implementing_office"] == q.office]
-        work_types = sorted(scoped["typeof_work"].dropna().unique().tolist())
         if q.year is not None:
             scoped = scoped[scoped["fiscal_year"] == q.year]
+        memberships = ds["work_types"]
+        memberships = memberships[memberships["contract_id"].isin(scoped["contract_id"])]
+        work_types = sorted(memberships["typeof_work"].unique().tolist())
         if q.typeof_work:
-            scoped = scoped[scoped["typeof_work"] == q.typeof_work]
+            matching_ids = memberships.loc[memberships["typeof_work"].eq(q.typeof_work), "contract_id"]
+            scoped = scoped[scoped["contract_id"].isin(matching_ids)]
 
         scoped = self._with_flags(scoped, q.threshold_days)
         summary = self._summary(scoped, q.threshold_days)
@@ -618,11 +630,15 @@ class FloodContracts:
                 "ABC (PHP)": filtered["abc"].round(2),
                 "Contract cost (PHP)": filtered["contract_cost"].round(2),
                 "Max variance (days)": filtered["max_variance_days"].astype("Int64"),
-                f"Schedule review (>{q.threshold_days}d)": filtered["schedule_review"],
+                f"Schedule review (>{q.threshold_days}d)": filtered["schedule_review"].astype("boolean").where(filtered["schedule_eligible"]),
+                "Schedule eligible": filtered["schedule_eligible"],
+                "Schedule exclusion": filtered["schedule_ineligible_reason"],
                 "Award / ABC (%)": (filtered["award_to_abc"] * 100).round(2),
                 "Peer cutoff (%)": (filtered["peer_fence"] * 100).round(2),
                 "Peer count": filtered["price_peer_count"].astype("Int64"),
-                "Price review": filtered["price_review"],
+                "Price review": filtered["price_review"].astype("boolean").where(filtered["price_eligible"]),
+                "Price eligible": filtered["price_eligible"],
+                "Price exclusion": filtered["price_ineligible_reason"],
                 "Schedule source ID": filtered["schedule_source_id"],
                 "DPWH latitude": filtered["latitude"],
                 "DPWH longitude": filtered["longitude"],
@@ -745,7 +761,7 @@ class FloodContracts:
             "citations": [
                 f"Flood-control component extract · data/BetterGov/Flood_Control/bettergov_flood_control_projects.parquet (edited {audit['flood_snapshot_date']})",
                 f"DPWH contract snapshot · data/BetterGov/DPWH_Projects/dpwh_contracts_2016_2026.parquet (snapshot {audit['dpwh_snapshot_date']})",
-                f"Matched join key · contract_id={cid} ({row['source_rows']} flood row(s) in full extract; {row['pilot_source_rows']} in FY2021–FY2024)",
+                f"Join key · contract_id={cid} ({row['source_rows']} flood row(s) in full extract; {row['pilot_source_rows']} in FY2021–FY2024)",
             ],
             "caveats": [
                 "National DPWH infrastructure contract (GAA / Regular Infra) — separate financial stream from local LGU LDRRMF funds and NTA allotments.",

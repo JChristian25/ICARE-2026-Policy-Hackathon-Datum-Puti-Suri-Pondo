@@ -361,19 +361,19 @@ test("interactive simulator slider, spotlight search, and rapid case triage", as
     ).toBeVisible();
 
     await page.goto(server.url);
-    await page.getByRole("tab", { name: /Sharp declines/i }).click();
+    await page.getByRole("tab", { name: /Fell below 50%/i }).click();
     await expect(
-      page.getByRole("heading", { name: "Sharp single-year declines" }),
+      page.getByRole("heading", { name: "LGUs that fell below 50%" }),
     ).toBeVisible();
     await expect(page.locator("#panel-declines .MuiChartsSurface-root svg")).toHaveCount(1);
     await page.getByRole("tab", { name: /Multi-year trend/i }).click();
     await expect(page.locator("#panel-trend .MuiChartsSurface-root svg")).toHaveCount(2);
-    await page.getByRole("tab", { name: /Sharp declines/i }).click();
-    await page.getByRole("link", { name: "Iloilo", exact: true }).first().click();
+    await page.getByRole("tab", { name: /Fell below 50%/i }).click();
+    await page.locator("#panel-declines").getByRole("link", { name: "Goa", exact: true }).click();
     await expect(page.locator(".brief-title")).toContainText(
       "Does not meet review rule",
     );
-    await expect(page.getByRole("heading", { name: "Sharp decline signal" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Program utilization fell below 50%" })).toBeVisible();
     await expect(page.locator(".brief-records")).toContainText("procurement milestones");
     await expect(page.locator(".case-brief form")).toHaveCount(0);
   } finally {
@@ -394,6 +394,9 @@ test("Budget Flow map and read-only allotment reconciliation", async ({
     JSON.stringify({
       year: 2026,
       lgu: {
+        "Provinces-2": {
+          receipt: { centavos: 0, date: "2026-07-05", reference: "Test zero receipt" },
+        },
         "Barangays-41": {
           release: {
             centavos: 100000000,
@@ -402,7 +405,7 @@ test("Budget Flow map and read-only allotment reconciliation", async ({
           },
           receipt: {
             centavos: 75000000,
-            date: "2026-07-06",
+            date: "2026-07-05",
             reference: "Test receipt record",
           },
           finding: {
@@ -440,6 +443,9 @@ test("Budget Flow map and read-only allotment reconciliation", async ({
     await expect(
       page.getByText(/Statutory note \(RA 7924 \/ DBM LBM No\. 92-B\)/),
     ).toBeVisible();
+    const chart = page.locator(".bf-detail-chart");
+    await expect(chart.getByText("Released · No record", { exact: true })).toBeVisible();
+    await expect(chart.getByText("Received · ₱0", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "View cities" }).click();
     await expect(page.getByText("16 records")).toBeVisible();
 
