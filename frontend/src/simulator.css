@@ -41,13 +41,51 @@
 }
 
 .sim-live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: var(--text-micro);
   font-weight: 600;
   color: var(--ink-secondary);
-  padding: 2px 8px;
+  padding: 3px 9px;
   border-radius: var(--radius-pill);
   background: var(--bg-subtle);
   border: 1px solid var(--border-subtle);
+}
+
+.sim-live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--ok-bar);
+  flex-shrink: 0;
+  transition: background-color 180ms ease;
+}
+
+.sim-live-pill[data-fetching="true"] .sim-live-dot {
+  background: var(--warn-bar);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sim-live-pill[data-fetching="true"] .sim-live-dot {
+    animation: sim-dot-pulse 900ms ease-in-out infinite;
+  }
+
+  .sim-param:has(.ui-range-slider[data-dragging="true"]) .sim-param-value {
+    color: var(--accent);
+    transform: scale(1.04);
+  }
+}
+
+@keyframes sim-dot-pulse {
+  0%, 100% {
+    opacity: 0.45;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.18);
+  }
 }
 
 .sim-param {
@@ -76,12 +114,12 @@
   font-weight: 700;
   color: var(--ink-primary);
   font-variant-numeric: tabular-nums;
+  transition: color 140ms ease, transform 140ms var(--apple-ease-spring, cubic-bezier(0.22, 1, 0.36, 1));
+  transform-origin: right center;
 }
 
 .sim-range {
   width: 100%;
-  accent-color: var(--accent);
-  cursor: pointer;
 }
 
 .sim-presets {

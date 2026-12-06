@@ -8,6 +8,7 @@ import { addCaseToAgenda, CaseActions } from "./components/ui/CaseActions";
 import { MetricStrip } from "./components/ui/MetricStrip";
 import { PageHeader } from "./components/ui/PageHeader";
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from "./components/ui/Popover";
+import { RangeSlider } from "./components/ui/RangeSlider";
 import { SegmentedControl } from "./components/ui/SegmentedControl";
 import { EmptyState, ErrorState, LoadingState } from "./components/ui/StatePanel";
 import { AuthorityTag, ScreeningBadge } from "./components/ui/StatusBadge";
@@ -389,8 +390,11 @@ export default function PriorityExplorer() {
                 </SegmentedControl>
                 <label className="field">
                   Custom cutoff · {threshold}%
-                  <input
-                    type="range" min={10} max={90} value={threshold} aria-valuetext={`${threshold}%`}
+                  <RangeSlider
+                    min={10}
+                    max={90}
+                    value={threshold}
+                    aria-valuetext={`${threshold}%`}
                     onChange={(event) => change({ threshold: event.target.value }, threshold !== 50)}
                   />
                 </label>

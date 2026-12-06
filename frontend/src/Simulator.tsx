@@ -1,11 +1,14 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import gsap from "gsap";
 import { BarChart } from "@mui/x-charts/BarChart";
 import { LineChart } from "@mui/x-charts/LineChart";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { ArrowRight, RotateCcw } from "lucide-react";
+import { AnimatedNumber } from "./components/ui/AnimatedNumber";
 import { Button } from "./components/ui/button";
 import { MetricStrip } from "./components/ui/MetricStrip";
 import { PageHeader } from "./components/ui/PageHeader";
+import { RangeSlider } from "./components/ui/RangeSlider";
 import { EmptyState, ErrorState, LoadingState } from "./components/ui/StatePanel";
 import { AuthorityTag } from "./components/ui/StatusBadge";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "./components/ui/Tabs";
@@ -289,9 +292,22 @@ export default function Simulator() {
     });
   };
 
+  const resetIconRef = useRef<SVGSVGElement>(null);
+
   const resetAll = () => {
     setDraft(DEFAULT_PARAMS);
     setCommitted(DEFAULT_PARAMS);
+    if (
+      resetIconRef.current &&
+      typeof window !== "undefined" &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      gsap.fromTo(
+        resetIconRef.current,
+        { rotation: 180 },
+        { rotation: 0, duration: 0.36, ease: "power2.out", overwrite: "auto", clearProps: "transform" },
+      );
+    }
   };
 
   return (
@@ -313,7 +329,7 @@ export default function Simulator() {
               </select>
             </label>
             <Button variant="outline" disabled={isDefault} onClick={resetAll}>
-              <RotateCcw size={14} aria-hidden="true" /> Reset parameters
+              <RotateCcw ref={resetIconRef} size={14} aria-hidden="true" /> Reset parameters
             </Button>
           </>
         }
@@ -338,7 +354,13 @@ export default function Simulator() {
                 <TabsTab value="dpwh">DPWH Flood-Control Cutoffs</TabsTab>
               </Tooltip>
             </TabsList>
-            <span className="sim-live-pill" role="status" aria-live="polite">
+            <span
+              className="sim-live-pill"
+              data-fetching={query.isFetching ? "true" : undefined}
+              role="status"
+              aria-live="polite"
+            >
+              <span className="sim-live-dot" aria-hidden="true" />
               {query.isFetching ? "Updating scenario…" : "Observed snapshot · Read-only model"}
             </span>
           </div>
@@ -352,7 +374,7 @@ export default function Simulator() {
               metrics={[
                 {
                   label: "Flagged LGUs in rule",
-                  value: formatInt(data.audit_capacity.flagged_count),
+                  value: <AnimatedNumber value={data.audit_capacity.flagged_count} formatter={formatInt} />,
                   detail: signedDelta(
                     data.audit_capacity.flagged_count - data.audit_capacity.baseline_count,
                     formatInt,
@@ -360,9 +382,14 @@ export default function Simulator() {
                 },
                 {
                   label: `Top-${draft.capacity} gap covered`,
-                  value: formatPct(
-                    data.audit_capacity.basis_comparison.find((b) => b.basis === draft.basis)
-                      ?.gap_coverage_pct,
+                  value: (
+                    <AnimatedNumber
+                      value={
+                        data.audit_capacity.basis_comparison.find((b) => b.basis === draft.basis)
+                          ?.gap_coverage_pct
+                      }
+                      formatter={formatPct}
+                    />
                   ),
                   detail: `${formatCompactPhp(
                     data.audit_capacity.basis_comparison.find((b) => b.basis === draft.basis)
@@ -371,9 +398,14 @@ export default function Simulator() {
                 },
                 {
                   label: `Top-${draft.capacity} population`,
-                  value: formatPct(
-                    data.audit_capacity.basis_comparison.find((b) => b.basis === draft.basis)
-                      ?.population_coverage_pct,
+                  value: (
+                    <AnimatedNumber
+                      value={
+                        data.audit_capacity.basis_comparison.find((b) => b.basis === draft.basis)
+                          ?.population_coverage_pct
+                      }
+                      formatter={formatPct}
+                    />
                   ),
                   detail: `${formatPopulation(
                     data.audit_capacity.basis_comparison.find((b) => b.basis === draft.basis)
@@ -383,7 +415,7 @@ export default function Simulator() {
                 },
                 {
                   label: "Total flagged gap",
-                  value: formatCompactPhp(data.audit_capacity.flagged_gap_php),
+                  value: <AnimatedNumber value={data.audit_capacity.flagged_gap_php} formatter={formatCompactPhp} />,
                   detail: `${draft.years_required}-year rule · <${draft.threshold}% spent`,
                 },
               ]}
@@ -401,10 +433,9 @@ export default function Simulator() {
                     <label htmlFor="sim-capacity">Hearing capacity (LGUs)</label>
                     <span className="sim-param-value">Top {draft.capacity}</span>
                   </div>
-                  <input
+                  <RangeSlider
                     id="sim-capacity"
                     className="sim-range"
-                    type="range"
                     min={5}
                     max={200}
                     step={5}
@@ -431,10 +462,9 @@ export default function Simulator() {
                     <label htmlFor="sim-threshold">Spending cutoff</label>
                     <span className="sim-param-value">&lt;{draft.threshold}%</span>
                   </div>
-                  <input
+                  <RangeSlider
                     id="sim-threshold"
                     className="sim-range"
-                    type="range"
                     min={10}
                     max={90}
                     step={5}
@@ -520,11 +550,11 @@ export default function Simulator() {
                         <span className="sim-basis-tag">Top {item.reviewed}</span>
                       </div>
                       <strong className="sim-basis-stat">
-                        {formatPct(item.gap_coverage_pct)} gap
+                        <AnimatedNumber value={item.gap_coverage_pct} formatter={formatPct} /> gap
                       </strong>
                       <span className="sim-basis-sub">
-                        {formatCompactPhp(item.gap_covered_php)} ·{" "}
-                        {formatPct(item.population_coverage_pct)} residents
+                        <AnimatedNumber value={item.gap_covered_php} formatter={formatCompactPhp} /> ·{" "}
+                        <AnimatedNumber value={item.population_coverage_pct} formatter={formatPct} /> residents
                       </span>
                     </button>
                   ))}
@@ -652,22 +682,27 @@ export default function Simulator() {
               metrics={[
                 {
                   label: "Funds unlocked",
-                  value: formatCompactPhp(data.utilization_recovery.unlocked_php),
+                  value: <AnimatedNumber value={data.utilization_recovery.unlocked_php} formatter={formatCompactPhp} />,
                   detail: `If ${formatCountLabel(data.utilization_recovery.lgus_lifted, "LGU")} reach ${draft.target_utilization}%`,
                 },
                 {
                   label: "Projected spending",
-                  value: formatCompactPhp(data.utilization_recovery.projected_spent_php),
+                  value: <AnimatedNumber value={data.utilization_recovery.projected_spent_php} formatter={formatCompactPhp} />,
                   detail: `Up from ${formatCompactPhp(data.utilization_recovery.current_spent_php)}`,
                 },
                 {
                   label: "Remaining program gap",
-                  value: formatCompactPhp(data.utilization_recovery.remaining_gap_php),
+                  value: <AnimatedNumber value={data.utilization_recovery.remaining_gap_php} formatter={formatCompactPhp} />,
                   detail: `Down from ${formatCompactPhp(data.utilization_recovery.current_gap_php)}`,
                 },
                 {
                   label: "Average utilization lift",
-                  value: `+${data.utilization_recovery.avg_lift_pp.toFixed(1)} pp`,
+                  value: (
+                    <AnimatedNumber
+                      value={data.utilization_recovery.avg_lift_pp}
+                      formatter={(n) => `+${n.toFixed(1)} pp`}
+                    />
+                  ),
                   detail:
                     draft.recovery_scope === "top_n"
                       ? `Top ${draft.capacity} reviewed LGUs`
@@ -688,10 +723,9 @@ export default function Simulator() {
                     <label htmlFor="sim-target-util">Target spending rate</label>
                     <span className="sim-param-value">{draft.target_utilization}%</span>
                   </div>
-                  <input
+                  <RangeSlider
                     id="sim-target-util"
                     className="sim-range"
-                    type="range"
                     min={20}
                     max={95}
                     step={5}
@@ -832,7 +866,7 @@ export default function Simulator() {
               metrics={[
                 {
                   label: "Flagged contracts",
-                  value: formatInt(data.dpwh_simulation.summary.flagged_any),
+                  value: <AnimatedNumber value={data.dpwh_simulation.summary.flagged_any} formatter={formatInt} />,
                   detail: signedDelta(
                     data.dpwh_simulation.summary.flagged_any -
                       data.dpwh_simulation.baseline_summary.flagged_any,
@@ -841,17 +875,17 @@ export default function Simulator() {
                 },
                 {
                   label: "Schedule variance flags",
-                  value: formatInt(data.dpwh_simulation.summary.schedule_flagged),
+                  value: <AnimatedNumber value={data.dpwh_simulation.summary.schedule_flagged} formatter={formatInt} />,
                   detail: `>${draft.threshold_days} days past original target`,
                 },
                 {
                   label: "Price outlier flags",
-                  value: formatInt(data.dpwh_simulation.summary.price_flagged),
+                  value: <AnimatedNumber value={data.dpwh_simulation.summary.price_flagged} formatter={formatInt} />,
                   detail: `Award/ABC ≥ Q3 + ${draft.price_iqr_mult}×IQR`,
                 },
                 {
                   label: "Flagged contract exposure",
-                  value: formatCompactPhp(data.dpwh_simulation.summary.total_flagged_cost),
+                  value: <AnimatedNumber value={data.dpwh_simulation.summary.total_flagged_cost} formatter={formatCompactPhp} />,
                   detail: `${formatPct(data.dpwh_simulation.summary.flagged_cost_share_pct)} of ${formatCompactPhp(
                     data.dpwh_simulation.summary.total_portfolio_cost,
                   )}`,
@@ -871,10 +905,9 @@ export default function Simulator() {
                     <label htmlFor="sim-dpwh-days">Schedule delay cutoff</label>
                     <span className="sim-param-value">&gt;{draft.threshold_days} days</span>
                   </div>
-                  <input
+                  <RangeSlider
                     id="sim-dpwh-days"
                     className="sim-range"
-                    type="range"
                     min={15}
                     max={365}
                     step={5}
@@ -901,10 +934,9 @@ export default function Simulator() {
                     <label htmlFor="sim-iqr-mult">Tukey IQR multiplier</label>
                     <span className="sim-param-value">{draft.price_iqr_mult}× IQR</span>
                   </div>
-                  <input
+                  <RangeSlider
                     id="sim-iqr-mult"
                     className="sim-range"
-                    type="range"
                     min={0.5}
                     max={3.0}
                     step={0.25}
