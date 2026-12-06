@@ -1,10 +1,15 @@
 import { useEffect, useRef } from "react";
 import L from "leaflet";
-import type { FeatureCollection, Geometry } from "geojson";
+import type { Feature, FeatureCollection, Geometry } from "geojson";
 import "leaflet/dist/leaflet.css";
 
-export type FiscalRecord = { centavos: number; date: string; reference: string };
-export type Metric = "allotment" | "release" | "receipt" | "status";
+export type FiscalRecord = {
+  centavos: number;
+  date: string;
+  as_of?: string;
+  reference: string;
+};
+export type Metric = "allotment" | "release" | "receipt" | "compliance";
 export type MapRow = {
   name: string;
   allotment: number;
@@ -23,31 +28,67 @@ export const statusColors: Record<string, string> = {
   "Confirmed non-compliance": "#ac3533",
   "Insufficient evidence": "#8796a8",
 };
-export const amountColors = [
-  ["#aac9e2", "Under ₱10M"],
-  ["#6a9ec7", "₱10M–₱99.9M"],
-  ["#3570a8", "₱100M–₱999.9M"],
-  ["#173d70", "₱1B and up"],
-  ["#b7bdc6", "No record"],
-] as const;
+const amountBands = {
+  Province: [2e9, 3e9, 5e9],
+  City: [1e9, 1.5e9, 2e9],
+  Municipality: [150e6, 250e6, 350e6],
+  Barangay: [3e6, 4e6, 6e6],
+};
+export type MapKind = keyof typeof amountBands;
+const bandColors = ["#aac9e2", "#6a9ec7", "#3570a8", "#173d70"];
+const zeroColor = "#f6db9a";
+const unavailableColor = "#b7bdc6";
+const compactPesos = new Intl.NumberFormat("en-PH", {
+  style: "currency", currency: "PHP", notation: "compact", maximumFractionDigits: 1,
+});
 
-function color(row: MapRow, metric: Metric) {
-  if (metric === "status") return statusColors[row.status];
-  const amount = metric === "allotment" ? row.allotment : row[metric]?.centavos;
-  if (amount === undefined) return amountColors[4][0];
-  const value = metric === "allotment" ? amount : amount / 100;
-  return amountColors[value < 1e7 ? 0 : value < 1e8 ? 1 : value < 1e9 ? 2 : 3][0];
+export function mapLegend(kind: MapKind, metric: Metric): [string, string][] {
+  if (metric === "compliance") {
+    return Object.entries(statusColors).map(([label, color]) => [color, label]);
+  }
+  const [low, middle, high] = amountBands[kind].map((amount) => compactPesos.format(amount));
+  return [
+    [zeroColor, "₱0"],
+    [bandColors[0], `Over ₱0 to under ${low}`],
+    [bandColors[1], `${low} to under ${middle}`],
+    [bandColors[2], `${middle} to under ${high}`],
+    [bandColors[3], `${high} and up`],
+    [unavailableColor, "Unavailable"],
+  ];
 }
 
-function layerStyle(row: MapRow, metric: Metric, selected: boolean): L.PathOptions {
+function metricAmount(row: MapRow, metric: Exclude<Metric, "compliance">) {
+  if (metric === "allotment") return row.allotment;
+  const record = row[metric];
+  return record ? record.centavos / 100 : null;
+}
+
+function color(row: MapRow, kind: MapKind, metric: Metric) {
+  if (metric === "compliance") return statusColors[row.status] ?? unavailableColor;
+  const amount = metricAmount(row, metric);
+  if (amount == null) return unavailableColor;
+  if (amount === 0) return zeroColor;
+  const index = amountBands[kind].findIndex((upper) => amount < upper);
+  return bandColors[index === -1 ? bandColors.length - 1 : index];
+}
+
+function tooltipText(row: MapRow, metric: Metric) {
+  if (metric === "compliance") return `${row.name} · Compliance status: ${row.status}`;
+  const labels = { allotment: "Allotment", release: "Release", receipt: "Confirmed receipt" };
+  const amount = metricAmount(row, metric);
+  return `${row.name} · ${labels[metric]}: ${amount == null ? "Unavailable" : pesos.format(amount)}`;
+}
+
+function layerStyle(row: MapRow, kind: MapKind, metric: Metric, selected: boolean): L.PathOptions {
   return {
     color: selected ? "#d17a18" : "#f5f9fc", weight: selected ? 3 : 1,
-    fillColor: color(row, metric), fillOpacity: selected ? 1 : 0.86,
+    fillColor: color(row, kind, metric), fillOpacity: selected ? 1 : 0.86,
   };
 }
 
-export default function BudgetMap({ data, metric, selected, onSelect }: {
+export default function BudgetMap({ data, kind, metric, selected, onSelect }: {
   data: MapData;
+  kind: MapKind;
   metric: Metric;
   selected: string;
   onSelect: (id: string, page: number) => void;
@@ -82,9 +123,7 @@ export default function BudgetMap({ data, metric, selected, onSelect }: {
     const shapes = L.geoJSON(data, {
       onEachFeature: (feature, shape) => {
         const row = feature.properties as MapRow & { page: number };
-        const tooltip = document.createElement("span");
-        tooltip.textContent = `${row.name} · ${pesos.format(row.allotment)} allotted · ${row.status}`;
-        shape.bindTooltip(tooltip);
+        shape.bindTooltip(document.createElement("span"));
         shape.on("click", () => select.current(String(feature.id), row.page));
       },
     }).addTo(instance);
@@ -99,9 +138,19 @@ export default function BudgetMap({ data, metric, selected, onSelect }: {
 
   useEffect(() => {
     layer.current?.setStyle((feature) => layerStyle(
-      feature?.properties as MapRow, metric, String(feature?.id) === selected,
+      feature?.properties as MapRow, kind, metric, String(feature?.id) === selected,
     ));
-  }, [data, metric, selected]);
+  }, [data, kind, metric, selected]);
+
+  useEffect(() => {
+    layer.current?.eachLayer((shape) => {
+      const { feature } = shape as L.Layer & { feature: Feature<Geometry, MapRow> };
+      const content = shape.getTooltip()?.getContent();
+      if (content instanceof HTMLElement) {
+        content.textContent = tooltipText(feature.properties, metric);
+      }
+    });
+  }, [data, metric]);
 
   return <div className="budget-map" ref={container} role="region" aria-label="LGU boundaries map" />;
 }
