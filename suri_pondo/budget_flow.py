@@ -1,0 +1,269 @@
+"""FY2026 NTA allotments, reconciliation evidence, and local follow-up."""
+from collections import Counter, defaultdict
+from datetime import date
+from functools import cached_property
+import json
+import os
+from pathlib import Path
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, HTTPException, Query, Request
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+import pyarrow.parquet as pq
+
+YEAR = 2026
+BASE = Path(__file__).resolve().parents[1] / "data/LGF/NTA"
+SOURCE = "https://api.compass.gov.ph/api/v1/public/nta/export?fy=2027"
+MEMO = "https://www.dbm.gov.ph/wp-content/uploads/Issuances/2025/Local-Budget-Memorandum/LOCAL-BUDGET-MEMORANDUM-NO-92B.pdf"
+BOUNDARIES = "https://github.com/bendlikeabamboo/barangay-boundaries-repository/releases/tag/v2026.4.13.0"
+PAGE_SIZE = 25
+UNKNOWN = "Insufficient evidence"
+Kind = Literal["Province", "City", "Municipality", "Barangay"]
+Status = Literal["Compliant", "Confirmed non-compliance", "Insufficient evidence"]
+Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+Centavos = Annotated[int, Field(strict=True, ge=0, le=200_000_000_000_000)]
+
+
+class EvidenceModel(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class FiscalRecord(EvidenceModel):
+    centavos: Centavos
+    date: date
+    reference: Text
+
+
+class Finding(EvidenceModel):
+    status: Literal["Compliant", "Confirmed non-compliance"]
+    rule: Text
+    reason: Text
+    office: Text
+    due: date
+    reference: Text
+
+
+class LGUEvidence(EvidenceModel):
+    release: FiscalRecord | None = None
+    receipt: FiscalRecord | None = None
+    finding: Finding | None = None
+
+
+class Transfer(FiscalRecord):
+    sender: Text
+    recipient: Text
+
+    @model_validator(mode="after")
+    def check_parties(self):
+        if self.sender == self.recipient or self.centavos == 0:
+            raise ValueError("Transfers require distinct LGUs and a positive amount.")
+        return self
+
+
+class Evidence(EvidenceModel):
+    year: Literal[2026]
+    lgu: dict[str, LGUEvidence] = Field(default_factory=dict)
+    transfers: list[Transfer] = Field(default_factory=list)
+
+
+class BudgetQuery(BaseModel):
+    year: Literal[2026] = YEAR
+    kind: Kind = "Province"
+    region: str = ""
+    province: str = ""
+    locality: str = ""
+    status: Status | None = None
+    search: str = Field(default="", max_length=120)
+    page: int = Field(default=1, ge=1)
+
+
+class BudgetReview(BaseModel):
+    token: Text
+    status: Literal["Evidence requested", "Follow-up assigned", "Closed"]
+    office: Text
+    instruction: str = ""
+    due: date | None = None
+    rationale: str = ""
+    evidence: str = ""
+
+
+def reconciliation(allotment, release, receipt):
+    if release is None or receipt is None:
+        return "Missing release and receipt evidence" if release is None and receipt is None else (
+            "Missing release evidence" if release is None else "Missing receipt evidence"
+        )
+    if receipt.centavos > release.centavos or release.centavos > allotment * 100:
+        return "Amount discrepancy"
+    if receipt.centavos < release.centavos:
+        return "Partial receipt"
+    if release.centavos < allotment * 100:
+        return "Partial release"
+    return "Reconciled"
+
+
+class BudgetFlow:
+    def __init__(self, base=BASE, evidence_path=None):
+        self.base = base
+        self.evidence_path = evidence_path
+
+    @cached_property
+    def rows(self):
+        rows = pq.read_table(self.base / "allotments.parquet").to_pylist()
+        return {row["id"]: row for row in rows}
+
+    @cached_property
+    def evidence(self):
+        if not self.evidence_path:
+            return Evidence(year=YEAR)
+        data = Evidence.model_validate_json(Path(self.evidence_path).read_text(encoding="utf-8"))
+        ids = set(data.lgu)
+        seen = set()
+        for transfer in data.transfers:
+            ids.update((transfer.sender, transfer.recipient))
+            key = tuple(transfer.model_dump().values())
+            if key in seen:
+                raise ValueError("Duplicate Budget Flow transfer.")
+            seen.add(key)
+        if ids - self.rows.keys():
+            raise ValueError("Budget Flow evidence references unknown LGU IDs.")
+        return data
+
+    @cached_property
+    def transfers_by_lgu(self):
+        result = defaultdict(list)
+        for transfer in self.evidence.transfers:
+            entry = {
+                **transfer.model_dump(),
+                "sender_name": self.rows[transfer.sender]["name"],
+                "recipient_name": self.rows[transfer.recipient]["name"],
+            }
+            result[transfer.sender].append(entry)
+            result[transfer.recipient].append(entry)
+        return result
+
+    @cached_property
+    def data(self):
+        result = {}
+        for row in self.rows.values():
+            item = self.evidence.lgu.get(row["id"])
+            release = item.release if item else None
+            receipt = item.receipt if item else None
+            finding = item.finding if item else None
+            result[row["id"]] = {
+                **row,
+                "release": release.model_dump() if release else None,
+                "receipt": receipt.model_dump() if receipt else None,
+                "finding": finding.model_dump() if finding else None,
+                "status": finding.status if finding else UNKNOWN,
+                "reconciliation": reconciliation(row["allotment"], release, receipt),
+            }
+        return result
+
+    def detail(self, row_id):
+        row = self.data.get(row_id)
+        if row is None:
+            raise HTTPException(404, "Budget Flow LGU not found.")
+        return {**row, "transfers": self.transfers_by_lgu.get(row_id, [])}
+
+    def matching(self, q):
+        regions, provinces, localities = set(), set(), set()
+        rows = []
+        needle = q.search.strip().casefold()
+        for row in self.data.values():
+            regions.add(row["region"])
+            if q.region and row["region"] != q.region:
+                continue
+            if row["geographic_province"]:
+                provinces.add(row["geographic_province"])
+            if q.province and row["geographic_province"] != q.province:
+                continue
+            if row["locality"] and (q.region or q.province):
+                localities.add(row["locality"])
+            if row["kind"] != q.kind or (q.locality and row["locality"] != q.locality):
+                continue
+            if needle and not any(needle in (row[field] or "").casefold()
+                                  for field in ("name", "locality", "province", "psgc")):
+                continue
+            if q.status and row["status"] != q.status:
+                continue
+            rows.append(row)
+        options = {"regions": sorted(regions), "provinces": sorted(provinces), "localities": sorted(localities)}
+        return rows, options
+
+    def geometry(self, rows):
+        ids = {row["id"] for row in rows if row["mapped"]}
+        if not ids:
+            return []
+        shapes = pq.read_table(self.base / "boundaries.parquet",
+                               filters=[("id", "in", sorted(ids))]).to_pylist()
+        selected = {row["id"]: row for row in rows}
+        return [{
+            "type": "Feature", "id": shape["id"],
+            "geometry": json.loads(shape["geometry"]),
+            "properties": {field: selected[shape["id"]][field] for field in (
+                "name", "allotment", "release", "receipt", "status", "reconciliation"
+            )},
+        } for shape in shapes]
+
+
+router = APIRouter(prefix="/api/budget-flow")
+
+
+def get_budget(request):
+    return request.app.state.budget_flow
+
+
+def case_id(row_id):
+    return f"nta:{YEAR}:{row_id}"
+
+
+@router.get("")
+def list_budget(request: Request, q: Annotated[BudgetQuery, Query()]):
+    rows, options = get_budget(request).matching(q)
+    rows.sort(key=lambda row: (-row["allotment"], row["name"], row["id"]))
+    page = min(q.page, max(1, (len(rows) + PAGE_SIZE - 1) // PAGE_SIZE))
+    start = (page - 1) * PAGE_SIZE
+    return {
+        "rows": rows[start:start + PAGE_SIZE], "options": options,
+        "page": page, "page_size": PAGE_SIZE, "total": len(rows),
+        "allotment": sum(row["allotment"] for row in rows),
+        "statuses": Counter(row["status"] for row in rows),
+        "unmapped": sum(not row["mapped"] for row in rows),
+        "source": SOURCE, "memo": MEMO, "boundaries": BOUNDARIES,
+    }
+
+
+@router.get("/map")
+def map_budget(request: Request, q: Annotated[BudgetQuery, Query()]):
+    rows, _ = get_budget(request).matching(q)
+    # Keep the national barangay search available in the table while scoping polygons.
+    needs_locality = q.kind == "Barangay" and not q.locality
+    return {
+        "type": "FeatureCollection",
+        "features": [] if needs_locality else get_budget(request).geometry(rows),
+        "needs_locality": needs_locality,
+    }
+
+
+@router.get("/lgu/{row_id}")
+def get_lgu(request: Request, row_id: str):
+    detail = get_budget(request).detail(row_id)
+    detail["actions"] = request.app.state.reviews.history(case_id(row_id)).to_dict("records")
+    return detail
+
+
+@router.post("/lgu/{row_id}/reviews")
+def save_budget_review(request: Request, row_id: str, decision: BudgetReview):
+    detail = get_budget(request).detail(row_id)
+    try:
+        request.app.state.reviews.save(
+            case_id(row_id), {"year": YEAR, "source": SOURCE, **detail},
+            demo=False, **decision.model_dump(),
+        )
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    return {"status": "saved"}
+
+
+def shared_budget_flow():
+    return BudgetFlow(evidence_path=os.environ.get("SURI_PONDO_BUDGET_EVIDENCE"))

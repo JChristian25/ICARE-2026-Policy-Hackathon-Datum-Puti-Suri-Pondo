@@ -1,0 +1,13 @@
+[client]
+toolbarMode = "viewer"
+
+[theme]
+base = "light"
+primaryColor = "#174BB8"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F3F6FA"
+textColor = "#18283C"
+borderColor = "#CFD8E4"
+dataframeHeaderBackgroundColor = "#EDF2F8"
+showSidebarBorder = true
+font = "Inter, sans-serif"

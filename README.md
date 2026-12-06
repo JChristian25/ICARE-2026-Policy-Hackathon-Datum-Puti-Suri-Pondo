@@ -5,6 +5,38 @@ Welcome to the official open data repository for the **ICARE 2026 Policy Hackath
 
 ---
 
+## Suri-Pondo local review tool
+
+Suri-Pondo is a web-based Python policy decision support system (PDSS) for disaster-fund hearings. A council reviewer can identify recurring program spending gaps, request records to explain them and track follow-up through closure. The React interface and Python API share one local address. From the repository root, with a Python virtual environment active and Bun installed, run the following commands.
+
+```sh
+python -m pip install -r requirements.txt
+(cd frontend && bun install --frozen-lockfile && bun run build)
+python -m uvicorn suri_pondo.web:app --host 127.0.0.1 --port 8000
+```
+
+Open [Suri-Pondo](http://127.0.0.1:8000) in your browser. **Risk overview** highlights program implementation, year-end carryover and filing reconciliation. Compare regional screening rates and simulate a 40%, 50% or 60% spending threshold to see which LGUs would enter or leave review. Simulations use the original filings and preserve the official agenda and council decisions. In **Review agenda**, use the left panel to choose a year pair, region, province, LGU type and screening result. The counts above the table give the assessable population, the number meeting the rule and the number unable to assess. Changing the screening result narrows the table while those counts stay visible. Order the list by peso gap or gap as a percentage of same-year regular income, then use **Export filtered agenda** beside the title to download that list.
+
+For a worked example, keep FY2023–FY2024 and select CAR, Abra, Municipality and **Meets review rule**. Open Boliney’s brief to see the FY2024 program gap of ₱4,219,197.52, the hearing question and the source workbook and sheet for each year. Use **Print brief** to print the hearing sheet or save it as a PDF. Use the council review form to record an evidence request, assign follow-up, or close the case with a rationale and redacted evidence reference.
+
+**Panel coverage** shows all source years and screening denominators. **Source filings** browses and exports every original row and column in either panel, including unmatched records. Choosing **All years** exports the whole selected source when no other filters are active.
+
+The app reads the supplied LDRRMF (FY2018–2025) and ARI (FY2009–2025) Parquet files locally. The FY2023–2024 opening view is the verified reference period. Seven adjacent periods are available. Raw ARI-only years remain available before FY2018. Exact identities preserve unmatched cases. FY2025 is preliminary. ARI uses the dictionary’s nominal-peso interpretation, including the FY2022 source with an unknown units label. Historical IRA/NTA definitions change in FY2022. [Data rules](specs/disaster-fund-review/data-rules.md) · [ARI dictionary](docs/DATA_DICTIONARY_ARI.md)
+
+SQLite keeps decisions in `~/.suri-pondo/reviews.sqlite3`. Set `SURI_PONDO_DB` to choose another location. The application is designed for local single-reviewer use. Store redacted references to accounting records. Verifying carryovers requires the original ledger and closing entries.
+
+Run the Python suite with `python -m unittest discover -s tests -v`. After building the frontend, run `cd frontend && bunx playwright install chromium && bun run test:e2e` for the browser workflow. The test starts its own server and temporary SQLite database and uses Poppler’s `pdfinfo` and `pdftotext` to inspect the printed brief. Set `PYTHON` to the virtual environment interpreter if it is outside the repository’s `.venv`.
+
+For repeatable Python queries and batch CSV exports:
+
+```sh
+python -m suri_pondo coverage
+python -m suri_pondo agenda > all-period-screening.csv
+python -m suri_pondo agenda --year 2024 > fy2023-2024-screening.csv
+python -m suri_pondo ARI > all-ari-filings.csv
+python -m suri_pondo LDRRMF > all-disaster-filings.csv
+```
+
 ## 📊 Included Datasets
 
 ### Dataset 1: LGU Fiscal, Disaster, and Education Data (BLGF)

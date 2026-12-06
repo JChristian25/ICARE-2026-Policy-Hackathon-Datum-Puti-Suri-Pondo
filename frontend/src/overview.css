@@ -1,0 +1,389 @@
+.overview {
+  max-width: 1380px;
+  margin: auto;
+}
+
+.overview-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 18px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.overview-head p,
+.chart-block > p,
+.section-head p {
+  color: var(--ink-muted);
+  max-width: 72ch;
+  margin: 4px 0 0;
+}
+
+.overview-head .field {
+  margin: 0;
+  min-width: 180px;
+}
+
+.overview-body {
+  transition: opacity 150ms var(--ease-out);
+}
+.overview-body.is-syncing {
+  opacity: 0.78;
+}
+
+.prelim-note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 14px 0 0;
+  font-size: 13.5px;
+  color: var(--ink-body);
+}
+
+.section-head {
+  margin: 22px 0 14px;
+}
+.section-head h2 {
+  margin: 0;
+}
+
+/* Entry point risk cards */
+.checkpoints {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.risk-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 20px;
+  gap: 8px;
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  transition: border-color 150ms var(--ease-out);
+}
+.risk-card:hover {
+  border-color: #b4c8df;
+}
+
+.risk-card-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.risk-share {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.risk-card h3 {
+  margin-top: 4px;
+  font-size: 15px;
+  color: var(--ink-muted);
+  font-weight: 600;
+}
+
+.checkpoints strong {
+  font-size: clamp(28px, 2.8vw, 40px);
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+  color: var(--ink-strong);
+}
+
+.risk-exact {
+  margin: 0;
+  font-size: 12.5px !important;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.checkpoints p,
+.chart-block p,
+.overview footer {
+  font-size: 13.5px;
+}
+
+.risk-card p {
+  margin: 2px 0 4px;
+}
+
+.risk-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 620;
+  font-size: 13.5px;
+  margin-top: auto;
+  padding: 6px 11px;
+  border-radius: 8px;
+  background: var(--surface-tint);
+  color: var(--accent-blue);
+  text-decoration: none;
+  transition: background-color 140ms var(--ease-out);
+}
+.risk-cta:hover {
+  background: #dceafd;
+  text-decoration: none;
+}
+
+/* Charts grid */
+.overview-charts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+.chart-block {
+  min-width: 0;
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  padding: 20px;
+  border-radius: 12px;
+}
+
+.chart-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.chart-head p {
+  color: var(--ink-muted);
+  margin: 4px 0 8px;
+}
+.chart-block h2 {
+  margin: 0 0 4px;
+}
+.chart-block summary {
+  cursor: pointer;
+  color: var(--accent-blue);
+  font-weight: 600;
+  font-size: 13.5px;
+  padding: 6px 0;
+}
+
+.segmented {
+  display: inline-flex;
+  padding: 3px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: 9px;
+  gap: 2px;
+}
+.segmented button {
+  border: 0;
+  background: transparent;
+  padding: 5px 10px;
+  border-radius: 7px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-muted);
+  transition:
+    background-color 140ms var(--ease-out),
+    color 140ms var(--ease-out);
+}
+.segmented button[aria-pressed="true"] {
+  background: var(--surface-card);
+  color: var(--accent-blue);
+  box-shadow: 0 1px 2px rgba(16, 35, 56, 0.08);
+}
+
+/* Threshold simulator */
+.threshold {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 10px;
+  padding: 0;
+  border: 0;
+}
+.threshold legend {
+  font-weight: 650;
+  font-size: 12.5px;
+  color: var(--ink-strong);
+  margin-bottom: 6px;
+}
+.threshold label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-card);
+  color: var(--ink-body);
+  cursor: pointer;
+  transition:
+    background-color 140ms var(--ease-out),
+    border-color 140ms var(--ease-out);
+}
+.threshold label:has(input:checked) {
+  background: var(--surface-tint);
+  border-color: var(--accent-blue);
+  color: var(--accent-blue);
+}
+.threshold input[type="radio"] {
+  margin: 0;
+  accent-color: var(--accent-blue);
+}
+
+.slider-field {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0 12px;
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+.slider-field b {
+  color: var(--ink-strong);
+}
+.slider-field input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent-blue);
+  cursor: pointer;
+}
+
+.sim-impact {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-subtle);
+  margin-bottom: 8px;
+}
+.sim-impact span {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+.sim-impact strong {
+  display: block;
+  margin-top: 2px;
+  font-size: 14px;
+  color: var(--ink-strong);
+}
+
+.sim-caption {
+  margin: 4px 0 0;
+}
+
+/* Affected LGUs table */
+.affected-panel,
+.trend-panel,
+.pilot-panel {
+  margin-top: 22px;
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  padding: 20px;
+  min-width: 0;
+}
+.pilot-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+.pilot-panel h2 {
+  margin: 0 0 4px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pilot-panel p {
+  margin: 0;
+  font-size: 13.5px;
+}
+.pilot-table {
+  margin-top: 14px;
+  max-height: 22rem;
+}
+.pilot-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.affected-panel h2,
+.trend-panel h2 {
+  margin: 0 0 4px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.affected-panel p,
+.trend-panel p {
+  margin: 0;
+  font-size: 13.5px;
+}
+
+.affected-list {
+  max-height: 24rem;
+  margin-top: 14px;
+}
+.affected-list th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.chip-selected {
+  background: var(--accent-blue);
+  border-color: var(--accent-blue);
+  color: #ffffff;
+}
+.chip-selected:hover {
+  background: var(--accent-blue-hover);
+}
+
+.overview footer {
+  border-top: 1px solid var(--border-subtle);
+  color: var(--ink-muted);
+  margin-top: 26px;
+  padding-top: 14px;
+}
+
+@media (max-width: 900px) {
+  .overview-charts,
+  .checkpoints,
+  .pilot-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .sim-impact {
+    grid-template-columns: 1fr;
+  }
+  .risk-card,
+  .chart-block,
+  .affected-panel,
+  .trend-panel {
+    padding: 15px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .overview-body,
+  .risk-card,
+  .risk-cta,
+  .segmented button,
+  .threshold label {
+    transition: none !important;
+  }
+}
