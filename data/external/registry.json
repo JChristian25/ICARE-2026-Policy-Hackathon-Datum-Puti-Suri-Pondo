@@ -409,31 +409,6 @@
     "note": "Hackathon Guide §4 requires supplemental-source citations and notifying the organizing committee.",
     "items": [
       {
-        "dataset": "DBM National Tax Allotment",
-        "status": "Notification unverified",
-        "action_needed": "Notify the organizing committee with source links and cite the source in the README and applicable charts."
-      },
-      {
-        "dataset": "OCHA / Faeldon Philippine administrative boundaries",
-        "status": "Notification unverified",
-        "action_needed": "Notify the organizing committee with source links and cite the source in the README and applicable charts."
-      },
-      {
-        "dataset": "PSA 2024 POPCEN and PSGC",
-        "status": "Notification unverified",
-        "action_needed": "Notify the organizing committee with source links and cite the source in the README and applicable charts."
-      },
-      {
-        "dataset": "PhilGEPS award notice pilot",
-        "status": "Notification unverified",
-        "action_needed": "Notify the organizing committee with source links and cite the source in the README and applicable charts."
-      },
-      {
-        "dataset": "DPWH Transparency cross-source snapshot",
-        "status": "Notification unverified",
-        "action_needed": "Notify the organizing committee with source links and cite the source in the README and applicable charts."
-      },
-      {
         "dataset": "Hazard assessment indicators",
         "status": "Deferred",
         "action_needed": "Disclose deferral and cite reviewed sources."

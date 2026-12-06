@@ -165,7 +165,7 @@ The primary data comes from the ICARE 2026 Policy Hackathon Open Data Repository
 | [DPWH Transparency via Love the Philippines](https://lovethephilippines.com/open/files/2026-11-02/national/projects.parquet) | November 2, 2026 status and physical-progress context. The pilot has 9,563 unique matches and 83 ambiguous IDs withheld. |
 | [Joint Memorandum Circular No. 1, s. 2024](https://www.dbm.gov.ph/wp-content/uploads/Issuances/2024/Joint-Memorandum-Circular/Joint-Memorandum-Circular-DILG-DHSUD-NEDA-DBM-DOF-JMC-No-1-s-2024.pdf), [Molave FY2024 supplemental AIP](https://www.molave.gov.ph/wp-content/uploads/2024/11/Appropriation-Ordinance-No.-11th-15-2024-Supplemental-Budget-No.-5.pdf#page=8) and [La Union CY2025 AIP](https://launion.gov.ph/wp-content/uploads/2025/04/AIP-2025-Signed-Volume%202.pdf#page=33) | Budget-calendar and Annual Investment Program references in the case workspace. |
 
-The source registry records snapshot dates, checksums, match coverage, licenses and limitations. It records organizer notification for the supplemental datasets as unverified. The project code is available under the MIT license. [Source registry](data/external/registry.json) · [Boundary attribution](data/LGF/NTA/BOUNDARY_LICENSE.txt) · [Project license](LICENSE.md)
+The source registry records snapshot dates, checksums, match coverage, licenses and limitations. The project code is available under the MIT license. [Source registry](data/external/registry.json) · [Boundary attribution](data/LGF/NTA/BOUNDARY_LICENSE.txt) · [Project license](LICENSE.md)
 
 ## 9. Video Pitch Presentation Link
 
