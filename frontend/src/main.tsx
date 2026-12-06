@@ -23,8 +23,9 @@ function App() {
   useEffect(() => installLinkInterceptor(), []);
 
   // Existing bookmarks with agenda filters used the root path.
-  const path = requested === "/" && search ? "/agenda" : requested;
   const params = new URLSearchParams(search);
+  const legacyAgenda = [...params.keys()].some((key) => key !== "year");
+  const path = requested === "/" && legacyAgenda ? "/agenda" : requested;
   const id = params.get("id");
   const contractId = params.get("contract");
   const onBrief = path === "/brief" && Boolean(id);

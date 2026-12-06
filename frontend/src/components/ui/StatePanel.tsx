@@ -1,6 +1,10 @@
 import type { ReactNode } from "react";
 
-export function LoadingState({ label = "Loading…" }: { label?: string }) {
+export function LoadingState({
+  label = "Loading…",
+  compact = false,
+}: { label?: string; compact?: boolean }) {
+  if (compact) return <p className="muted state-loading-compact" role="status">{label}</p>;
   return (
     <div className="loading-shell" role="status">
       <div className="skeleton skeleton-title" />

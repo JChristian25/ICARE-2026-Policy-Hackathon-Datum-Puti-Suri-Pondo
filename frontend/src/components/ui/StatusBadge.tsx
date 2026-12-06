@@ -1,15 +1,24 @@
+import type { ReactNode } from "react";
+
 type BadgeValue = string | number | null | undefined;
+
+export function AuthorityTag({ children }: { children: ReactNode }) {
+  return <span className="authority-pill">{children}</span>;
+}
+
+export function UnavailableTag({
+  children = "Evidence unavailable",
+}: { children?: ReactNode }) {
+  return <span className="unavailable-chip">{children}</span>;
+}
 
 export function screeningBadgeClass(
   result: BadgeValue,
   flags?: BadgeValue,
 ): string {
+  if (String(flags ?? "").includes("Over-expenditure")) return "badge badge-neutral";
   if (result === "Meets review rule") return "badge badge-warn";
-  if (result === "Does not meet review rule") {
-    return String(flags || "").includes("Over-expenditure")
-      ? "badge badge-neutral"
-      : "badge badge-ok";
-  }
+  if (result === "Does not meet review rule") return "badge badge-ok";
   return "badge badge-neutral";
 }
 

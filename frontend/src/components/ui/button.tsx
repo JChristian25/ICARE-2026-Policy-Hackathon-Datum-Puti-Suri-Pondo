@@ -4,7 +4,7 @@ import { cn } from "../../lib/utils";
 import { Slot } from "@radix-ui/react-slot";
 
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-[var(--radius-md)] text-[13.5px] font-semibold whitespace-nowrap transition-colors outline-none focus-visible:outline-[2px] focus-visible:outline-[var(--accent)] focus-visible:outline-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-[var(--radius-md)] text-sm font-semibold whitespace-nowrap transition-colors outline-none focus-visible:outline-[2px] focus-visible:outline-[var(--accent)] focus-visible:outline-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
@@ -23,7 +23,7 @@ const buttonVariants = cva(
       size: {
         default: "h-9 px-3.5 py-2 has-[>svg]:px-3",
         xs: "h-7 gap-1 rounded-[var(--radius-sm)] px-2.5 text-xs has-[>svg]:px-2 [&_svg:not([class*='size-'])]:size-3",
-        sm: "h-8 gap-1.5 rounded-[var(--radius-md)] px-3 text-[13px] has-[>svg]:px-2.5",
+        sm: "h-8 gap-1.5 rounded-[var(--radius-md)] px-3 text-sm has-[>svg]:px-2.5",
         lg: "h-10 rounded-[var(--radius-md)] px-5 has-[>svg]:px-4",
         icon: "size-9",
         "icon-xs": "size-7 rounded-[var(--radius-sm)] [&_svg:not([class*='size-'])]:size-3",

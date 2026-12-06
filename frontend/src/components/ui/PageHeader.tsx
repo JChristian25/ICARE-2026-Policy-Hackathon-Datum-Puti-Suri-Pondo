@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 interface PageHeaderProps {
   title: string;
   titleId?: string;
+  authority?: ReactNode;
+  period?: ReactNode;
   subtitle?: ReactNode;
   badge?: ReactNode;
   actions?: ReactNode;
@@ -11,6 +13,8 @@ interface PageHeaderProps {
 export function PageHeader({
   title,
   titleId,
+  authority,
+  period,
   subtitle,
   badge,
   actions,
@@ -18,6 +22,12 @@ export function PageHeader({
   return (
     <header className="page-header">
       <div className="page-header-main">
+        {(authority || period) && (
+          <div className="page-header-context">
+            {authority}
+            {period && <span className="page-header-period">{period}</span>}
+          </div>
+        )}
         <div className="page-header-title-row">
           <h1 id={titleId}>{title}</h1>
           {badge}

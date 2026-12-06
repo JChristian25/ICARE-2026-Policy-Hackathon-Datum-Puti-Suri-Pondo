@@ -1,31 +1,41 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { BarChart } from "@mui/x-charts/BarChart";
-import { PieChart } from "@mui/x-charts/PieChart";
-import {
-  ArrowDownToLine,
-  ArrowUpRight,
-  RotateCcw,
-  SlidersHorizontal,
-  X,
-} from "lucide-react";
+import { ArrowDownToLine, ArrowRight, RotateCcw, SlidersHorizontal, X } from "lucide-react";
 import { Button } from "./components/ui/button";
 import { PageHeader } from "./components/ui/PageHeader";
-import {
-  EmptyState,
-  ErrorState,
-  LoadingState,
-} from "./components/ui/StatePanel";
-import { ScreeningBadge } from "./components/ui/StatusBadge";
+import { EmptyState, ErrorState, LoadingState } from "./components/ui/StatePanel";
+import { AuthorityTag, ScreeningBadge, UnavailableTag } from "./components/ui/StatusBadge";
 import { UtilMeter } from "./components/ui/UtilMeter";
-import { navigate, rememberAgenda, useLocationState } from "./lib/router";
+import {
+  consumeAgendaSelection,
+  navigate,
+  rememberAgenda,
+  rememberAgendaSelection,
+  useLocationState,
+} from "./lib/router";
 
-type Row = Record<string, string | number | null>;
+interface Row {
+  case_id: string;
+  "LGU NAME": string;
+  PROVINCE: string;
+  REGION: string;
+  "LGU TYPE": string;
+  Result: string;
+  Reason: string;
+  "Earlier %": number | null;
+  "Latest %": number | null;
+  "Program gap (PHP)": number | null;
+  "Gap / ARI (%)": number | null;
+  "Statutory flags": string | null;
+  "ARI availability"?: string;
+}
+
 interface AgendaData {
   rows: Row[];
-  counts: { assessable: number; meets: number; unable: number };
+  counts: { assessable: number; meets: number; outside?: number; unable: number };
   decline_count?: number;
   total: number;
+  matched_rows?: number;
   population: number;
   page_size: number;
   page: number;
@@ -37,47 +47,222 @@ interface AgendaData {
   };
 }
 
-const results = [
-  "Meets review rule",
-  "Does not meet review rule",
-  "Unable to assess",
-  "All results",
-];
+const flagged = "Meets review rule";
+const outside = "Does not meet review rule";
+const unable = "Unable to assess";
+const assessable = "Assessable";
+const all = "All results";
+const decline = "Fell below 50%";
+const results = [flagged, outside, unable, assessable, all, decline];
 const orders = ["Program gap (PHP)", "Gap / ARI (%)", "LGU name"];
+const filterKeys = ["year", "region", "province", "lgu_type", "result", "q", "decline", "sort", "page"];
 const num = new Intl.NumberFormat("en-PH");
-const pesos = new Intl.NumberFormat("en-PH", {
-  style: "currency",
-  currency: "PHP",
-});
+const pesos = new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP" });
 const compactPesos = new Intl.NumberFormat("en-PH", {
   style: "currency",
   currency: "PHP",
   notation: "compact",
-  maximumFractionDigits: 1,
+  maximumFractionDigits: 2,
 });
-const rate = (value: Row[string]) =>
-  value == null ? "N/A" : Number(value).toFixed(1) + "%";
+
+const rate = (value: number | null, decimals = 1) =>
+  value == null ? "N/A" : value.toFixed(decimals) + "%";
+const share = (count: number, population: number) =>
+  rate(population ? (100 * count) / population : null);
+
+function agendaParams(search: string) {
+  const params = new URLSearchParams(search);
+  for (const key of new Set(params.keys())) {
+    if (!filterKeys.includes(key)) params.delete(key);
+  }
+  if (["1", "true", "yes", "on", "t", "y"].includes(params.get("decline")?.toLowerCase() ?? "")) {
+    params.set("decline", "1");
+    params.delete("result");
+  } else {
+    params.delete("decline");
+    const result = params.get("result");
+    if (result === "All" || result === "") params.set("result", all);
+  }
+  return params;
+}
+
+async function readAgenda(response: Response): Promise<AgendaData> {
+  if (!response.ok) throw new Error("LGU screening could not be loaded.");
+  return response.json();
+}
+
+async function loadAgenda(query: string, signal: AbortSignal) {
+  const params = new URLSearchParams(query);
+  const request = (filters: URLSearchParams) => fetch("/api/agenda?" + filters, { signal });
+  const response = await request(params);
+  const requestedAssessable = params.get("result") === assessable;
+  if (response.status !== 422 || !requestedAssessable) {
+    const data = await readAgenda(response);
+    if (!requestedAssessable || !data.rows.some((row) => row.Result === unable)) {
+      return { data, legacyAssessable: false };
+    }
+  }
+
+  // Older servers expose only the full queue and individual result cohorts.
+  // Keep the server's global order while dropping exceptions before pagination.
+  const requestedPage = Number(params.get("page") || 1);
+  params.delete("page");
+  params.set("result", all);
+  const exclusions = new URLSearchParams(params);
+  exclusions.set("result", unable);
+  const [first, excluded] = await Promise.all([
+    request(params).then(readAgenda),
+    request(exclusions).then(readAgenda),
+  ]);
+  const total = first.total - excluded.total;
+  const page = Math.min(requestedPage, Math.max(1, Math.ceil(total / first.page_size)));
+  const rows = first.rows.filter((row) => row.Result !== unable);
+  for (let index = 2; rows.length < Math.min(total, page * first.page_size); index++) {
+    params.set("page", String(index));
+    const next = await request(params).then(readAgenda);
+    if (next.page !== index || next.rows.length === 0) break;
+    rows.push(...next.rows.filter((row) => row.Result !== unable));
+  }
+  return {
+    data: {
+      ...first,
+      page,
+      total,
+      matched_rows: total,
+      rows: rows.slice((page - 1) * first.page_size, page * first.page_size),
+    },
+    legacyAssessable: true,
+  };
+}
+
+async function exportLegacyAssessable(query: string, year: number) {
+  async function readCsv(result: string) {
+    const params = new URLSearchParams(query);
+    params.set("result", result);
+    const response = await fetch("/api/agenda.csv?" + params);
+    if (!response.ok) throw new Error("The filtered agenda could not be exported.");
+    // Match complete CSV records, including escaped quotes and quoted line breaks.
+    const records = (await response.text()).match(/(?:[^"\r\n]|"(?:[^"]|"")*")+/g) ?? [];
+    const [header, ...rows] = records;
+    return { header, rows };
+  }
+
+  const [observed, excluded] = await Promise.all([readCsv(all), readCsv(unable)]);
+  const exclusions = new Set(excluded.rows);
+  const rows = observed.rows.filter((row) => !exclusions.has(row));
+  const csv = new Blob(["\uFEFF", [observed.header, ...rows, ""].join("\n")], { type: "text/csv;charset=utf-8" });
+  const href = URL.createObjectURL(csv);
+  const link = document.createElement("a");
+  link.href = href;
+  link.download = `suri-pondo-agenda-${year}.csv`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(href), 0);
+}
+
+function ReportedRate({ value }: { value: number | null }) {
+  return <>{rate(value)}<UtilMeter pct={value} /></>;
+}
+
+function CasePreview({ row, year, order, result }: {
+  row: Row;
+  year: number;
+  order: string;
+  result: string;
+}) {
+  const gap = row["Program gap (PHP)"];
+  const ari = row["Gap / ARI (%)"];
+  const relative = order === orders[1];
+  const programGap = gap == null
+    ? <UnavailableTag>Program gap unavailable</UnavailableTag>
+    : pesos.format(gap);
+  const gapToIncome = ari == null
+    ? <UnavailableTag>ARI unavailable</UnavailableTag>
+    : rate(ari, 2);
+  const flags = row["Statutory flags"]?.split("; ").filter(Boolean) ?? [];
+
+  return (
+    <>
+      <AuthorityTag>Local LDRRMF</AuthorityTag>
+      <p className="queue-case-place">{row.PROVINCE} · {row.REGION} · {row["LGU TYPE"]}</p>
+      <ScreeningBadge result={row.Result} flags={row["Statutory flags"]} />
+      <dl className="queue-case-rates" aria-label="Reported program utilization">
+        <div>
+          <dt>FY{year - 1} reported</dt>
+          <dd><ReportedRate value={row["Earlier %"]} /></dd>
+        </div>
+        <div>
+          <dt>FY{year} reported</dt>
+          <dd><ReportedRate value={row["Latest %"]} /></dd>
+        </div>
+      </dl>
+      <dl className="queue-case-metrics">
+        <div className="queue-case-rank">
+          <dt>{relative ? orders[1] : "Program gap"}</dt>
+          <dd>{relative ? gapToIncome : programGap}</dd>
+        </div>
+        <div>
+          <dt>{relative ? "Program gap" : orders[1]}</dt>
+          <dd>{relative ? programGap : gapToIncome}</dd>
+        </div>
+      </dl>
+      <p className="queue-case-reason">
+        <strong>{row.Result === unable ? "Exclusion reason" : "Screening basis"}</strong>
+        {result === decline
+          ? `At or above 50% in FY${year - 1} and below 50% in FY${year}.`
+          : row.Reason}
+      </p>
+      {flags.length > 0 && (
+        <div className="queue-case-flags">
+          <strong>Statutory flags</strong>
+          <ul>{flags.map((flag) => <li key={flag}>{flag}</li>)}</ul>
+        </div>
+      )}
+      <Button asChild>
+        <a
+          href={"/brief?id=" + encodeURIComponent(row.case_id)}
+          onClick={() => rememberAgendaSelection(row.case_id)}
+        >
+          Open hearing brief <ArrowRight aria-hidden="true" />
+        </a>
+      </Button>
+    </>
+  );
+}
 
 export default function Agenda() {
   const { search } = useLocationState();
+  const q = agendaParams(search);
+  const query = q.toString();
+  const year = Number(q.get("year") || 2024);
+  const order = q.get("sort") ?? orders[0];
+  const currentResult = q.has("decline") ? decline : q.get("result") ?? flagged;
   const [response, setResponse] = useState<{
-    query: string;
-    data: AgendaData;
+    key: string;
+    scope: string;
+    data?: AgendaData;
+    error?: string;
+    legacyAssessable?: boolean;
   }>();
-  const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [sheet, setSheet] = useState(false);
-
-  const q = new URLSearchParams(search);
-  q.delete("status");
-  const year = Number(q.get("year") || 2024);
-  const currentResult = q.get("result") ?? results[0];
-  const [searchInput, setSearchInput] = useState(() => q.get("q") ?? "");
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState("");
+  const restoreId = useRef<string | null>(null);
+  const rowButtons = useRef(new Map<string, HTMLButtonElement>());
+  const mobileOpener = useRef<HTMLButtonElement | null>(null);
+  const requestKey = `${attempt}:${query}`;
+  const scope = JSON.stringify([year, q.get("region"), q.get("province"), q.get("lgu_type")]);
 
   useEffect(() => {
-    setSearchInput(new URLSearchParams(search).get("q") ?? "");
-    rememberAgenda(search);
-  }, [search]);
+    restoreId.current = consumeAgendaSelection();
+  }, []);
+
+  useEffect(() => {
+    rememberAgenda(query ? "?" + query : "");
+    setExportError("");
+  }, [query]);
 
   useEffect(() => {
     try {
@@ -89,69 +274,75 @@ export default function Agenda() {
 
   useEffect(() => {
     const controller = new AbortController();
-    setError("");
-    fetch("/api/agenda" + search, { signal: controller.signal })
-      .then(async (r) => {
-        if (!r.ok) throw Error("LGU screening could not be loaded.");
-        return r.json() as Promise<AgendaData>;
+    loadAgenda(query, controller.signal)
+      .then((loaded) => {
+        if (!controller.signal.aborted) setResponse({ key: requestKey, scope, ...loaded });
       })
-      .then((data) => {
-        if (!controller.signal.aborted) setResponse({ query: search, data });
-      })
-      .catch((e) => {
-        if (!controller.signal.aborted) setError(e.message);
+      .catch((error: Error) => {
+        if (!controller.signal.aborted) setResponse({ key: requestKey, scope, error: error.message });
       });
     return () => controller.abort();
-  }, [search, attempt]);
+  }, [query, requestKey, scope]);
 
-  const data = response?.data;
-  const ready = response?.query === search && !error;
-  const page = data?.page ?? Number(q.get("page") || 1);
+  const current = response?.key === requestKey ? response : undefined;
+  const data = current?.data;
+  const population = response?.scope === scope ? response.data : undefined;
+  const options = response?.data?.options;
+  const selected = data?.rows.find((row) => row.case_id === selectedId) ?? data?.rows[0];
+
+  useEffect(() => {
+    if (!data || !restoreId.current) return;
+    const id = restoreId.current;
+    restoreId.current = null;
+    const button = rowButtons.current.get(id);
+    if (button) {
+      setSelectedId(id);
+      button.scrollIntoView({ block: "nearest", inline: "nearest" });
+      button.focus({ preventScroll: true });
+    }
+  }, [data]);
 
   function change(key: string, value: string) {
-    const next = new URLSearchParams(search);
-    next.delete("status");
+    const next = agendaParams(search);
     if (key !== "page") next.delete("page");
-    if (key === "result") next.delete("decline");
-    if (value) next.set(key, value);
+    if (key === "result") {
+      next.delete("decline");
+      if (value === decline) {
+        next.set("decline", "1");
+        next.delete("result");
+      } else {
+        next.set("result", value);
+      }
+    } else if (value) next.set(key, value);
     else next.delete(key);
     if (key === "region") next.delete("province");
-    const url = next.size ? "?" + next : "";
-    navigate("/agenda" + url);
+    setPreviewOpen(false);
+    navigate("/agenda" + (next.size ? "?" + next : ""));
   }
 
-  function toggleDeclines() {
-    const next = new URLSearchParams(search);
-    next.delete("page");
-    next.delete("status");
-    if (next.get("decline") === "true") {
-      next.delete("decline");
-    } else {
-      next.set("decline", "true");
-      next.delete("result");
+  function selectRow(row: Row) {
+    setSelectedId(row.case_id);
+    if (window.matchMedia("(width < 1024px)").matches) {
+      mobileOpener.current = rowButtons.current.get(row.case_id) ?? null;
+      setPreviewOpen(true);
     }
-    const url = next.size ? "?" + next : "";
-    navigate("/agenda" + url);
   }
 
   const select = (
     key: string,
     label: string,
     values: (string | number)[],
-    initial: string,
-    all?: string,
+    value: string | number,
+    placeholder?: string,
   ) => (
-    <label className="field" key={key}>
+    <label className="field">
       {label}
-      <select
-        aria-label={label}
-        value={q.get(key) ?? initial}
-        onChange={(e) => change(key, e.target.value)}
-      >
-        {all && <option value="">{all}</option>}
+      <select aria-label={label} value={value} onChange={(e) => change(key, e.target.value)}>
+        {placeholder && <option value="">{placeholder}</option>}
+        {value && !values.includes(value) && <option value={value}>{value}</option>}
         {values.map((v) => (
           <option key={v} value={v}>
-            {key === "year" ? "FY" + (Number(v) - 1) + "–FY" + v : v}
+            {key === "year" ? `FY${Number(v) - 1}–FY${v}` : v === all ? "All observed" : v}
           </option>
         ))}
       </select>
@@ -166,167 +357,68 @@ export default function Agenda() {
           type="search"
           aria-label="Find LGU"
           placeholder="LGU or province…"
-          value={searchInput}
-          onChange={(e) => {
-            const val = e.target.value;
-            setSearchInput(val);
-            change("q", val);
-          }}
+          value={q.get("q") ?? ""}
+          onChange={(e) => change("q", e.target.value)}
         />
       </label>
-      {select("year", "Review period", data?.options.years ?? [year], "2024")}
-      {select(
-        "region",
-        "Region",
-        data?.options.regions ?? [],
-        "",
-        "All regions",
-      )}
-      {select(
-        "province",
-        "Province",
-        data?.options.provinces ?? [],
-        "",
-        "All provinces",
-      )}
-      {select(
-        "lgu_type",
-        "LGU type",
-        data?.options.types ?? [],
-        "",
-        "All types",
-      )}
-      {select("result", "Screening result", results, results[0])}
-      {select("sort", "Order by", orders, orders[0])}
+      {select("year", "Review period", options?.years ?? [2019, 2020, 2021, 2022, 2023, 2024, 2025], year)}
+      {select("region", "Region", options?.regions ?? [], q.get("region") ?? "", "All regions")}
+      {select("province", "Province", options?.provinces ?? [], q.get("province") ?? "", "All provinces")}
+      {select("lgu_type", "LGU type", options?.types ?? [], q.get("lgu_type") ?? "", "All types")}
+      {select("result", "Screening result", results, currentResult)}
+      {select("sort", "Order by", orders, order)}
     </>
   );
 
-  const activeChips: { key: string; label: string; value: string }[] = [];
-  if (q.get("decline") === "true") {
-    activeChips.push({
-      key: "decline",
-      label: "Queue",
-      value: "Fell below 50% in the latest year",
-    });
-  }
-  for (const [key, label] of [
-    ["region", "Region"],
-    ["province", "Province"],
-    ["lgu_type", "Type"],
-    ["q", "Search"],
-  ] as const) {
-    const val = q.get(key);
-    if (val) activeChips.push({ key, label, value: val });
-  }
+  const cohorts = population && [
+    { label: "Flagged", count: population.counts.meets, target: flagged },
+    { label: "Outside rule", count: population.counts.outside ?? population.counts.assessable - population.counts.meets, target: outside },
+    { label: "Unable to assess", count: population.counts.unable, target: unable },
+    { label: "Assessable", count: population.counts.assessable, target: assessable },
+    { label: "All observed", count: population.population, target: all },
+    { label: decline, count: population.decline_count ?? 0, target: decline },
+  ];
+  const total = data?.matched_rows ?? data?.total ?? 0;
+  const totalPages = data ? Math.max(1, Math.ceil(total / data.page_size)) : 1;
+  const relativeSort = order === orders[1];
 
-  const showScreeningCol =
-    currentResult !== "Meets review rule" || q.get("decline") === "true";
-
-  const queueTitle =
-    q.get("decline") === "true"
-      ? "Fell below 50%"
-      : currentResult === "Meets review rule"
-        ? "Flagged LGUs (<50% both years)"
-        : currentResult === "Unable to assess"
-          ? "Filing exceptions"
-          : currentResult === "Does not meet review rule"
-            ? "LGUs outside review rule"
-            : "All assessable & observed LGUs";
-
-  const totalPages = data
-    ? Math.max(1, Math.ceil(data.total / data.page_size))
-    : 1;
-
-  const agendaMix = data
-    ? [
-        {
-          id: "meets",
-          label: "Flagged (<50% both)",
-          value: data.counts.meets,
-          color: "#d97706",
-          target: "Meets review rule",
-        },
-        {
-          id: "clear",
-          label: "Outside rule",
-          value: Math.max(0, data.counts.assessable - data.counts.meets),
-          color: "#cbd5e1",
-          target: "Does not meet review rule",
-        },
-        {
-          id: "unable",
-          label: "Exceptions",
-          value: data.counts.unable,
-          color: "#0f766e",
-          target: "Unable to assess",
-        },
-      ]
-    : [];
-  const agendaPop = data?.population || 0;
-
-  const gapRows = (data?.rows ?? [])
-    .filter(
-      (r) =>
-        typeof r["Program gap (PHP)"] === "number" &&
-        Number(r["Program gap (PHP)"]) > 0,
-    )
-    .slice(0, 6);
-
-  const nameCounts = new Map<string, number>();
-  for (const r of gapRows) {
-    const key = String(r["LGU NAME"] ?? "");
-    nameCounts.set(key, (nameCounts.get(key) ?? 0) + 1);
-  }
-  const gapBarLabels = gapRows.map((r) => {
-    const base = String(r["LGU NAME"] ?? "");
-    return (nameCounts.get(base) ?? 0) > 1
-      ? `${base} (${String(r.PROVINCE ?? "")})`
-      : base;
-  });
-
-  const typeCounts = new Map<string, number>();
-  if (gapRows.length === 0 && data?.rows.length) {
-    for (const r of data.rows) {
-      const k = String(r["LGU TYPE"] ?? r.REGION ?? "Unknown");
-      typeCounts.set(k, (typeCounts.get(k) ?? 0) + 1);
-    }
-  }
-  const typeEntries = Array.from(typeCounts.entries()).sort(
-    (a, b) => b[1] - a[1],
+  const rankingNote = (
+    <p><strong>Program gap (PHP)</strong> ranks the largest peso difference. <strong>Gap / ARI (%)</strong> ranks gaps against same-year regular income. Unavailable ARI sorts last.</p>
   );
 
   return (
-    <section aria-label="LGU screening">
+    <section className="agenda" aria-label="LGU screening">
       <PageHeader
         title="LGU screening"
-        subtitle={
-          <>
-            <span>FY{year - 1}–FY{year}</span>
-            {data && (
-              <>
-                <span>·</span>
-                <span>{num.format(data.population)} LGUs in scope</span>
-              </>
-            )}
-          </>
-        }
-        badge={
-          year === 2025 ? (
-            <span className="badge badge-info">Preliminary</span>
-          ) : undefined
-        }
-        actions={
-          <>
-            {ready && (
-              <Button asChild>
-                <a href={"/api/agenda.csv" + search}>
-                  <ArrowDownToLine aria-hidden="true" /> Export filtered agenda
-                </a>
-              </Button>
-            )}
-          </>
-        }
+        authority={<AuthorityTag>Local LDRRMF · LDRRMC pre-budget hearing review</AuthorityTag>}
+        period={`FY${year - 1}–FY${year}`}
+        badge={year === 2025 ? <span className="badge badge-info">Preliminary</span> : undefined}
+        subtitle="The published rule flags LGUs with reported program utilization below 50% in both years."
+        actions={data && (
+          current.legacyAssessable ? (
+            <Button disabled={exporting} onClick={async () => {
+              setExporting(true);
+              setExportError("");
+              try {
+                await exportLegacyAssessable(query, year);
+              } catch {
+                setExportError("The filtered agenda could not be exported. Try again.");
+              } finally {
+                setExporting(false);
+              }
+            }}>
+              <ArrowDownToLine aria-hidden="true" /> {exporting ? "Preparing CSV…" : "Export filtered agenda"}
+            </Button>
+          ) : (
+            <Button asChild>
+              <a href={"/api/agenda.csv" + (query ? "?" + query : "")}>
+                <ArrowDownToLine aria-hidden="true" /> Export filtered agenda
+              </a>
+            </Button>
+          )
+        )}
       />
+      {exportError && <p role="alert">{exportError}</p>}
 
       <Dialog.Root open={sheet} onOpenChange={setSheet}>
         <Dialog.Trigger asChild>
@@ -339,445 +431,158 @@ export default function Agenda() {
           <Dialog.Content aria-describedby={undefined} className="drawer">
             <div className="drawer-head">
               <Dialog.Title>Agenda filters</Dialog.Title>
-              <Dialog.Close
-                className="spotlight-close"
-                aria-label="Close filters"
-              >
+              <Dialog.Close className="spotlight-close" aria-label="Close filters">
                 <X size={15} />
               </Dialog.Close>
             </div>
             {filterControls}
+            <div className="agenda-filter-note">{rankingNote}</div>
             {q.size > 0 && (
-              <a
-                className="filter-reset"
-                href="/agenda"
-                onClick={() => setSheet(false)}
-              >
+              <a className="filter-reset" href="/agenda" onClick={() => setSheet(false)}>
                 <RotateCcw size={14} aria-hidden="true" /> Reset filters
               </a>
             )}
-            <Dialog.Close asChild>
-              <Button>View agenda</Button>
-            </Dialog.Close>
+            <Dialog.Close asChild><Button>View agenda</Button></Dialog.Close>
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>
 
       <div className="filter-bar filter-bar-agenda" aria-label="Agenda filters">
         {filterControls}
-        {q.size > 0 && (
-          <div className="filter-bar-actions">
+        <div className="agenda-filter-note">
+          {rankingNote}
+          {q.size > 0 && (
             <a className="filter-reset" href="/agenda">
               <RotateCcw size={14} aria-hidden="true" /> Reset filters
             </a>
-          </div>
-        )}
+          )}
+        </div>
       </div>
 
-      {error ? (
-        <ErrorState
-          message={error}
-          onRetry={() => setAttempt(attempt + 1)}
-          extra={<a href="/agenda">Reset filters</a>}
-        />
-      ) : !data || !ready ? (
+      {population && cohorts && (
+        <>
+          <div className="agenda-population" aria-label="Screening population" aria-live="polite">
+            <span>Assessable <strong>{num.format(population.counts.assessable)}</strong></span>
+            <span>Meets rule <strong>{num.format(population.counts.meets)}</strong> ({share(population.counts.meets, population.counts.assessable)} of assessable)</span>
+            <span>Unable to assess <strong>{num.format(population.counts.unable)}</strong> ({share(population.counts.unable, population.population)} of observed)</span>
+            <strong>{data ? `Showing ${num.format(total)} matched` : "Updating matched cases…"}</strong>
+          </div>
+
+          <div className="segmented-tabs agenda-cohorts" role="group" aria-label="Screening scope">
+            {cohorts.map(({ label, count, target }) => (
+              <button
+                key={target}
+                type="button"
+                className="segmented-tab"
+                aria-pressed={currentResult === target}
+                onClick={() => change("result", target)}
+              >
+                {label} <span className="segmented-count">{num.format(count)}</span>
+              </button>
+            ))}
+          </div>
+
+        </>
+      )}
+
+      {current?.error ? (
+        <ErrorState message={current.error} onRetry={() => setAttempt((a) => a + 1)} extra={<a href="/agenda">Reset filters</a>} />
+      ) : !data ? (
         <LoadingState label="Loading LGU screening…" />
       ) : (
         <>
-          <div className="visual-card-grid" aria-label="Agenda visual summary">
-            <section className="visual-card">
-              <div className="visual-card-head">
-                <h2>Screening mix</h2>
-                <span className="visual-card-meta">
-                  {num.format(data.population)} in scope · click slice to filter
-                </span>
-              </div>
-              <div className="visual-donut-layout">
-                <div className="chart-frame" style={{ flex: "0 0 auto" }}>
-                  <PieChart
-                    width={116}
-                    height={116}
-                    hideLegend
-                    skipAnimation
-                    margin={{ top: 4, right: 4, bottom: 4, left: 4 }}
-                    series={[
-                      {
-                        data: agendaMix.filter((item) => item.value > 0),
-                        innerRadius: 30,
-                        outerRadius: 52,
-                        paddingAngle: 2,
-                        cornerRadius: 3,
-                        highlightScope: { fade: "global", highlight: "item" },
-                      },
-                    ]}
-                    onItemClick={(_, item) => {
-                      const activeSlices = agendaMix.filter(
-                        (slice) => slice.value > 0,
-                      );
-                      const chosen = activeSlices[item.dataIndex];
-                      if (chosen) change("result", chosen.target);
-                    }}
-                  />
-                </div>
-                <ul className="visual-donut-legend">
-                  {agendaMix.map((item) => (
-                    <li key={item.id}>
-                      <span
-                        className="visual-legend-dot"
-                        style={{ backgroundColor: item.color }}
-                      />
-                      <span>{item.label}</span>
-                      <strong>
-                        {num.format(item.value)} (
-                        {agendaPop
-                          ? ((100 * item.value) / agendaPop).toFixed(1)
-                          : "0.0"}
-                        %)
-                      </strong>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </section>
-
-            <section className="visual-card">
-              <div className="visual-card-head">
-                <h2>
-                  {gapRows.length > 0
-                    ? "Top gaps in view"
-                    : "Current view breakdown"}
-                </h2>
-                <span className="visual-card-meta">
-                  {gapRows.length > 0
-                    ? "Click bar to open LGU brief"
-                    : "Visible rows by LGU type"}
-                </span>
-              </div>
-              {gapRows.length > 0 ? (
-                <div className="chart-frame">
-                  <BarChart
-                    height={146}
-                    layout="horizontal"
-                    hideLegend
-                    borderRadius={4}
-                    grid={{ vertical: true }}
-                    margin={{ left: 4, right: 16, top: 6, bottom: 20 }}
-                    skipAnimation
-                    yAxis={[
-                      {
-                        scaleType: "band",
-                        data: gapBarLabels,
-                        width: 118,
-                      },
-                    ]}
-                    xAxis={[
-                      {
-                        min: 0,
-                        valueFormatter: (v: number | null) =>
-                          v == null ? "" : compactPesos.format(v),
-                      },
-                    ]}
-                    series={[
-                      {
-                        data: gapRows.map((r) =>
-                          Number(r["Program gap (PHP)"] ?? 0),
-                        ),
-                        label: "Program gap",
-                        color: "#1d4ed8",
-                        valueFormatter: (v) =>
-                          v == null ? "N/A" : pesos.format(v),
-                      },
-                    ]}
-                    onItemClick={(_, item) => {
-                      const row = gapRows[item.dataIndex];
-                      if (row) {
-                        navigate(
-                          "/brief?id=" +
-                            encodeURIComponent(String(row.case_id)),
-                        );
-                      }
-                    }}
-                  />
-                </div>
-              ) : typeEntries.length > 0 ? (
-                <div className="chart-frame">
-                  <BarChart
-                    height={146}
-                    layout="horizontal"
-                    hideLegend
-                    borderRadius={4}
-                    grid={{ vertical: true }}
-                    margin={{ left: 4, right: 16, top: 6, bottom: 20 }}
-                    skipAnimation
-                    yAxis={[
-                      {
-                        scaleType: "band",
-                        data: typeEntries.map(([label]) => label),
-                        width: 112,
-                      },
-                    ]}
-                    xAxis={[{ min: 0 }]}
-                    series={[
-                      {
-                        data: typeEntries.map(([, n]) => n),
-                        label: "Visible rows",
-                        color: "#0f766e",
-                      },
-                    ]}
-                  />
-                </div>
-              ) : (
-                <p className="muted" style={{ fontSize: 12.5, margin: 0 }}>
-                  No rows in current filter view.
-                </p>
-              )}
-            </section>
-          </div>
-
-          <div className="queue-bar" aria-label="Queue scope and progress">
-            <div
-              className="segmented-tabs"
-              role="group"
-              aria-label="Screening scope"
-            >
-              {[
-                {
-                  metric: "meets",
-                  n: data.counts.meets,
-                  label: "Flagged",
-                  target: "Meets review rule",
-                  active:
-                    q.get("decline") !== "true" &&
-                    currentResult === "Meets review rule",
-                },
-                {
-                  metric: "assessable",
-                  n: data.counts.assessable,
-                  label: "All assessable",
-                  target: "All results",
-                  active:
-                    q.get("decline") !== "true" &&
-                    currentResult === "All results",
-                },
-                {
-                  metric: "unable",
-                  n: data.counts.unable,
-                  label: "Exceptions",
-                  target: "Unable to assess",
-                  active:
-                    q.get("decline") !== "true" &&
-                    currentResult === "Unable to assess",
-                },
-              ].map(({ metric, n, label, target, active }) => (
-                <button
-                  key={label}
-                  type="button"
-                  data-metric={metric}
-                  className={
-                    active ? "segmented-tab is-active" : "segmented-tab"
-                  }
-                  aria-pressed={active}
-                  onClick={() => change("result", target)}
-                >
-                  <span>{label}</span>
-                  <span className="segmented-count">
-                    {num.format(Number(n))}
-                  </span>
-                </button>
-              ))}
-              {typeof data.decline_count === "number" &&
-                data.decline_count > 0 && (
-                  <button
-                    type="button"
-                    data-metric="declines"
-                    className={
-                      q.get("decline") === "true"
-                        ? "segmented-tab is-active"
-                        : "segmented-tab"
-                    }
-                    aria-pressed={q.get("decline") === "true"}
-                    onClick={toggleDeclines}
-                  >
-                    <span>Fell below 50%</span>
-                    <span className="segmented-count">
-                      {num.format(data.decline_count)}
-                    </span>
-                  </button>
-                )}
-            </div>
-
-          </div>
-
-          {activeChips.length > 0 && (
-            <div className="chip-row" aria-label="Active filters">
-              {activeChips.map((chip) => (
-                <button
-                  key={chip.key}
-                  type="button"
-                  className="chip"
-                  onClick={() => change(chip.key, "")}
-                >
-                  {chip.label}: {chip.value} <X size={13} aria-hidden="true" />
-                </button>
-              ))}
-            </div>
-          )}
-
-          {data.total === 0 ? (
-            <EmptyState
-              message="No LGUs match these filters."
-              action={
-                q.size > 0 ? (
-                  <a className="btn" href="/agenda">
-                    Reset filters
-                  </a>
-                ) : undefined
-              }
-            />
+          {!selected ? (
+            <EmptyState message="No LGUs match these filters." action={<a className="btn" href="/agenda">Reset filters</a>} />
           ) : (
-            <div className="data-table-card">
-              <div className="data-table-head">
-                <h2>{queueTitle}</h2>
-                <span className="data-table-meta">
-                  {num.format(data.total)} LGUs
-                </span>
-              </div>
-
-              <div
-                className="table-scroll"
-                role="region"
-                aria-label="Meeting agenda"
-                tabIndex={0}
-              >
-                <table>
-                  <thead>
-                    <tr>
-                      <th>LGU</th>
-                      <th className="numeric">FY{year - 1} spent</th>
-                      <th className="numeric">FY{year} spent</th>
-                      <th className="numeric">Program gap</th>
-                      {showScreeningCol && <th>Screening</th>}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.rows.map((r) => (
-                      <tr key={String(r.case_id)}>
-                        <td>
-                          <a
-                            className="case-link"
-                            href={
-                              "/brief?id=" + encodeURIComponent(String(r.case_id))
-                            }
-                          >
-                            {r["LGU NAME"]}
-                            <ArrowUpRight size={13} aria-hidden="true" />
-                          </a>
-                          <small>
-                            {r.PROVINCE} · {r.REGION} · {r["LGU TYPE"]}
-                          </small>
-                        </td>
-                        <td className="numeric">
-                          {rate(r["Earlier %"])}
-                          <UtilMeter
-                            pct={
-                              r["Earlier %"] == null
-                                ? null
-                                : Number(r["Earlier %"])
-                            }
-                          />
-                        </td>
-                        <td className="numeric">
-                          {rate(r["Latest %"])}
-                          <UtilMeter
-                            pct={
-                              r["Latest %"] == null
-                                ? null
-                                : Number(r["Latest %"])
-                            }
-                          />
-                        </td>
-                        <td className="numeric">
-                          <strong>
-                            {r["Program gap (PHP)"] == null
-                              ? "N/A"
-                              : pesos.format(Number(r["Program gap (PHP)"]))}
-                          </strong>
-                          <small>
-                            {r["Gap / ARI (%)"] == null
-                              ? "ARI unavailable"
-                              : Number(r["Gap / ARI (%)"]).toFixed(2) +
-                                "% of ARI"}
-                          </small>
-                          {!showScreeningCol &&
-                            r["Statutory flags"] &&
-                            String(r["Statutory flags"])
-                              .split("; ")
-                              .map((flag) => (
-                                <small key={flag}>{flag}</small>
-                              ))}
-                        </td>
-                        {showScreeningCol && (
-                          <td>
-                            <ScreeningBadge
-                              result={r.Result}
-                              flags={r["Statutory flags"]}
-                            />
-                            {r.Result === "Unable to assess" && r.Reason && (
-                              <small
-                                title={String(r.Reason)}
-                                style={{
-                                  display: "-webkit-box",
-                                  WebkitLineClamp: 2,
-                                  WebkitBoxOrient: "vertical",
-                                  overflow: "hidden",
-                                  maxWidth: "28ch",
+            <div className="queue-inspector-grid">
+              <div className="data-table-card">
+                <div className="table-scroll" role="region" aria-label="Meeting agenda" tabIndex={0}>
+                  <table>
+                    <thead>
+                      <tr>
+                        <th scope="col">LGU</th>
+                        <th scope="col" className="numeric">FY{year - 1} reported</th>
+                        <th scope="col" className="numeric">FY{year} reported</th>
+                        <th scope="col" className="numeric">{relativeSort ? orders[1] : "Program gap"}</th>
+                        <th scope="col">Screening</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {data.rows.map((row) => {
+                        const gap = row["Program gap (PHP)"];
+                        const ari = row["Gap / ARI (%)"];
+                        const isSelected = row.case_id === selected.case_id;
+                        return (
+                          <tr key={row.case_id} className={isSelected ? "queue-row-selected" : undefined} onClick={() => selectRow(row)}>
+                            <td>
+                              <button
+                                ref={(node) => {
+                                  if (node) rowButtons.current.set(row.case_id, node);
+                                  else rowButtons.current.delete(row.case_id);
+                                }}
+                                type="button"
+                                className="case-link queue-case-button"
+                                aria-pressed={isSelected}
+                                onClick={(event) => {
+                                  event.stopPropagation();
+                                  selectRow(row);
                                 }}
                               >
-                                {r.Reason}
+                                {row["LGU NAME"]}
+                              </button>
+                              <small>{row.PROVINCE} · {row["LGU TYPE"]}</small>
+                            </td>
+                            <td className="numeric"><ReportedRate value={row["Earlier %"]} /></td>
+                            <td className="numeric"><ReportedRate value={row["Latest %"]} /></td>
+                            <td className="numeric">
+                              <strong>{relativeSort ? rate(ari, 2) : gap == null ? "N/A" : compactPesos.format(gap)}</strong>
+                              <small>{relativeSort
+                                ? gap == null ? "Gap unavailable" : compactPesos.format(gap)
+                                : ari == null ? "ARI unavailable" : `${rate(ari, 2)} of ARI`}
                               </small>
-                            )}
-                            {r["Statutory flags"] &&
-                              String(r["Statutory flags"])
-                                .split("; ")
-                                .map((flag) => (
-                                  <small key={flag}>{flag}</small>
-                                ))}
-                          </td>
-                        )}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-
-              <div className="table-footer">
-                <span>
-                  Showing {(page - 1) * data.page_size + 1}–
-                  {Math.min(page * data.page_size, data.total)} of{" "}
-                  {num.format(data.total)} LGUs
-                </span>
-                <div className="pager">
-                  <button
-                    type="button"
-                    className="btn btn-sm"
-                    disabled={page <= 1}
-                    onClick={() => change("page", String(page - 1))}
-                  >
-                    Previous
-                  </button>
+                            </td>
+                            <td><ScreeningBadge result={row.Result} flags={row["Statutory flags"]} /></td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+                <div className="table-footer">
                   <span>
-                    Page {page} of {totalPages}
+                    Showing {num.format((data.page - 1) * data.page_size + 1)}–
+                    {num.format(Math.min(data.page * data.page_size, total))} of {num.format(total)} LGUs
                   </span>
-                  <button
-                    type="button"
-                    className="btn btn-sm"
-                    disabled={page * data.page_size >= data.total}
-                    onClick={() => change("page", String(page + 1))}
-                  >
-                    Next
-                  </button>
+                  <div className="pager">
+                    <button type="button" className="btn btn-sm" disabled={data.page <= 1} onClick={() => change("page", String(data.page - 1))}>Previous</button>
+                    <span>Page {data.page} of {totalPages}</span>
+                    <button type="button" className="btn btn-sm" disabled={data.page >= totalPages} onClick={() => change("page", String(data.page + 1))}>Next</button>
+                  </div>
                 </div>
               </div>
+              <aside className="surface queue-inspector" aria-label="Selected LGU">
+                <h2>{selected["LGU NAME"]}</h2>
+                <CasePreview row={selected} year={year} order={order} result={currentResult} />
+              </aside>
+              <Dialog.Root open={previewOpen} onOpenChange={setPreviewOpen}>
+                <Dialog.Portal>
+                  <Dialog.Overlay className="overlay" />
+                  <Dialog.Content
+                    className="drawer queue-inspector-dialog"
+                    aria-describedby={undefined}
+                    onCloseAutoFocus={(event) => {
+                      event.preventDefault();
+                      mobileOpener.current?.focus();
+                    }}
+                  >
+                    <div className="drawer-head">
+                      <Dialog.Title>{selected["LGU NAME"]}</Dialog.Title>
+                      <Dialog.Close className="spotlight-close" aria-label="Close LGU preview"><X size={16} /></Dialog.Close>
+                    </div>
+                    <CasePreview row={selected} year={year} order={order} result={currentResult} />
+                  </Dialog.Content>
+                </Dialog.Portal>
+              </Dialog.Root>
             </div>
           )}
         </>

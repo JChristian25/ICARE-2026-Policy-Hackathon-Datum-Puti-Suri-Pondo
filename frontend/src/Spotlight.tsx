@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { ArrowUpRight, Search, X } from "lucide-react";
 import { navigate } from "./lib/router";
@@ -11,6 +11,7 @@ type SearchItem = {
   REGION: string;
   "LGU TYPE": string;
   Result: string;
+  "Statutory flags"?: string | null;
   "Earlier %": number | null;
   "Latest %": number | null;
   "Program gap (PHP)": number | null;
@@ -25,10 +26,10 @@ const pesos = new Intl.NumberFormat("en-PH", {
 
 export function activeYear(): number {
   const fromUrl = Number(new URLSearchParams(window.location.search).get("year"));
-  if (fromUrl >= 2019 && fromUrl <= 2025) return fromUrl;
+  if (Number.isInteger(fromUrl) && fromUrl >= 2019 && fromUrl <= 2025) return fromUrl;
   try {
     const saved = Number(sessionStorage.getItem("suri:year"));
-    if (saved >= 2019 && saved <= 2025) return saved;
+    if (Number.isInteger(saved) && saved >= 2019 && saved <= 2025) return saved;
   } catch {
     // Ignore storage unavailability.
   }
@@ -46,52 +47,59 @@ export default function Spotlight({
 }) {
   const [internalOpen, setInternalOpen] = useState(false);
   const open = controlledOpen ?? internalOpen;
-  const setOpen = (next: boolean | ((prev: boolean) => boolean)) => {
-    const resolved = typeof next === "function" ? next(open) : next;
-    if (onOpenChange) onOpenChange(resolved);
-    if (controlledOpen === undefined) setInternalOpen(resolved);
-  };
+  function setOpen(next: boolean) {
+    if (next) {
+      openerRef.current = document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+      setYear(activeYear());
+    } else {
+      setQuery("");
+      setResult(null);
+    }
+    onOpenChange?.(next);
+    if (controlledOpen === undefined) setInternalOpen(next);
+  }
 
   const [query, setQuery] = useState("");
-  const [items, setItems] = useState<SearchItem[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(false);
+  const [result, setResult] = useState<{
+    year: number;
+    query: string;
+    items: SearchItem[];
+    error?: boolean;
+  } | null>(null);
   const [active, setActive] = useState(0);
   const [year, setYear] = useState<number>(activeYear);
   const inputRef = useRef<HTMLInputElement>(null);
+  const openerRef = useRef<HTMLElement>(null);
+  const listId = useId();
+  const current = result?.year === year && result.query === query ? result : null;
+  const items = current?.items ?? [];
+  const loading = open && !current;
+  const optionId = (index: number) => `${listId}-option-${index}`;
 
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement | null;
-      const inInput =
-        target != null &&
-        (target.tagName === "INPUT" ||
-          target.tagName === "TEXTAREA" ||
-          target.tagName === "SELECT" ||
-          target.isContentEditable);
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
-        event.preventDefault();
-        setYear(activeYear());
-        setOpen((prev) => !prev);
-      } else if (!inInput && event.key === "/" && !event.metaKey && !event.ctrlKey) {
-        event.preventDefault();
-        setYear(activeYear());
-        setOpen(true);
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+  const onShortcut = useEffectEvent((event: KeyboardEvent) => {
+    const target = event.target;
+    const inInput = target instanceof HTMLElement &&
+      (target.matches("input, textarea, select") || target.isContentEditable);
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+      event.preventDefault();
+      setOpen(!open);
+    } else if (!open && !inInput && event.key === "/" && !event.metaKey && !event.ctrlKey) {
+      event.preventDefault();
+      setOpen(true);
+    }
   });
 
   useEffect(() => {
-    if (!open) {
-      setQuery("");
-      return;
-    }
-    setYear(activeYear());
+    const handleShortcut = (event: KeyboardEvent) => onShortcut(event);
+    window.addEventListener("keydown", handleShortcut);
+    return () => window.removeEventListener("keydown", handleShortcut);
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
     const controller = new AbortController();
-    setLoading(true);
-    setError(false);
     fetch(`/api/search?q=${encodeURIComponent(query)}&year=${year}`, {
       signal: controller.signal,
     })
@@ -101,19 +109,23 @@ export default function Spotlight({
       })
       .then((data) => {
         if (!controller.signal.aborted) {
-          setItems(data.items);
+          setResult({ year, query, items: data.items });
           setActive(0);
-          setLoading(false);
         }
       })
       .catch(() => {
         if (!controller.signal.aborted) {
-          setError(true);
-          setLoading(false);
+          setResult({ year, query, items: [], error: true });
         }
       });
     return () => controller.abort();
   }, [open, query, year]);
+
+  useEffect(() => {
+    if (open && !loading) {
+      document.getElementById(`${listId}-option-${active}`)?.scrollIntoView({ block: "nearest" });
+    }
+  }, [open, loading, listId, active]);
 
   function openCase(item: SearchItem) {
     setOpen(false);
@@ -129,7 +141,7 @@ export default function Spotlight({
       setActive((idx) =>
         items.length ? (idx - 1 + items.length) % items.length : 0,
       );
-    } else if (event.key === "Enter" && items[active]) {
+    } else if (event.key === "Enter" && !loading && items[active]) {
       event.preventDefault();
       openCase(items[active]);
     }
@@ -138,22 +150,18 @@ export default function Spotlight({
   return (
     <Dialog.Root
       open={open}
-      onOpenChange={(next) => {
-        if (next) setYear(activeYear());
-        else setQuery("");
-        setOpen(next);
-      }}
+      onOpenChange={setOpen}
     >
       {!hideTrigger && (
         <Dialog.Trigger asChild>
           <button
             type="button"
             className="spotlight-trigger brief-no-print"
-            aria-label="Quick jump to LGU brief"
+            aria-label="Search LGU (LDRRMF)…"
           >
             <span className="spotlight-trigger-inner">
               <Search size={14} aria-hidden="true" />
-              <span className="spotlight-trigger-text">Search LGU…</span>
+              <span className="spotlight-trigger-text">Search LGU (LDRRMF)…</span>
             </span>
             <kbd aria-hidden="true">⌘K</kbd>
           </button>
@@ -166,7 +174,16 @@ export default function Spotlight({
           aria-describedby={undefined}
           onOpenAutoFocus={(e) => {
             e.preventDefault();
+            openerRef.current ??= document.activeElement instanceof HTMLElement
+              ? document.activeElement
+              : null;
+            setYear(activeYear());
             inputRef.current?.focus();
+          }}
+          onCloseAutoFocus={(e) => {
+            e.preventDefault();
+            openerRef.current?.focus();
+            openerRef.current = null;
           }}
         >
           <div className="spotlight-head">
@@ -178,10 +195,18 @@ export default function Spotlight({
               ref={inputRef}
               type="search"
               className="spotlight-input"
-              aria-label="Search LGUs, provinces, or regions"
-              placeholder={`Jump to LGU brief in FY${year - 1}–FY${year}…`}
+              role="combobox"
+              aria-label="Search LGU (LDRRMF)…"
+              aria-autocomplete="list"
+              aria-expanded={open}
+              aria-controls={listId}
+              aria-activedescendant={items[active] ? optionId(active) : undefined}
+              placeholder="Search LGU (LDRRMF)…"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => {
+                setResult(null);
+                setQuery(e.target.value);
+              }}
               onKeyDown={handleKeyDown}
             />
             <Dialog.Close className="spotlight-close" aria-label="Close search">
@@ -196,16 +221,12 @@ export default function Spotlight({
             </span>
             <span>{items.length} shown</span>
           </div>
-          <div
-            className="spotlight-results"
-            role="listbox"
-            aria-label="Matching LGUs"
-          >
-            {error ? (
+          <div className="spotlight-results">
+            {current?.error ? (
               <p className="spotlight-empty" role="alert">
                 Could not search LGU filings right now.
               </p>
-            ) : loading && items.length === 0 ? (
+            ) : loading ? (
               <p className="spotlight-empty" role="status">
                 Searching filings…
               </p>
@@ -213,14 +234,17 @@ export default function Spotlight({
               <p className="spotlight-empty">
                 No LGUs in FY{year - 1}–FY{year} match “{query.trim()}”.
               </p>
-            ) : (
-              items.map((item, idx) => {
+            ) : null}
+            <div id={listId} role="listbox" aria-label="Matching LGUs" aria-busy={loading}>
+              {items.map((item, idx) => {
                 const isSelected = idx === active;
                 return (
                   <a
                     key={item.case_id}
                     href={"/brief?id=" + encodeURIComponent(item.case_id)}
+                    id={optionId(idx)}
                     role="option"
+                    tabIndex={-1}
                     aria-selected={isSelected}
                     className={
                       isSelected
@@ -240,7 +264,7 @@ export default function Spotlight({
                       </span>
                     </div>
                     <div className="spotlight-item-meta">
-                      <ScreeningBadge result={item.Result} />
+                      <ScreeningBadge result={item.Result} flags={item["Statutory flags"]} />
                       <span className="spotlight-gap">
                         {item["Program gap (PHP)"] == null
                           ? "Gap N/A"
@@ -249,8 +273,8 @@ export default function Spotlight({
                     </div>
                   </a>
                 );
-              })
-            )}
+              })}
+            </div>
           </div>
           <div className="spotlight-foot">
             <span>

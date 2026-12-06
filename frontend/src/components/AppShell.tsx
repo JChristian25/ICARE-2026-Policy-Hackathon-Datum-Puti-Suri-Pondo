@@ -14,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import Spotlight from "../Spotlight";
+import { AuthorityTag } from "./ui/StatusBadge";
 
 interface AppShellProps {
   path: string;
@@ -28,7 +29,7 @@ const disasterRoutes = [
 ];
 
 const referenceRoutes = [
-  { path: "/budget-flow", title: "Budget Flow", icon: Map },
+  { path: "/budget-flow", title: "Budget Flow", context: "FY2026 NTA", icon: Map },
   { path: "/coverage", title: "Panel coverage", icon: ChartNoAxesColumn },
   { path: "/sources", title: "Source filings", icon: Database },
 ];
@@ -47,7 +48,7 @@ function NavLinks({
   return (
     <>
       <div className="sidebar-group">
-        <span className="sidebar-group-label">Disaster fund</span>
+        <span className="sidebar-group-label">Local LDRRMF review</span>
         {disasterRoutes.map(({ path: routePath, title, icon: Icon }) => (
           <a
             key={routePath}
@@ -66,12 +67,12 @@ function NavLinks({
             aria-current="page"
           >
             <FileText size={15} aria-hidden="true" />
-            <span>LGU brief</span>
+            <span>LGU brief <AuthorityTag>Local LDRRMF</AuthorityTag></span>
           </span>
         )}
       </div>
       <div className="sidebar-group">
-        <span className="sidebar-group-label">National projects</span>
+        <span className="sidebar-group-label">Companion reference modules</span>
         <a
           href="/flood-contracts"
           className="sidebar-link"
@@ -81,7 +82,7 @@ function NavLinks({
           onClick={onSelect}
         >
           <Waves size={16} aria-hidden="true" />
-          <span>Flood contracts</span>
+          <span>Flood contracts <small>National DPWH</small></span>
         </a>
         {onContract && (
           <span
@@ -89,13 +90,10 @@ function NavLinks({
             aria-current="page"
           >
             <FileText size={15} aria-hidden="true" />
-            <span>Contract dossier</span>
+            <span>Contract dossier <AuthorityTag>National DPWH</AuthorityTag></span>
           </span>
         )}
-      </div>
-      <div className="sidebar-group">
-        <span className="sidebar-group-label">Allotment &amp; data</span>
-        {referenceRoutes.map(({ path: routePath, title, icon: Icon }) => (
+        {referenceRoutes.map(({ path: routePath, title, context, icon: Icon }) => (
           <a
             key={routePath}
             href={routePath}
@@ -104,7 +102,7 @@ function NavLinks({
             onClick={onSelect}
           >
             <Icon size={16} aria-hidden="true" />
-            <span>{title}</span>
+            <span>{title}{context && <small>{context}</small>}</span>
           </a>
         ))}
       </div>
@@ -141,12 +139,12 @@ export function AppShell({
         <button
           type="button"
           className="spotlight-trigger"
-          aria-label="Quick jump to LGU brief"
+          aria-label="Search LGU (LDRRMF)…"
           onClick={() => setSearchOpen(true)}
         >
           <span className="spotlight-trigger-inner">
             <Search size={14} aria-hidden="true" />
-            <span className="spotlight-trigger-text">Search LGU…</span>
+            <span className="spotlight-trigger-text">Search LGU (LDRRMF)…</span>
           </span>
           <kbd aria-hidden="true">⌘K</kbd>
         </button>
@@ -208,11 +206,11 @@ export function AppShell({
         <button
           type="button"
           className="mobile-search-btn"
-          aria-label="Quick jump to LGU brief"
+          aria-label="Search LGU (LDRRMF)…"
           onClick={() => setSearchOpen(true)}
         >
           <Search size={15} aria-hidden="true" />
-          <span className="mobile-search-label">Search LGU</span>
+          <span className="mobile-search-label">Search LGU (LDRRMF)…</span>
         </button>
       </header>
 

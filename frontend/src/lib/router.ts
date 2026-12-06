@@ -3,6 +3,43 @@ import { useEffect, useState } from "react";
 const LOCATION_EVENT = "suri:location";
 const AGENDA_KEY = "suri:lastAgenda";
 const FLOOD_KEY = "suri:lastFloodDocket";
+const AGENDA_SELECTION_KEY = "suri:agendaSelection";
+const FLOOD_SELECTION_KEY = "suri:floodSelection";
+
+function rememberSelection(key: string, id: string | null) {
+  try {
+    if (id === null) sessionStorage.removeItem(key);
+    else sessionStorage.setItem(key, id);
+  } catch {
+    // Storage may be unavailable in private contexts.
+  }
+}
+
+function consumeSelection(key: string): string | null {
+  try {
+    const id = sessionStorage.getItem(key);
+    sessionStorage.removeItem(key);
+    return id;
+  } catch {
+    return null;
+  }
+}
+
+export function rememberAgendaSelection(caseId: string | null) {
+  rememberSelection(AGENDA_SELECTION_KEY, caseId);
+}
+
+export function consumeAgendaSelection(): string | null {
+  return consumeSelection(AGENDA_SELECTION_KEY);
+}
+
+export function rememberFloodSelection(contractId: string | null) {
+  rememberSelection(FLOOD_SELECTION_KEY, contractId);
+}
+
+export function consumeFloodSelection(): string | null {
+  return consumeSelection(FLOOD_SELECTION_KEY);
+}
 
 export type LocationState = {
   pathname: string;
