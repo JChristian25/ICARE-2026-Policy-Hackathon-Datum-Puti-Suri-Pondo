@@ -105,16 +105,75 @@ h2 {
   box-shadow: var(--apple-shadow-hover);
 }
 
+[data-slot="button"],
+.btn,
+a.btn {
+  transition:
+    background-color 150ms var(--apple-ease-spring),
+    border-color 150ms var(--apple-ease-spring),
+    color 150ms var(--apple-ease-spring),
+    box-shadow 150ms var(--apple-ease-spring),
+    transform 110ms var(--apple-ease-spring);
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  .btn:active,
+  .btn:not(:disabled):active,
   a.btn:active,
-  [data-slot="button"]:active,
+  [data-slot="button"]:not(:disabled):active,
   .overview-cutoff-tile:active,
   .segmented-tab:active,
   .ui-tabs-tab:active,
   .segmented-control > button:active,
-  .overview-segmented .ui-tabs-tab:active {
-    transform: scale(0.985);
+  .overview-segmented .ui-tabs-tab:active,
+  .sim-presets button:active,
+  .sim-basis-card:active,
+  .hearing-shortlist-row:active,
+  .bf-layer-switch button:active,
+  .flood-threshold button:active {
+    transform: scale(0.978);
+  }
+
+  /* Directional icon micro-nudges without moving the control hit-box */
+  [data-slot="button"] svg,
+  .btn svg,
+  .overview-more svg,
+  .brief-back svg,
+  .spotlight-item svg,
+  .hearing-row-chevron {
+    transition: transform 160ms var(--apple-ease-spring);
+  }
+
+  [data-slot="button"]:not(:disabled):hover svg.lucide-arrow-right,
+  [data-slot="button"]:not(:disabled):focus-visible svg.lucide-arrow-right,
+  [data-slot="button"]:not(:disabled):hover svg.lucide-chevron-right,
+  [data-slot="button"]:not(:disabled):focus-visible svg.lucide-chevron-right,
+  .btn:not(:disabled):hover svg.lucide-arrow-right,
+  .btn:not(:disabled):focus-visible svg.lucide-arrow-right,
+  .btn:not(:disabled):hover svg.lucide-chevron-right,
+  .btn:not(:disabled):focus-visible svg.lucide-chevron-right,
+  .overview-more:hover svg.lucide-arrow-right,
+  .overview-more:focus-visible svg.lucide-arrow-right,
+  .hearing-shortlist-row:hover .hearing-row-chevron,
+  .hearing-shortlist-row:focus-visible .hearing-row-chevron {
+    transform: translateX(2.5px);
+  }
+
+  .spotlight-item:hover svg.lucide-arrow-up-right,
+  .spotlight-item-active svg.lucide-arrow-up-right {
+    transform: translate(2px, -2px);
+  }
+
+  [data-slot="button"]:not(:disabled):hover svg.lucide-arrow-left,
+  [data-slot="button"]:not(:disabled):focus-visible svg.lucide-arrow-left,
+  [data-slot="button"]:not(:disabled):hover svg.lucide-chevron-left,
+  [data-slot="button"]:not(:disabled):focus-visible svg.lucide-chevron-left,
+  .btn:not(:disabled):hover svg.lucide-arrow-left,
+  .btn:not(:disabled):focus-visible svg.lucide-arrow-left,
+  .btn:not(:disabled):hover svg.lucide-chevron-left,
+  .btn:not(:disabled):focus-visible svg.lucide-chevron-left,
+  .brief-back:hover svg.lucide-arrow-left,
+  .brief-back:focus-visible svg.lucide-arrow-left {
+    transform: translateX(-2.5px);
   }
 }
 
@@ -180,9 +239,56 @@ h2 {
   box-shadow: var(--apple-shadow-float);
 }
 
+.ui-popover,
+.hearing-formats {
+  transform-origin: var(--radix-popover-content-transform-origin, top right);
+}
+
 .ui-tooltip {
   border-radius: 8px;
   box-shadow: 0 8px 22px -6px rgb(15 23 42 / 0.28);
+  transform-origin: var(--radix-tooltip-content-transform-origin, center bottom);
+}
+
+@keyframes overlay-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes overlay-spring-in {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.ui-popover[data-state="open"],
+.hearing-formats[data-state="open"] {
+  animation: overlay-fade-in 120ms ease-out both;
+}
+
+.ui-tooltip[data-state="delayed-open"] {
+  animation: overlay-fade-in 90ms ease-out both;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ui-popover[data-state="open"],
+  .hearing-formats[data-state="open"] {
+    animation: overlay-spring-in 210ms ease-out both;
+    animation: overlay-spring-in 210ms linear(0, 0.45 18%, 1.03 52%, 0.995 78%, 1) both;
+  }
+
+  .ui-tooltip[data-state="delayed-open"] {
+    animation: overlay-spring-in 140ms var(--apple-ease-spring) both;
+  }
 }
 
 /* Tables: sticky opaque headers, gentle striping, crisp hover, tabular digits */

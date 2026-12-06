@@ -794,7 +794,7 @@ button.summary-cell:hover .summary-arrow {
 .util-meter-fill {
   height: 100%;
   border-radius: var(--radius-pill);
-  transition: width 260ms var(--ease-out);
+  transition: background-color 220ms ease-out;
 }
 .util-meter-warn {
   background: var(--warn-bar);
@@ -818,6 +818,16 @@ button.summary-cell:hover .summary-arrow {
   left: 50%;
   width: 1.5px;
   background: rgba(17, 24, 39, 0.3);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .util-meter-fill {
+    transition:
+      width 240ms var(--apple-ease-spring, cubic-bezier(0.22, 1, 0.36, 1)),
+      background-color 220ms ease-out;
+  }
+  .util-meter-cutoff {
+    transition: left 200ms var(--apple-ease-spring, cubic-bezier(0.22, 1, 0.36, 1));
+  }
 }
 
 /* ==========================================================================
@@ -1846,16 +1856,23 @@ th small {
   }
 
   .btn,
+  [data-slot="button"],
   .sidebar-link,
   .summary-cell,
   .summary-arrow,
   .chip,
   .spotlight-trigger,
   .util-meter-fill,
+  .util-meter-cutoff,
   .segmented-tab,
   .ui-tabs-tab,
-  .segmented-control > button {
-    transition: none !important;
+  .segmented-control > button,
+  .sim-presets button,
+  .sim-basis-card,
+  .overview-cutoff-tile,
+  .hearing-shortlist-row {
+    transition-property: color, background-color, border-color, opacity, box-shadow !important;
+    transition-duration: 100ms !important;
   }
 }
 
