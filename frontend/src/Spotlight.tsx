@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { ArrowUpRight, Search, X } from "lucide-react";
-import { navigate } from "./lib/router";
+import { caseHref, navigate } from "./lib/router";
 import { ScreeningBadge } from "./components/ui/StatusBadge";
 
 type SearchItem = {
@@ -129,7 +129,7 @@ export default function Spotlight({
 
   function openCase(item: SearchItem) {
     setOpen(false);
-    navigate("/brief?id=" + encodeURIComponent(item.case_id));
+    navigate(caseHref(item.case_id));
   }
 
   function handleKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
@@ -189,7 +189,7 @@ export default function Spotlight({
           <div className="spotlight-head">
             <Search size={17} aria-hidden="true" className="spotlight-icon" />
             <Dialog.Title className="sr-only">
-              Jump to an LGU fiscal brief
+              Find an LGU case
             </Dialog.Title>
             <input
               ref={inputRef}
@@ -241,7 +241,7 @@ export default function Spotlight({
                 return (
                   <a
                     key={item.case_id}
-                    href={"/brief?id=" + encodeURIComponent(item.case_id)}
+                    href={caseHref(item.case_id)}
                     id={optionId(idx)}
                     role="option"
                     tabIndex={-1}
@@ -281,7 +281,7 @@ export default function Spotlight({
               <kbd>↑</kbd> <kbd>↓</kbd> navigate
             </span>
             <span>
-              <kbd>↵</kbd> open fiscal brief
+              <kbd>↵</kbd> open case
             </span>
             <span>
               <kbd>Esc</kbd> close

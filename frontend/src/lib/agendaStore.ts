@@ -1,0 +1,353 @@
+import { useSyncExternalStore } from "react";
+import type { StructuredPrompt } from "./types";
+
+const AGENDA_STORAGE_KEY = "suri_pondo_hearing_agenda_v1";
+const COMPARE_STORAGE_KEY = "suri_pondo_compare_v1";
+
+export interface AgendaCaseItem {
+  caseId: string;
+  year: number;
+  lguName: string;
+  province: string;
+  region: string;
+  lguType: string;
+  result: string;
+  earlierPct: number | null;
+  latestPct: number | null;
+  programGapPhp: number | null;
+  gapAriPct: number | null;
+  gapPerResidentPhp: number | null;
+  population: number | null;
+  populationYear: number | null;
+  statutoryFlags: string[];
+  summaryFinding: string;
+  selectedQuestionIds: string[];
+  customQuestions: string[];
+  selectedRequestIds: string[];
+  customRequests: string[];
+  notes: string;
+  recommendedQuestions?: StructuredPrompt[];
+  recommendedRequests?: StructuredPrompt[];
+  sources?: string[];
+  addedAt: string;
+}
+
+export interface InfrastructureAgendaItem {
+  contractId: string;
+  fiscalYear: number;
+  projectDescription: string;
+  location: string;
+  implementingOffice: string;
+  signal: string;
+  contractCostPhp: number | null;
+  maxVarianceDays: number | null;
+  awardRatioPct: number | null;
+  selectedQuestionIds: string[];
+  customQuestions: string[];
+  selectedRequestIds: string[];
+  customRequests: string[];
+  notes: string;
+  addedAt: string;
+}
+
+export interface HearingAgendaState {
+  meetingTitle: string;
+  chairOffice: string;
+  meetingDate: string;
+  preparedBy: string;
+  openingNote: string;
+  localCases: AgendaCaseItem[];
+  nationalContracts: InfrastructureAgendaItem[];
+  compareIds: string[];
+}
+
+function defaultState(): HearingAgendaState {
+  return {
+    meetingTitle: "Pre-Budget LDRRMF Utilization & Documentary Review Hearing",
+    chairOffice: "Local Disaster Risk Reduction and Management Council (LDRRMC) Secretariat",
+    meetingDate: "",
+    preparedBy: "",
+    openingNote:
+      "Screening flags indicate low reported expenditure or filing exceptions requiring documentary verification. They do not establish legal noncompliance or misuse of funds.",
+    localCases: [],
+    nationalContracts: [],
+    compareIds: [],
+  };
+}
+
+function loadInitialState(): HearingAgendaState {
+  const base = defaultState();
+  try {
+    const raw = window.localStorage.getItem(AGENDA_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<HearingAgendaState>;
+      if (typeof parsed.meetingTitle === "string") base.meetingTitle = parsed.meetingTitle;
+      if (typeof parsed.chairOffice === "string") base.chairOffice = parsed.chairOffice;
+      if (typeof parsed.meetingDate === "string") base.meetingDate = parsed.meetingDate;
+      if (typeof parsed.preparedBy === "string") base.preparedBy = parsed.preparedBy;
+      if (typeof parsed.openingNote === "string") base.openingNote = parsed.openingNote;
+      if (Array.isArray(parsed.localCases)) base.localCases = parsed.localCases;
+      if (Array.isArray(parsed.nationalContracts)) base.nationalContracts = parsed.nationalContracts;
+    }
+  } catch {
+    // Ignore storage read errors in restricted contexts.
+  }
+  try {
+    const rawCmp = window.sessionStorage.getItem(COMPARE_STORAGE_KEY);
+    if (rawCmp) {
+      const parsedCmp = JSON.parse(rawCmp);
+      if (Array.isArray(parsedCmp)) {
+        base.compareIds = parsedCmp.filter((x): x is string => typeof x === "string").slice(0, 4);
+      }
+    }
+  } catch {
+    // Ignore sessionStorage errors.
+  }
+  return base;
+}
+
+let state: HearingAgendaState =
+  typeof window !== "undefined" ? loadInitialState() : defaultState();
+
+const listeners = new Set<() => void>();
+
+function persistAndNotify() {
+  try {
+    const { compareIds: _cmp, ...agendaOnly } = state;
+    window.localStorage.setItem(AGENDA_STORAGE_KEY, JSON.stringify(agendaOnly));
+  } catch {
+    // Storage may be full or restricted.
+  }
+  try {
+    window.sessionStorage.setItem(COMPARE_STORAGE_KEY, JSON.stringify(state.compareIds));
+  } catch {
+    // Storage may be restricted.
+  }
+  for (const listener of listeners) listener();
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+function getSnapshot(): HearingAgendaState {
+  return state;
+}
+
+export function useHearingAgenda(): HearingAgendaState {
+  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+}
+
+export const agendaStore = {
+  getState: getSnapshot,
+
+  updateMetadata(
+    patch: Partial<
+      Pick<
+        HearingAgendaState,
+        "meetingTitle" | "chairOffice" | "meetingDate" | "preparedBy" | "openingNote"
+      >
+    >,
+  ) {
+    state = { ...state, ...patch };
+    persistAndNotify();
+  },
+
+  addLocalCase(item: Omit<AgendaCaseItem, "addedAt" | "selectedQuestionIds" | "customQuestions" | "selectedRequestIds" | "customRequests" | "notes"> & Partial<Pick<AgendaCaseItem, "selectedQuestionIds" | "customQuestions" | "selectedRequestIds" | "customRequests" | "notes">>) {
+    if (state.localCases.some((c) => c.caseId === item.caseId)) {
+      return false;
+    }
+    const defaultQuestions =
+      item.selectedQuestionIds ??
+      (item.recommendedQuestions?.map((q) => q.id) ?? ["q_work_plan"]);
+    const defaultRequests =
+      item.selectedRequestIds ??
+      (item.recommendedRequests?.map((r) => r.id) ?? ["r_aip_wfp"]);
+    const nextItem: AgendaCaseItem = {
+      ...item,
+      selectedQuestionIds: defaultQuestions,
+      customQuestions: item.customQuestions ?? [],
+      selectedRequestIds: defaultRequests,
+      customRequests: item.customRequests ?? [],
+      notes: item.notes ?? "",
+      addedAt: new Date().toISOString(),
+    };
+    state = { ...state, localCases: [...state.localCases, nextItem] };
+    persistAndNotify();
+    return true;
+  },
+
+  removeLocalCase(caseId: string) {
+    state = {
+      ...state,
+      localCases: state.localCases.filter((c) => c.caseId !== caseId),
+    };
+    persistAndNotify();
+  },
+
+  moveLocalCase(fromIndex: number, toIndex: number) {
+    if (
+      fromIndex < 0 ||
+      toIndex < 0 ||
+      fromIndex >= state.localCases.length ||
+      toIndex >= state.localCases.length ||
+      fromIndex === toIndex
+    ) {
+      return;
+    }
+    const next = [...state.localCases];
+    const [moved] = next.splice(fromIndex, 1);
+    next.splice(toIndex, 0, moved);
+    state = { ...state, localCases: next };
+    persistAndNotify();
+  },
+
+  updateLocalCase(caseId: string, patch: Partial<AgendaCaseItem>) {
+    state = {
+      ...state,
+      localCases: state.localCases.map((c) =>
+        c.caseId === caseId ? { ...c, ...patch } : c,
+      ),
+    };
+    persistAndNotify();
+  },
+
+  toggleLocalQuestion(caseId: string, questionId: string) {
+    const existing = state.localCases.find((c) => c.caseId === caseId);
+    if (!existing) return;
+    const has = existing.selectedQuestionIds.includes(questionId);
+    this.updateLocalCase(caseId, {
+      selectedQuestionIds: has
+        ? existing.selectedQuestionIds.filter((id) => id !== questionId)
+        : [...existing.selectedQuestionIds, questionId],
+    });
+  },
+
+  toggleLocalRequest(caseId: string, requestId: string) {
+    const existing = state.localCases.find((c) => c.caseId === caseId);
+    if (!existing) return;
+    const has = existing.selectedRequestIds.includes(requestId);
+    this.updateLocalCase(caseId, {
+      selectedRequestIds: has
+        ? existing.selectedRequestIds.filter((id) => id !== requestId)
+        : [...existing.selectedRequestIds, requestId],
+    });
+  },
+
+  addNationalContract(
+    item: Omit<
+      InfrastructureAgendaItem,
+      | "addedAt"
+      | "selectedQuestionIds"
+      | "customQuestions"
+      | "selectedRequestIds"
+      | "customRequests"
+      | "notes"
+    > &
+      Partial<
+        Pick<
+          InfrastructureAgendaItem,
+          | "selectedQuestionIds"
+          | "customQuestions"
+          | "selectedRequestIds"
+          | "customRequests"
+          | "notes"
+        >
+      >,
+  ) {
+    if (state.nationalContracts.some((c) => c.contractId === item.contractId)) {
+      return false;
+    }
+    const nextItem: InfrastructureAgendaItem = {
+      ...item,
+      selectedQuestionIds: item.selectedQuestionIds ?? ["q_schedule", "q_price"],
+      customQuestions: item.customQuestions ?? [],
+      selectedRequestIds: item.selectedRequestIds ?? ["r_coa_dpwh"],
+      customRequests: item.customRequests ?? [],
+      notes: item.notes ?? "",
+      addedAt: new Date().toISOString(),
+    };
+    state = { ...state, nationalContracts: [...state.nationalContracts, nextItem] };
+    persistAndNotify();
+    return true;
+  },
+
+  removeNationalContract(contractId: string) {
+    state = {
+      ...state,
+      nationalContracts: state.nationalContracts.filter(
+        (c) => c.contractId !== contractId,
+      ),
+    };
+    persistAndNotify();
+  },
+
+  moveNationalContract(fromIndex: number, toIndex: number) {
+    if (
+      fromIndex < 0 ||
+      toIndex < 0 ||
+      fromIndex >= state.nationalContracts.length ||
+      toIndex >= state.nationalContracts.length ||
+      fromIndex === toIndex
+    ) {
+      return;
+    }
+    const next = [...state.nationalContracts];
+    const [moved] = next.splice(fromIndex, 1);
+    next.splice(toIndex, 0, moved);
+    state = { ...state, nationalContracts: next };
+    persistAndNotify();
+  },
+
+  updateNationalContract(
+    contractId: string,
+    patch: Partial<InfrastructureAgendaItem>,
+  ) {
+    state = {
+      ...state,
+      nationalContracts: state.nationalContracts.map((c) =>
+        c.contractId === contractId ? { ...c, ...patch } : c,
+      ),
+    };
+    persistAndNotify();
+  },
+
+  clearLocalCases() {
+    state = { ...state, localCases: [] };
+    persistAndNotify();
+  },
+
+  clearNationalContracts() {
+    state = { ...state, nationalContracts: [] };
+    persistAndNotify();
+  },
+
+  toggleCompare(caseId: string): { added: boolean; limitReached: boolean } {
+    if (state.compareIds.includes(caseId)) {
+      state = {
+        ...state,
+        compareIds: state.compareIds.filter((id) => id !== caseId),
+      };
+      persistAndNotify();
+      return { added: false, limitReached: false };
+    }
+    if (state.compareIds.length >= 4) {
+      return { added: false, limitReached: true };
+    }
+    state = { ...state, compareIds: [...state.compareIds, caseId] };
+    persistAndNotify();
+    return { added: true, limitReached: false };
+  },
+
+  setCompareIds(ids: string[]) {
+    const unique = Array.from(new Set(ids)).slice(0, 4);
+    state = { ...state, compareIds: unique };
+    persistAndNotify();
+  },
+
+  clearCompare() {
+    state = { ...state, compareIds: [] };
+    persistAndNotify();
+  },
+};

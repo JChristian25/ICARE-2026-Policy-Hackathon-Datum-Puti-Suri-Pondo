@@ -35,7 +35,7 @@ const amountBands = {
   Barangay: [3e6, 4e6, 6e6],
 };
 export type MapKind = keyof typeof amountBands;
-const bandColors = ["#aac9e2", "#6a9ec7", "#3570a8", "#173d70"];
+const bandColors = ["#c0dce2", "#78adb9", "#38798a", "#164e63"];
 const zeroColor = "#f6db9a";
 const unavailableColor = "#b7bdc6";
 const compactPesos = new Intl.NumberFormat("en-PH", {
@@ -81,7 +81,7 @@ function tooltipText(row: MapRow, metric: Metric) {
 
 function layerStyle(row: MapRow, kind: MapKind, metric: Metric, selected: boolean): L.PathOptions {
   return {
-    color: selected ? "#d17a18" : "#f5f9fc", weight: selected ? 3 : 1,
+    color: selected ? "#b66c0c" : "#f6f7f9", weight: selected ? 3 : 1,
     fillColor: color(row, kind, metric), fillOpacity: selected ? 1 : 0.86,
   };
 }

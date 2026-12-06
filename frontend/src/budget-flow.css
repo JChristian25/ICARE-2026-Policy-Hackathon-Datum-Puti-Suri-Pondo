@@ -1,6 +1,8 @@
 .budget-flow {
   display: grid;
   gap: 0;
+  min-width: 0;
+  color: var(--ink-primary);
 }
 
 .bf-view-bar {
@@ -39,6 +41,8 @@
 
 .bf-map-card {
   grid-area: map;
+  background: var(--bg-surface, #fff);
+  border-color: var(--border-default, #d2d8e1);
   padding: 0;
   overflow: hidden;
 }
@@ -98,7 +102,7 @@
 .budget-map,
 .budget-map-placeholder {
   height: 33rem;
-  background: #edf2f6;
+  background: var(--bg-inset, #e9edf2);
   isolation: isolate;
 }
 
@@ -298,21 +302,7 @@
 }
 
 @media (max-width: 640px) {
-  .bf-detail-chart {
-  padding: var(--space-3);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  background: var(--bg-subtle);
-  min-width: 0;
-}
-
-.bf-detail-chart h3 {
-  font-size: 13px;
-  font-weight: 650;
-  margin: 0;
-}
-
-.bf-detail-grid {
+  .bf-detail-grid {
     grid-template-columns: 1fr;
   }
   .bf-detail-grid > div {
@@ -322,4 +312,29 @@
   .bf-detail-grid > div:last-child {
     border-bottom: 0;
   }
+}
+
+.data-methods { min-width: 0; }
+.data-methods .ui-tabs-list { flex-wrap: wrap; margin-bottom: var(--space-4); }
+.data-methods .ui-tabs-tab { white-space: normal; text-align: left; }
+.methods-notice, .methods-registry-card { margin-bottom: var(--space-4); min-width: 0; }
+.methods-notice { border-left: 3px solid var(--accent); background: var(--info-bg); }
+.methods-notice h2, .methods-registry-card h2, .methods-registry-card h3 { margin-top: 0; }
+.methods-notice th, .methods-notice td { white-space: normal; }
+.methods-registry-card dl { margin: 0; }
+.methods-registry-card dl > div {
+  display: grid;
+  grid-template-columns: minmax(9rem, 1fr) minmax(0, 3fr);
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--border-subtle);
+}
+.methods-registry-card dt { font-weight: 650; color: var(--ink-primary); }
+.methods-registry-card dd { margin: 0; overflow-wrap: anywhere; }
+.methods-registry-card dd ul { padding-inline-start: var(--space-4); }
+.methods-registry-card p, .methods-registry-card dd ul { margin-block: 0; }
+.methods-registry-card code { white-space: pre-wrap; font-family: var(--font-mono); }
+
+@media (max-width: 580px) {
+  .methods-registry-card dl > div { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
 }

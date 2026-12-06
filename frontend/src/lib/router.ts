@@ -57,7 +57,7 @@ function readLocation(): LocationState {
 
 export function rememberAgenda(search: string) {
   try {
-    sessionStorage.setItem(AGENDA_KEY, "/agenda" + search);
+    sessionStorage.setItem(AGENDA_KEY, "/explore" + search);
   } catch {
     // Ignore storage unavailability in private contexts.
   }
@@ -65,16 +65,16 @@ export function rememberAgenda(search: string) {
 
 export function lastAgendaHref(): string {
   try {
-    return sessionStorage.getItem(AGENDA_KEY) || "/agenda";
+    return sessionStorage.getItem(AGENDA_KEY) || "/explore";
   } catch {
-    return "/agenda";
+    return "/explore";
   }
 }
 
 export function rememberFloodDocket(search: string) {
   if (new URLSearchParams(search).has("contract")) return;
   try {
-    sessionStorage.setItem(FLOOD_KEY, "/flood-contracts" + search);
+    sessionStorage.setItem(FLOOD_KEY, "/infrastructure" + search);
   } catch {
     // Ignore storage unavailability in private contexts.
   }
@@ -82,19 +82,74 @@ export function rememberFloodDocket(search: string) {
 
 export function lastFloodDocketHref(): string {
   try {
-    return sessionStorage.getItem(FLOOD_KEY) || "/flood-contracts";
+    return sessionStorage.getItem(FLOOD_KEY) || "/infrastructure";
   } catch {
-    return "/flood-contracts";
+    return "/infrastructure";
   }
+}
+
+export function exploreHref(params: Record<string, string | number | boolean | undefined> = {}): string {
+  const sp = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) {
+    if (v !== undefined && v !== "" && v !== false) {
+      sp.set(k, v === true ? "1" : String(v));
+    }
+  }
+  const qs = sp.toString();
+  return qs ? `/explore?${qs}` : "/explore";
+}
+
+export function caseHref(caseId: string): string {
+  return `/case?id=${encodeURIComponent(caseId)}`;
+}
+
+export function compareHref(caseIds: string[]): string {
+  const sp = new URLSearchParams();
+  for (const id of caseIds.slice(0, 4)) sp.append("id", id);
+  const qs = sp.toString();
+  return qs ? `/compare?${qs}` : "/compare";
+}
+
+export function infrastructureHref(params: Record<string, string | number | undefined> = {}): string {
+  const sp = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) {
+    if (v !== undefined && v !== "") sp.set(k, String(v));
+  }
+  const qs = sp.toString();
+  return qs ? `/infrastructure?${qs}` : "/infrastructure";
+}
+
+export function contractHref(contractId: string): string {
+  return `/infrastructure?contract=${encodeURIComponent(contractId)}`;
+}
+
+export function hearingAgendaHref(): string {
+  return "/hearing-agenda";
+}
+
+export function fiscalContextHref(params: Record<string, string | number | undefined> = {}): string {
+  const sp = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) {
+    if (v !== undefined && v !== "") sp.set(k, String(v));
+  }
+  const qs = sp.toString();
+  return qs ? `/fiscal-context?${qs}` : "/fiscal-context";
+}
+
+export function dataMethodsHref(tab?: "registry" | "coverage" | "methods" | "filings"): string {
+  return tab ? `/data-methods?tab=${tab}` : "/data-methods";
 }
 
 export function navigate(href: string, replace = false) {
   const target = new URL(href, window.location.origin);
   const previousPath = window.location.pathname;
   const nextUrl = target.pathname + target.search + target.hash;
-  if (target.pathname === "/agenda") {
+  if (target.pathname === "/explore" || target.pathname === "/agenda") {
     rememberAgenda(target.search);
-  } else if (target.pathname === "/flood-contracts") {
+  } else if (
+    target.pathname === "/infrastructure" ||
+    target.pathname === "/flood-contracts"
+  ) {
     rememberFloodDocket(target.search);
   }
   window.history[replace ? "replaceState" : "pushState"](null, "", nextUrl);
@@ -108,8 +163,10 @@ export function navigate(href: string, replace = false) {
     });
   } else if (
     previousPath !== target.pathname ||
+    target.pathname === "/case" ||
     target.pathname === "/brief" ||
-    (target.pathname === "/flood-contracts" &&
+    ((target.pathname === "/infrastructure" ||
+      target.pathname === "/flood-contracts") &&
       new URLSearchParams(target.search).has("contract"))
   ) {
     window.scrollTo({ top: 0, behavior: "instant" });
@@ -121,9 +178,12 @@ export function useLocationState(): LocationState {
   useEffect(() => {
     const sync = () => {
       const next = readLocation();
-      if (next.pathname === "/agenda") {
+      if (next.pathname === "/explore" || next.pathname === "/agenda") {
         rememberAgenda(next.search);
-      } else if (next.pathname === "/flood-contracts") {
+      } else if (
+        next.pathname === "/infrastructure" ||
+        next.pathname === "/flood-contracts"
+      ) {
         rememberFloodDocket(next.search);
       }
       setLoc(next);

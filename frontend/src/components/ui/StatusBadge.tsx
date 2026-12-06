@@ -2,8 +2,13 @@ import type { ReactNode } from "react";
 
 type BadgeValue = string | number | null | undefined;
 
-export function AuthorityTag({ children }: { children: ReactNode }) {
-  return <span className="authority-pill">{children}</span>;
+export function AuthorityTag({ children, authority = "local" }: {
+  children: ReactNode;
+  authority?: "local" | "national";
+}) {
+  const national = authority === "national" ||
+    (typeof children === "string" && children.startsWith("National DPWH"));
+  return <span className={national ? "authority-pill authority-national" : "authority-pill"}>{children}</span>;
 }
 
 export function UnavailableTag({
@@ -49,6 +54,21 @@ export function ComplianceBadge({ status }: { status: BadgeValue }) {
   return (
     <span className={complianceBadgeClass(status)}>
       {status ?? "Insufficient evidence"}
+    </span>
+  );
+}
+
+const matchLabels = {
+  verified_direct: "Verified direct match",
+  related_context: "Related context",
+  ambiguous_or_general: "Ambiguous or general",
+};
+
+export function MatchStrengthBadge({ strength }: { strength?: keyof typeof matchLabels | null }) {
+  if (!strength) return <UnavailableTag>Match unavailable</UnavailableTag>;
+  return (
+    <span className={strength === "verified_direct" ? "badge badge-info" : "badge badge-neutral"}>
+      {matchLabels[strength]}
     </span>
   );
 }

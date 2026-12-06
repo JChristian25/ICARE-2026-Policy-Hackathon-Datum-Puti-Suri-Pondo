@@ -1,0 +1,134 @@
+.hearing-agenda { min-width: 0; }
+.hearing-notice {
+  border: 1px solid var(--info-border);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius-md);
+  background: var(--info-bg);
+  padding: var(--space-3) var(--space-4);
+}
+.hearing-notice code { font-family: var(--font-mono); }
+.hearing-authority { color: var(--ink-secondary); }
+.pdss-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--border-default);
+  margin-block: var(--space-4);
+}
+.pdss-tabs button {
+  background: transparent;
+  color: var(--ink-secondary);
+  border: 0;
+  border-bottom: 3px solid transparent;
+  padding: var(--space-2) var(--space-3);
+  min-height: 44px;
+  text-align: left;
+  font: inherit;
+  font-weight: 600;
+}
+.pdss-tabs button:hover { background: var(--bg-hover); }
+.pdss-tabs button[data-state="active"] {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-bottom-color: var(--accent);
+}
+.hearing-modes { margin-top: 0; }
+.hearing-setup, .hearing-case-list { display: grid; gap: var(--space-4); }
+.hearing-case h3, .hearing-setup h2 { margin: 0; }
+.hearing-case-header, .hearing-toolbar, .hearing-add-prompt, .hearing-custom-items li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.hearing-case-header, .hearing-custom-items li { justify-content: space-between; }
+.hearing-case-header p { margin-block: var(--space-1); color: var(--ink-secondary); }
+.hearing-metadata, .hearing-editor-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-4);
+}
+.hearing-editor-grid { margin-block: var(--space-3); }
+.hearing-agenda input:not([type="checkbox"]), .hearing-agenda textarea { width: 100%; min-width: 0; }
+.hearing-agenda textarea {
+  resize: vertical;
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-3);
+  font: inherit;
+}
+.hearing-prompts {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  min-width: 0;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+}
+.hearing-prompts legend { font-weight: 650; padding-inline: var(--space-1); }
+.hearing-prompts p, .hearing-custom-items { margin: 0; }
+.hearing-custom-items { padding: 0; list-style: none; }
+.hearing-custom-items li { overflow-wrap: anywhere; padding-block: var(--space-1); }
+.hearing-check {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-2);
+}
+.hearing-check input { accent-color: var(--accent); }
+.hearing-check small { display: block; color: var(--ink-secondary); }
+.hearing-add-prompt { align-items: end; }
+.hearing-add-prompt label { flex: 1 1 9rem; }
+.hearing-export { margin-block: var(--space-4); }
+.hearing-export button { white-space: normal; }
+.hearing-setup { margin-bottom: var(--space-4); }
+.hearing-preview-panel[data-state="inactive"] { display: none; }
+.hearing-document {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  padding: var(--space-6);
+  overflow-wrap: anywhere;
+}
+.hearing-document h2, .hearing-document h3 { margin-block: 0 var(--space-2); }
+.hearing-document dl { display: grid; gap: var(--space-1); }
+.hearing-document dl div { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); }
+.hearing-document dt { font-weight: 650; }
+.hearing-document dd { margin: 0; }
+.hearing-document-case { border-top: 1px solid var(--border-default); margin-top: var(--space-4); padding-top: var(--space-4); }
+.hearing-document table { width: 100%; }
+.hearing-document th, .hearing-document td { white-space: normal; text-align: left; vertical-align: top; }
+.hearing-document th { width: 32%; }
+.hearing-document h4, .hearing-document-list h5 { margin: var(--space-3) 0 var(--space-1); font-size: inherit; }
+.hearing-document-list ul { margin: 0; padding-inline-start: var(--space-5); }
+.hearing-preformatted { white-space: pre-wrap; }
+
+@media (max-width: 660px) {
+  .hearing-metadata, .hearing-editor-grid { grid-template-columns: minmax(0, 1fr); }
+  .hearing-document { padding: var(--space-3); }
+}
+
+@media print {
+  @page hearing-agenda { size: A4 portrait; margin: 14mm 14mm 16mm 14mm; }
+  .hearing-controls, body:has(.hearing-agenda) .app-footer { display: none !important; }
+  .hearing-preview-panel[data-state="inactive"] { display: block; }
+  .hearing-document {
+    page: hearing-agenda;
+    display: block;
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+    color: #152235;
+    font: 10pt/1.4 var(--font-sans);
+  }
+  .hearing-document > header { break-after: avoid; }
+  .hearing-document-case { break-before: page; padding-top: 0; margin-top: 0; border: 0; }
+  .hearing-document-case:first-of-type { break-before: auto; }
+  .hearing-document-case header, .hearing-document table, .hearing-document tr, .hearing-document li { break-inside: avoid; }
+  .hearing-document-case header, .hearing-document h5 { break-after: avoid; }
+  .hearing-document th, .hearing-document td { padding: 3pt 5pt; }
+  .hearing-document p, .hearing-document li { orphans: 3; widows: 3; }
+}

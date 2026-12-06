@@ -387,7 +387,7 @@ function LGUDetail({
 }
 
 export default function BudgetFlow() {
-  const { search } = useLocationState();
+  const { pathname, search } = useLocationState();
   const url = new URLSearchParams(search);
   const get = (key: string) => url.get(key) || "";
   const filters = new URLSearchParams();
@@ -448,7 +448,7 @@ export default function BudgetFlow() {
       if (value) url.set(key, value);
       else url.delete(key);
     }
-    navigate(`/budget-flow${url.size ? `?${url}` : ""}`, replace);
+    navigate(`${pathname}${url.size ? `?${url}` : ""}`, replace);
   }
 
   function drill(row: Row, targetKind?: string) {
@@ -481,7 +481,7 @@ export default function BudgetFlow() {
   return (
     <div className="budget-flow">
       <PageHeader
-        title="Budget Flow"
+        title="Fiscal Context"
         authority={
           <AuthorityTag>FY2026 DBM NTA · Statutory allotment context</AuthorityTag>
         }

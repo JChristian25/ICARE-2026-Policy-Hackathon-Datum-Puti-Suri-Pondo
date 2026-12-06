@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import {
-  ChartNoAxesColumn,
+  CalendarDays,
+  GitCompareArrows,
   Database,
   FileText,
   Landmark,
@@ -14,95 +15,76 @@ import {
   X,
 } from "lucide-react";
 import Spotlight from "../Spotlight";
+import { useHearingAgenda } from "../lib/agendaStore";
+import { useLocationState } from "../lib/router";
 import { AuthorityTag } from "./ui/StatusBadge";
 
 interface AppShellProps {
   path: string;
-  onBrief: boolean;
+  onBrief?: boolean;
   onContract?: boolean;
   children: ReactNode;
 }
 
-const disasterRoutes = [
-  { path: "/", title: "Overview", icon: ScanSearch },
-  { path: "/agenda", title: "LGU screening", icon: ListChecks },
-];
-
-const referenceRoutes = [
-  { path: "/budget-flow", title: "Budget Flow", context: "FY2026 NTA", icon: Map },
-  { path: "/coverage", title: "Panel coverage", icon: ChartNoAxesColumn },
-  { path: "/sources", title: "Source filings", icon: Database },
-];
-
 function NavLinks({
   path,
-  onBrief,
-  onContract,
+  caseActive,
+  contractActive,
   onSelect,
 }: {
   path: string;
-  onBrief: boolean;
-  onContract: boolean;
+  caseActive: boolean;
+  contractActive: boolean;
   onSelect?: () => void;
 }) {
+  const { localCases, nationalContracts } = useHearingAgenda();
+  const count = localCases.length + nationalContracts.length;
+  const workflow = [
+    { href: "/", title: "Decision Overview", icon: ScanSearch, active: path === "/" },
+    { href: "/explore", title: "Priority Explorer", icon: ListChecks, active: ["/explore", "/agenda"].includes(path) },
+    { href: "/infrastructure", title: "Infrastructure Review", icon: Waves, active: !contractActive && ["/infrastructure", "/flood-contracts"].includes(path) },
+    { href: "/hearing-agenda", title: "Hearing Agenda", icon: CalendarDays, active: path === "/hearing-agenda", count },
+  ];
+  const reference = [
+    { href: "/fiscal-context", title: "Fiscal Context", icon: Map, active: ["/fiscal-context", "/budget-flow"].includes(path) },
+    { href: "/data-methods", title: "Data & Methods", icon: Database, active: ["/data-methods", "/coverage", "/sources"].includes(path) },
+  ];
   return (
     <>
       <div className="sidebar-group">
-        <span className="sidebar-group-label">Local LDRRMF review</span>
-        {disasterRoutes.map(({ path: routePath, title, icon: Icon }) => (
-          <a
-            key={routePath}
-            href={routePath}
-            className="sidebar-link"
-            aria-current={routePath === path ? "page" : undefined}
-            onClick={onSelect}
-          >
+        <span className="sidebar-group-label">Decision workflow</span>
+        {workflow.map(({ href, title, icon: Icon, active, count }) => (
+          <a key={href} href={href} className="sidebar-link" aria-current={active ? "page" : undefined} onClick={onSelect}>
             <Icon size={16} aria-hidden="true" />
             <span>{title}</span>
+            {count !== undefined && <span className="sidebar-count" aria-label={`${count} agenda items`}>{count}</span>}
           </a>
         ))}
-        {onBrief && (
-          <span
-            className="sidebar-link sidebar-link-nested"
-            aria-current="page"
-          >
+        {path === "/compare" && (
+          <span className="sidebar-link sidebar-link-nested" aria-current="page">
+            <GitCompareArrows size={15} aria-hidden="true" />
+            <span>Comparison Workspace</span>
+          </span>
+        )}
+        {caseActive && (
+          <span className="sidebar-link sidebar-link-nested" aria-current="page">
             <FileText size={15} aria-hidden="true" />
-            <span>LGU brief <AuthorityTag>Local LDRRMF</AuthorityTag></span>
+            <span>Case Workspace <AuthorityTag>Local LDRRMF</AuthorityTag></span>
+          </span>
+        )}
+        {contractActive && (
+          <span className="sidebar-link sidebar-link-nested" aria-current="page">
+            <FileText size={15} aria-hidden="true" />
+            <span>Contract Evidence <AuthorityTag authority="national">National DPWH</AuthorityTag></span>
           </span>
         )}
       </div>
       <div className="sidebar-group">
-        <span className="sidebar-group-label">Companion reference modules</span>
-        <a
-          href="/flood-contracts"
-          className="sidebar-link"
-          aria-current={
-            path === "/flood-contracts" && !onContract ? "page" : undefined
-          }
-          onClick={onSelect}
-        >
-          <Waves size={16} aria-hidden="true" />
-          <span>Flood contracts <small>National DPWH</small></span>
-        </a>
-        {onContract && (
-          <span
-            className="sidebar-link sidebar-link-nested"
-            aria-current="page"
-          >
-            <FileText size={15} aria-hidden="true" />
-            <span>Contract dossier <AuthorityTag>National DPWH</AuthorityTag></span>
-          </span>
-        )}
-        {referenceRoutes.map(({ path: routePath, title, context, icon: Icon }) => (
-          <a
-            key={routePath}
-            href={routePath}
-            className="sidebar-link"
-            aria-current={routePath === path ? "page" : undefined}
-            onClick={onSelect}
-          >
+        <span className="sidebar-group-label">Context &amp; transparency</span>
+        {reference.map(({ href, title, icon: Icon, active }) => (
+          <a key={href} href={href} className="sidebar-link" aria-current={active ? "page" : undefined} onClick={onSelect}>
             <Icon size={16} aria-hidden="true" />
-            <span>{title}{context && <small>{context}</small>}</span>
+            <span>{title}</span>
           </a>
         ))}
       </div>
@@ -116,6 +98,10 @@ export function AppShell({
   onContract = false,
   children,
 }: AppShellProps) {
+  const { search } = useLocationState();
+  const caseActive = onBrief || path === "/case" || path === "/brief";
+  const contractActive = onContract ||
+    (["/infrastructure", "/flood-contracts"].includes(path) && Boolean(new URLSearchParams(search).get("contract")));
   const [searchOpen, setSearchOpen] = useState(false);
   const [navDrawerOpen, setNavDrawerOpen] = useState(false);
 
@@ -131,8 +117,9 @@ export function AppShell({
             <Landmark size={16} />
           </span>
           <span className="brand-copy">
-            <span className="brand-name">Datum Puti</span>
-            <span className="brand-sub">Suri-Pondo · Policy Review</span>
+            <span className="brand-name">Suri-Pondo</span>
+            <span className="brand-sub">Policy Decision Support</span>
+            <span className="brand-sub sidebar-team">Team Datum Puti</span>
           </span>
         </a>
 
@@ -150,7 +137,7 @@ export function AppShell({
         </button>
 
         <nav className="sidebar-nav" aria-label="Workspace">
-          <NavLinks path={path} onBrief={onBrief} onContract={onContract} />
+          <NavLinks path={path} caseActive={caseActive} contractActive={contractActive} />
         </nav>
 
         <div className="sidebar-footer">
@@ -175,7 +162,7 @@ export function AppShell({
               <Dialog.Content className="drawer" aria-describedby={undefined}>
                 <div className="drawer-head">
                   <Dialog.Title className="brand-name">
-                    Datum Puti · Suri-Pondo
+                    Suri-Pondo
                   </Dialog.Title>
                   <Dialog.Close
                     className="spotlight-close"
@@ -187,8 +174,8 @@ export function AppShell({
                 <nav className="sidebar-nav" aria-label="Mobile navigation">
                   <NavLinks
                     path={path}
-                    onBrief={onBrief}
-                    onContract={onContract}
+                    caseActive={caseActive}
+                    contractActive={contractActive}
                     onSelect={() => setNavDrawerOpen(false)}
                   />
                 </nav>
@@ -199,7 +186,7 @@ export function AppShell({
             <span className="brand-mark" aria-hidden="true">
               <Landmark size={15} />
             </span>
-            <span className="brand-name">Datum Puti</span>
+            <span className="brand-name">Suri-Pondo</span>
           </a>
         </div>
 

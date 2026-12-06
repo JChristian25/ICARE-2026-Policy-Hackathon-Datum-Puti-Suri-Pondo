@@ -1,9 +1,11 @@
 
-# Ignore data consolidation scripts
+# Ignore data consolidation scripts except reproducible PDSS acquisition CLI
 scripts/
+!scripts/acquire_supplemental_data.py
 
 # Ignore raw source archives (reproducible via scripts/)
 data/**/raw/
+data/external/raw/
 **/raw/
 
 # Keep raw files locally only; exclude from GitHub
@@ -15,3 +17,12 @@ data/**/raw/
 frontend/test-results/
 **/__pycache__/
 *.pyc
+
+# Team-only internal drafts, PDFs, screenshots, and demo scripts
+analysis/*.pdf
+analysis/*.html
+analysis/screenshots/
+docs/demo-script.md
+docs/refinement-contract.md
+docs/refinement-validation.md
+docs/pdss-validation-report.md

@@ -7,7 +7,7 @@ export function UtilMeter({
   cutoff?: number;
   showCutoffLabel?: boolean;
 }) {
-  if (pct == null || Number.isNaN(Number(pct))) return null;
+  if (pct == null || !Number.isFinite(Number(pct))) return null;
   const num = Number(pct);
   const clamped = Math.min(100, Math.max(0, num));
   const tone = num > 100 ? "neutral" : num < cutoff ? "warn" : "ok";
