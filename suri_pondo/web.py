@@ -31,7 +31,7 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="Suri-Pondo", lifespan=lifespan)
+app = FastAPI(title="TATAG-PONDO", lifespan=lifespan)
 app.include_router(budget_flow_router)
 app.include_router(flood_contracts_router)
 
@@ -604,6 +604,183 @@ def export_coverage():
 @app.get("/api/all-periods.csv")
 def export_all_periods():
     return csv_download(pd.concat(app.state.panels.agendas.values()).drop(columns="case_id"), "suri-pondo-all-periods")
+
+
+class SimulatorQuery(BaseModel):
+    year: int = 2024
+    threshold: int = Field(default=50, ge=10, le=90)
+    years_required: int = Field(default=2, ge=1, le=2)
+    basis: Literal["gap_php", "gap_ari", "gap_per_resident"] = "gap_php"
+    capacity: int = Field(default=25, ge=5, le=200)
+    target_utilization: int = Field(default=60, ge=20, le=95)
+    recovery_scope: Literal["top_n", "all_flagged"] = "top_n"
+    region: str = ""
+    threshold_days: int = Field(default=90, ge=15, le=365)
+    price_iqr_mult: float = Field(default=1.5, ge=0.5, le=3.0)
+    fc_region: str = ""
+
+
+@app.get("/api/simulator")
+def simulator(q: Annotated[SimulatorQuery, Query()]):
+    panels = app.state.panels
+    if q.year not in panels.periods:
+        raise HTTPException(422, "Choose a published review period.")
+    enriched = explore_frame(panels, q.year, shared_supplemental())
+    if q.region and q.region != "All":
+        enriched = enriched[enriched["REGION"] == q.region]
+
+    valid = enriched.loc[enriched.Result.ne(UNABLE)].copy()
+    if q.years_required == 2:
+        sim_mask = scenario_mask(panels, q.year, valid, q.threshold).astype(bool)
+    else:
+        sim_mask = (
+            valid["Program expenditure (PHP)"].notna()
+            & valid["Program appropriation (PHP)"].notna()
+            & (valid["Program expenditure (PHP)"] * 100 < valid["Program appropriation (PHP)"] * q.threshold)
+        )
+
+    baseline_mask = valid.Result.eq(MEETS)
+    flagged = valid.loc[sim_mask].copy()
+    total_flagged_gap = float(flagged["Program gap (PHP)"].fillna(0).sum())
+    total_flagged_pop = int(flagged["population"].fillna(0).sum())
+
+    basis_meta = [
+        ("gap_php", "Largest reported gap (PHP)", "Program gap (PHP)"),
+        ("gap_ari", "Gap / ARI (%)", "Gap / ARI (%)"),
+        ("gap_per_resident", "Gap per resident (PHP)", PER_RESIDENT[0]),
+    ]
+
+    ordered_by_basis = {
+        bid: ordered_by(flagged, col) for bid, _, col in basis_meta
+    }
+
+    basis_comparison = []
+    for bid, label, _ in basis_meta:
+        top_df = ordered_by_basis[bid].head(q.capacity)
+        gap_cov = float(top_df["Program gap (PHP)"].fillna(0).sum())
+        pop_cov = int(top_df["population"].fillna(0).sum())
+        basis_comparison.append({
+            "basis": bid,
+            "label": label,
+            "reviewed": int(len(top_df)),
+            "gap_covered_php": round(gap_cov, 2),
+            "gap_coverage_pct": round(100.0 * gap_cov / total_flagged_gap, 2) if total_flagged_gap > 0 else 0.0,
+            "population_covered": pop_cov,
+            "population_coverage_pct": round(100.0 * pop_cov / total_flagged_pop, 2) if total_flagged_pop > 0 else 0.0,
+        })
+
+    curve_ns = [5, 10, 15, 25, 40, 50, 75, 100, 150, 200]
+    coverage_curve = []
+    for n in curve_ns:
+        pt: dict[str, float | int] = {"n": n}
+        for bid, _, _ in basis_meta:
+            sub_gap = float(ordered_by_basis[bid].head(n)["Program gap (PHP)"].fillna(0).sum())
+            pt[bid] = round(100.0 * sub_gap / total_flagged_gap, 2) if total_flagged_gap > 0 else 0.0
+        coverage_curve.append(pt)
+
+    active_ordered = ordered_by_basis[q.basis]
+    scope_df = active_ordered.head(q.capacity) if q.recovery_scope == "top_n" else active_ordered
+
+    app_s = scope_df["Program appropriation (PHP)"].fillna(0.0)
+    spent_s = scope_df["Program expenditure (PHP)"].fillna(0.0)
+    target_spent_s = app_s * (q.target_utilization / 100.0)
+    unlocked_s = (target_spent_s - spent_s).clip(lower=0.0)
+    scope_df = scope_df.assign(
+        unlocked_php=unlocked_s,
+        target_spent_php=spent_s + unlocked_s,
+        lift_pp=(q.target_utilization - scope_df["Latest %"].fillna(0.0)).clip(lower=0.0),
+    )
+
+    lifted_mask = scope_df["unlocked_php"] > 0
+    reg_df = (
+        scope_df.groupby("REGION", as_index=False)
+        .agg(
+            lgus=("case_id", "count"),
+            current_gap_php=("Program gap (PHP)", "sum"),
+            unlocked_php=("unlocked_php", "sum"),
+        )
+        .sort_values("unlocked_php", ascending=False)
+    )
+
+    top_preview = active_ordered.head(min(q.capacity, 25)).copy()
+    p_app = top_preview["Program appropriation (PHP)"].fillna(0.0)
+    p_spent = top_preview["Program expenditure (PHP)"].fillna(0.0)
+    top_preview["unlocked_php"] = (p_app * (q.target_utilization / 100.0) - p_spent).clip(lower=0.0)
+    top_queue = [
+        {"rank": idx, **row}
+        for idx, row in enumerate(
+            records(
+                top_preview[
+                    [
+                        "case_id",
+                        "REGION",
+                        "PROVINCE",
+                        "LGU NAME",
+                        "LGU TYPE",
+                        "Earlier %",
+                        "Latest %",
+                        "Program gap (PHP)",
+                        "Gap / ARI (%)",
+                        PER_RESIDENT[0],
+                        "population",
+                        "Program appropriation (PHP)",
+                        "Program expenditure (PHP)",
+                        "unlocked_php",
+                    ]
+                ]
+            ),
+            1,
+        )
+    ]
+
+    dpwh_sim = app.state.flood_contracts.simulate_cutoffs(
+        threshold_days=q.threshold_days,
+        price_iqr_mult=q.price_iqr_mult,
+        region=q.fc_region,
+    )
+
+    current_gap_scope = float(scope_df["Program gap (PHP)"].fillna(0.0).sum())
+    unlocked_total = float(scope_df["unlocked_php"].sum())
+
+    return {
+        "params": q.model_dump(),
+        "years": panels.periods,
+        "regions": sorted(enriched["REGION"].dropna().unique().tolist()),
+        "audit_capacity": {
+            "assessable_count": int(len(valid)),
+            "baseline_count": int(baseline_mask.sum()),
+            "flagged_count": int(len(flagged)),
+            "flagged_gap_php": round(total_flagged_gap, 2),
+            "flagged_population": total_flagged_pop,
+            "basis_comparison": basis_comparison,
+            "coverage_curve": coverage_curve,
+            "top_queue": top_queue,
+        },
+        "utilization_recovery": {
+            "scope": q.recovery_scope,
+            "target_utilization": q.target_utilization,
+            "lgus_in_scope": int(len(scope_df)),
+            "lgus_lifted": int(lifted_mask.sum()),
+            "current_spent_php": round(float(spent_s.sum()), 2),
+            "projected_spent_php": round(float(scope_df["target_spent_php"].sum()), 2),
+            "unlocked_php": round(unlocked_total, 2),
+            "current_gap_php": round(current_gap_scope, 2),
+            "remaining_gap_php": round(max(0.0, current_gap_scope - unlocked_total), 2),
+            "avg_lift_pp": round(float(scope_df.loc[lifted_mask, "lift_pp"].mean()), 2)
+            if lifted_mask.any()
+            else 0.0,
+            "regions": [
+                {
+                    "region": r["REGION"],
+                    "lgus": int(r["lgus"]),
+                    "current_gap_php": round(float(r["current_gap_php"] or 0.0), 2),
+                    "unlocked_php": round(float(r["unlocked_php"] or 0.0), 2),
+                }
+                for r in reg_df.to_dict("records")
+            ],
+        },
+        "dpwh_simulation": dpwh_sim,
+    }
 
 
 app.mount("/assets", StaticFiles(directory=DIST / "assets", check_dir=False), name="assets")

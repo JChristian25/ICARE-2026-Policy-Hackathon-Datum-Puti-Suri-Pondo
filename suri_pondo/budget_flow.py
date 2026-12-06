@@ -224,7 +224,7 @@ class BudgetFlow:
             "geometry": json.loads(shape["geometry"]),
             "properties": {
                 **{field: selected[shape["id"]][0][field] for field in (
-                    "name", "allotment", "release", "receipt", "status", "reconciliation"
+                    "name", "kind", "allotment", "release", "receipt", "status", "reconciliation"
                 )},
                 "page": selected[shape["id"]][1],
             },
@@ -271,11 +271,16 @@ def map_budget(request: Request, q: Annotated[BudgetQuery, Query()]):
     rows, _ = get_budget(request).matching(q)
     # Keep the national barangay search available in the table while scoping polygons.
     needs_locality = q.kind == "Barangay" and not (q.locality and (q.region or q.province))
-    needs_kind = q.kind == "All LGU types"
+    map_rows = rows
+    if q.kind == "All LGU types" and not (q.locality or q.search.strip()):
+        # Exclude 42k+ barangays at national/regional level; layer Province -> Municipality -> City.
+        tier_order = {"Province": 0, "Municipality": 1, "City": 2}
+        map_rows = [row for row in rows if row["kind"] in tier_order]
+        map_rows.sort(key=lambda row: tier_order.get(row["kind"], 3))
     return {
         "type": "FeatureCollection",
-        "features": [] if needs_locality or needs_kind else get_budget(request).geometry(rows),
-        "needs_locality": needs_locality, "needs_kind": needs_kind,
+        "features": [] if needs_locality else get_budget(request).geometry(map_rows),
+        "needs_locality": needs_locality, "needs_kind": False,
     }
 
 
