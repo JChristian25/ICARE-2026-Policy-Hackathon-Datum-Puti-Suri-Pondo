@@ -14,19 +14,6 @@
   overflow: hidden;
 }
 
-.tatag-preloader::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background-image:
-    linear-gradient(to right, rgb(255 255 255 / 0.03) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(255 255 255 / 0.03) 1px, transparent 1px);
-  background-size: 64px 64px;
-  mask-image: radial-gradient(ellipse 75% 65% at 50% 50%, #000 35%, transparent 100%);
-  -webkit-mask-image: radial-gradient(ellipse 75% 65% at 50% 50%, #000 35%, transparent 100%);
-}
-
 .tatag-preloader-stage {
   position: relative;
   width: min(92vw, 940px);
@@ -103,9 +90,9 @@
 
 .tatag-preloader-telemetry {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px;
   font-size: var(--text-meta);
   color: #a1a1aa;
   font-variant-numeric: tabular-nums;
@@ -119,6 +106,13 @@
   white-space: nowrap;
 }
 
+.tatag-preloader-actions {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
 .tatag-preloader-counter {
   flex-shrink: 0;
   color: #f4f4f5;
@@ -128,7 +122,42 @@
 
 .tatag-preloader-digits {
   display: inline-block;
+  min-width: 3ch;
   text-align: right;
+}
+
+.tatag-preloader-skip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgb(255 255 255 / 0.2);
+  background: rgb(255 255 255 / 0.06);
+  color: #f4f4f5;
+  font: inherit;
+  font-size: var(--text-micro);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.tatag-preloader-skip:hover {
+  background: rgb(255 255 255 / 0.14);
+  border-color: rgb(255 255 255 / 0.34);
+}
+
+.tatag-preloader-skip:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+@media (pointer: coarse), (max-width: 760px) {
+  .tatag-preloader-skip {
+    min-height: 44px;
+    padding: 0 14px;
+  }
 }
 
 @media (max-width: 640px) {

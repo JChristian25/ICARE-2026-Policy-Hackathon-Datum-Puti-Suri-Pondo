@@ -255,11 +255,11 @@ export default function Spotlight({
                     onClick={() => setOpen(false)}
                   >
                     <div className="spotlight-item-main">
-                      <strong>
+                      <strong title={item["LGU NAME"]}>
                         {item["LGU NAME"]}{" "}
                         <ArrowUpRight size={13} aria-hidden="true" />
                       </strong>
-                      <span>
+                      <span title={`${item.PROVINCE} · ${item.REGION} · ${item["LGU TYPE"]}`}>
                         {item.PROVINCE} · {item.REGION} · {item["LGU TYPE"]}
                       </span>
                     </div>

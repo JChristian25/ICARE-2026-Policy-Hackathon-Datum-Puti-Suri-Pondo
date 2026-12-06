@@ -1064,10 +1064,23 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
   font-size: 12px;
   font-weight: 600;
-  color: var(--ink-muted);
+  color: var(--ink-secondary);
   cursor: help;
+}
+.brief-rule-pill:hover,
+.brief-rule-pill:focus-visible {
+  color: var(--ink-primary);
+}
+@media (pointer: coarse), (max-width: 760px) {
+  .brief-rule-pill {
+    min-height: 44px;
+  }
 }
 
 .brief-glance-grid {

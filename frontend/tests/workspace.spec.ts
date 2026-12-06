@@ -148,7 +148,7 @@ test("Overview ranks priority LGUs and opens the Explorer with a visible first c
   const { url } = workspace;
   await page.setViewportSize(desktop);
   await page.goto(url);
-  const purpose = page.getByText("Where should we focus the next policy review?");
+  const purpose = page.getByText("Where to focus the next policy review");
   const metrics = page.getByLabel(/Published screening baseline/);
   const caveat = metrics.getByText(/The cash balance requires separate verification/);
   const cta = page.getByRole("link", { name: "Open Priority Explorer", exact: true });
@@ -499,9 +499,9 @@ test("interactive simulator cutoff, spotlight search, and rapid case triage", as
     page.getByRole("heading", { name: "Decision Overview" }),
   ).toBeVisible();
 
-  // Switch threshold sensitivity to 40% via the segmented control
+  // Switch threshold sensitivity to 40% via the cutoff tile group
   const sensitivityGroup = page.getByRole("group", { name: "Sensitivity cutoff" });
-  await sensitivityGroup.getByRole("button", { name: "40%", exact: true }).click();
+  await sensitivityGroup.getByRole("button", { name: /<40% spent/ }).click();
   await expect(page.getByText(/140 LGUs.*below 40% in both years/)).toBeVisible();
   await expect(
     page.getByRole("button", { name: /cases change cohort/ }),
@@ -536,7 +536,7 @@ test("interactive simulator cutoff, spotlight search, and rapid case triage", as
     .getByRole("link", { name: "Priority Explorer", exact: true })
     .click();
   await page.getByRole("searchbox", { name: "Search" }).fill("Boliney");
-  await expect(page.getByText(/1 matching LGUs/)).toBeVisible();
+  await expect(page.getByText(/1 matching LGU\b/)).toBeVisible();
   const filteredCsv = await readFile(
     await download(page, "Export CSV"),
     "utf8",

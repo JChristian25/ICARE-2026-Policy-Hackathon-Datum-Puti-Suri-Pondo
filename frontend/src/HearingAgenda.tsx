@@ -28,7 +28,7 @@ import { ErrorState } from "./components/ui/StatePanel";
 import { agendaStore, useAgendaSaveStatus, useHearingAgenda } from "./lib/agendaStore";
 import type { AgendaCaseItem, HearingAgendaState, InfrastructureAgendaItem } from "./lib/agendaStore";
 import { fetchJson, queryClient, queryKeys } from "./lib/api";
-import { formatCompactPhp, formatPct, formatPhp, formatPopulation } from "./lib/format";
+import { formatCompactPhp, formatPct, formatPhp, formatPopulation, plural } from "./lib/format";
 import { caseHref, contractHref, navigate, useLocationState } from "./lib/router";
 import type { ExploreRow, FiscalComposition, PopulationContext, StructuredPrompt } from "./lib/types";
 import "./hearing-agenda.css";
@@ -247,7 +247,7 @@ function nationalDocument(item: InfrastructureAgendaItem): CaseDocument {
       ["Screening signal", item.signal],
       ["Project", item.projectDescription],
       ["Contract cost", formatPhp(item.contractCostPhp)],
-      ["Maximum schedule variance", item.maxVarianceDays == null ? "Unavailable" : `${item.maxVarianceDays} days`],
+      ["Maximum schedule variance", item.maxVarianceDays == null ? "Unavailable" : `${item.maxVarianceDays} ${plural(item.maxVarianceDays, "day")}`],
       ["Award / approved budget", formatPct(item.awardRatioPct, 2)],
     ],
     sources: item.sources?.length ? item.sources : ["BetterGov.PH flood-control snapshot and DPWH contract extracts."],
@@ -458,7 +458,7 @@ function CaseEditor({
     ["Gap / annual regular income", formatPct(entry.item.gapAriPct, 2)],
   ] : [
     ["Contract cost", formatCompactPhp(entry.item.contractCostPhp)],
-    ["Schedule variance", entry.item.maxVarianceDays == null ? "Unavailable" : entry.item.maxVarianceDays + " days"],
+    ["Schedule variance", entry.item.maxVarianceDays == null ? "Unavailable" : `${entry.item.maxVarianceDays} ${plural(entry.item.maxVarianceDays, "day")}`],
     ["Award / approved budget", formatPct(entry.item.awardRatioPct, 2)],
   ];
 

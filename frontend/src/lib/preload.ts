@@ -4,6 +4,8 @@ export interface PreloadProgress {
   loaded: number;
   total: number;
   ratio: number;
+  essentialRatio: number;
+  essentialDone: boolean;
   label: string;
   done: boolean;
 }
@@ -11,18 +13,42 @@ export interface PreloadProgress {
 interface PreloadTask {
   id: string;
   label: string;
+  essential?: boolean;
   run: () => Promise<unknown>;
 }
 
 const VALID_YEARS = new Set([2019, 2020, 2021, 2022, 2023, 2024, 2025]);
+
+function essentialIdsForPath(pathname: string, activeYear: number): Set<string> {
+  const ids = new Set<string>(["fonts"]);
+  if (pathname === "/" || pathname === "") {
+    ids.add(`overview-${activeYear}`);
+  } else if (pathname === "/explore" || pathname === "/agenda") {
+    ids.add("agenda-2024");
+  } else if (pathname === "/infrastructure" || pathname === "/flood-contracts") {
+    ids.add("flood-contracts");
+  } else if (pathname === "/simulator") {
+    ids.add("simulator-default");
+  } else if (pathname === "/fiscal-context" || pathname === "/budget-flow") {
+    ids.add("budget-flow");
+  } else if (pathname === "/data-methods" || pathname === "/coverage") {
+    ids.add("coverage");
+  } else if (pathname === "/sources") {
+    ids.add("registry");
+  }
+  return ids;
+}
 
 function buildTasks(): PreloadTask[] {
   const params =
     typeof window !== "undefined"
       ? new URLSearchParams(window.location.search)
       : new URLSearchParams();
+  const pathname =
+    typeof window !== "undefined" ? window.location.pathname : "/";
   const requestedYear = Number(params.get("year"));
   const activeYear = VALID_YEARS.has(requestedYear) ? requestedYear : 2024;
+  const essentialIds = essentialIdsForPath(pathname, activeYear);
 
   const tasks: PreloadTask[] = [
     {
@@ -150,7 +176,14 @@ function buildTasks(): PreloadTask[] {
     });
   }
 
-  return tasks;
+  const tagged = tasks.map((task) => ({
+    ...task,
+    essential: essentialIds.has(task.id),
+  }));
+  return [
+    ...tagged.filter((task) => task.essential),
+    ...tagged.filter((task) => !task.essential),
+  ];
 }
 
 type Listener = (state: PreloadProgress) => void;
@@ -160,6 +193,8 @@ let currentState: PreloadProgress = {
   loaded: 0,
   total: 1,
   ratio: 0,
+  essentialRatio: 0,
+  essentialDone: false,
   label: "Initializing TATAG-PONDO datasets…",
   done: false,
 };
@@ -174,7 +209,7 @@ function emit(next: PreloadProgress) {
 
 /**
  * Prefetch all core TATAG-PONDO datasets once per page load and notify subscribers
- * as each dataset finishes settling.
+ * as essential route tasks and background datasets finish settling.
  */
 export function startDatasetPreload(): PreloadProgress {
   if (preloadStarted) return currentState;
@@ -182,12 +217,16 @@ export function startDatasetPreload(): PreloadProgress {
 
   const tasks = buildTasks();
   const total = tasks.length;
+  const essentialTotal = tasks.filter((task) => task.essential).length;
   let loaded = 0;
+  let essentialLoaded = 0;
 
   emit({
     loaded: 0,
     total,
     ratio: 0,
+    essentialRatio: essentialTotal === 0 ? 1 : 0,
+    essentialDone: essentialTotal === 0,
     label: tasks[0]?.label ?? "Loading datasets…",
     done: false,
   });
@@ -206,16 +245,27 @@ export function startDatasetPreload(): PreloadProgress {
         // Individual dataset failures are handled by each view's ErrorState/refetch.
       } finally {
         loaded += 1;
+        if (task.essential) essentialLoaded += 1;
         pending.delete(task.id);
-        const nextPending = tasks.find((candidate) => pending.has(candidate.id));
+        const nextEssential = tasks.find(
+          (candidate) => candidate.essential && pending.has(candidate.id),
+        );
+        const nextPending =
+          nextEssential ?? tasks.find((candidate) => pending.has(candidate.id));
         const done = loaded >= total;
+        const essentialDone = essentialLoaded >= essentialTotal;
         emit({
           loaded,
           total,
           ratio: total > 0 ? loaded / total : 1,
+          essentialRatio:
+            essentialTotal > 0 ? essentialLoaded / essentialTotal : 1,
+          essentialDone,
           label: done
             ? "All datasets ready"
-            : nextPending?.label ?? "Finalizing datasets…",
+            : essentialDone
+              ? "Workspace ready · warming background data…"
+              : nextPending?.label ?? "Finalizing datasets…",
           done,
         });
       }

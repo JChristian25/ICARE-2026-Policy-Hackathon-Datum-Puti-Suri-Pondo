@@ -13,7 +13,7 @@ import { Tooltip } from "./components/ui/Tooltip";
 import { UtilMeter } from "./components/ui/UtilMeter";
 import { useHearingAgenda } from "./lib/agendaStore";
 import { fetchJson, queryClient, queryKeys } from "./lib/api";
-import { formatCompactPhp, formatInt, formatPct, formatPerResident, formatPopulation } from "./lib/format";
+import { formatCompactPhp, formatCountLabel, formatInt, formatPct, formatPerResident, formatPopulation } from "./lib/format";
 import { caseHref, compareHref, exploreHref, navigate, useLocationState } from "./lib/router";
 import type { ExploreResponse, ExploreRow, PrioritizationBasis } from "./lib/types";
 import "./overview.css";
@@ -118,7 +118,7 @@ export default function Overview() {
     <div className="overview">
       <PageHeader
         title="Decision Overview"
-        subtitle={<strong>Where should we focus the next policy review?</strong>}
+        subtitle={<strong>Where to focus the next policy review</strong>}
         actions={
           <>
             <label className="field">
@@ -174,10 +174,12 @@ export default function Overview() {
                 <ol className="overview-leads">
                   {leads.slice(0, 5).map((row, index) => (
                     <li key={row.case_id}>
-                      <span className="lead-rank" aria-label={`Rank ${index + 1}`}>{index + 1}</span>
-                      <div className="lead-jurisdiction">
-                        <strong>{row["LGU NAME"]}</strong>
-                        <small>{row.PROVINCE} · {row["LGU TYPE"]}</small>
+                      <div className="lead-head">
+                        <span className="lead-rank" aria-label={`Rank ${index + 1}`}>{index + 1}</span>
+                        <div className="lead-jurisdiction">
+                          <strong>{row["LGU NAME"]}</strong>
+                          <small>{row.PROVINCE} · {row["LGU TYPE"]}</small>
+                        </div>
                       </div>
                       <div className="lead-utilization">
                         <span aria-label="Earlier to latest utilization">
@@ -185,21 +187,21 @@ export default function Overview() {
                         </span>
                         <UtilMeter pct={row["Latest %"]} />
                       </div>
-                      <div>
+                      <div className="lead-gap">
                         <small>Reported gap</small>
                         <strong>{formatCompactPhp(row["Program gap (PHP)"])}</strong>
                       </div>
                       {basis.id === "gap_per_resident" ? (
-                        <div>
+                        <div className="lead-norm">
                           <strong>{formatPerResident(row["Program gap per resident (PHP)"])}</strong>
                           <small>{formatPopulation(row.population, row.population_year)}{row.population_vintage === "same_year" ? " · Same-year" : row.population_vintage === "cross_vintage" ? " · Cross-vintage" : ""}</small>
                         </div>
                       ) : (
-                        <div>
+                        <div className="lead-norm">
                           <Tooltip content="Reported unspent budget as a percentage of the LGU's Annual Regular Income (ARI).">
-                            <small style={{ cursor: "help", textDecoration: "underline dotted", textUnderlineOffset: 2 }}>
+                            <button type="button" className="metric-info-trigger">
                               Gap vs. regular income
-                            </small>
+                            </button>
                           </Tooltip>
                           <strong>{formatPct(row["Gap / ARI (%)"], 2)}</strong>
                         </div>
@@ -286,7 +288,7 @@ function EvidenceSignals({ data }: { data: Report }) {
           <TabsPanel value="declines">
             <div className="overview-signal-banner">
               <div>
-                <strong>{formatInt(data.sharp_declines_count)} LGUs</strong>
+                <strong>{formatCountLabel(data.sharp_declines_count, "LGU")}</strong>
                 <span>LGUs fell from at least 50% to below 50% in FY{data.year}</span>
               </div>
               <div className="overview-signal-stat">
@@ -357,13 +359,8 @@ function Sensitivity({ data }: { data: Report }) {
     <div className="overview-cutoff-panel">
       <div className="overview-cutoff-header">
         <p className="overview-note" style={{ margin: 0 }}>Compare how many LGUs fall below each spending threshold in both years.</p>
-        <div className="segmented-control brief-no-print" role="group" aria-label="Sensitivity cutoff">
-          {cutoffs.map((value) => (
-            <button type="button" key={value} aria-pressed={cutoff === value} onClick={() => setCutoff(value)}>{value}%</button>
-          ))}
-        </div>
       </div>
-      <div className="overview-cutoff-grid">
+      <div className="overview-cutoff-grid" role="group" aria-label="Sensitivity cutoff">
         {cutoffs.map((value) => {
           const item = scenarioByCutoff[value]?.data;
           const selected = cutoff === value;
@@ -381,7 +378,7 @@ function Sensitivity({ data }: { data: Report }) {
                 <span className="overview-cutoff-tag">{meta.tag}</span>
               </div>
               <strong className="overview-cutoff-count">
-                {item ? `${formatInt(item.scenario)} LGUs` : "Loading…"}
+                {item ? formatCountLabel(item.scenario, "LGU") : "Loading…"}
               </strong>
               <span className="overview-cutoff-gap">
                 {item ? `${formatCompactPhp(item.scenario_gap)} gap` : meta.hint}
@@ -394,7 +391,7 @@ function Sensitivity({ data }: { data: Report }) {
       {scenario ? (
         <div className="overview-cutoff-footer">
           <div className="overview-cutoff-summary">
-            <strong>{formatInt(scenario.scenario)} LGUs</strong> below {cutoff}% in both years ·{" "}
+            <strong>{formatCountLabel(scenario.scenario, "LGU")}</strong> below {cutoff}% in both years ·{" "}
             <span>{formatCompactPhp(scenario.scenario_gap)} reported program gap</span>
           </div>
           <div className="overview-cutoff-actions">
@@ -402,7 +399,7 @@ function Sensitivity({ data }: { data: Report }) {
               <Collapsible>
                 <CollapsibleTrigger asChild>
                   <Button variant="outline" size="sm">
-                    {formatInt(scenario.changes.length)} cases change cohort
+                    {formatCountLabel(scenario.changes.length, "case")} {scenario.changes.length === 1 ? "changes" : "change"} cohort
                   </Button>
                 </CollapsibleTrigger>
                 <CollapsibleContent>

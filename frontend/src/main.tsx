@@ -1,10 +1,10 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { MotionConfig } from "motion/react";
 import { AppShell } from "./components/AppShell";
 import { Preloader } from "./components/Preloader";
 import { LoadingState } from "./components/ui/StatePanel";
+import { TooltipProvider } from "./components/ui/Tooltip";
 import { queryClient } from "./lib/api";
 import { startDatasetPreload } from "./lib/preload";
 import { installLinkInterceptor, useLocationState } from "./lib/router";
@@ -30,10 +30,45 @@ const Coverage = lazy(() =>
   import("./Sources").then((m) => ({ default: m.Coverage })),
 );
 
+const BOOTED_KEY = "tatag:booted";
+
+function shouldShowPreloader(): boolean {
+  try {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return false;
+    }
+    if (sessionStorage.getItem(BOOTED_KEY) === "1") {
+      return false;
+    }
+  } catch {
+    // Ignore storage or matchMedia unavailability.
+  }
+  return true;
+}
+
+function routeTitle(path: string, onBrief: boolean, onContract: boolean): string {
+  const brand = "TATAG-PONDO";
+  if (path === "/") return `Decision Overview — ${brand}`;
+  if (path === "/explore" || path === "/agenda") return `Priority Explorer — ${brand}`;
+  if (path === "/compare") return `Comparison Workspace — ${brand}`;
+  if (onBrief) return `Case Workspace — ${brand}`;
+  if (onContract) return `Contract Evidence — ${brand}`;
+  if (path === "/infrastructure" || path === "/flood-contracts") return `Infrastructure Review — ${brand}`;
+  if (path === "/hearing-agenda") return `Hearing Agenda — ${brand}`;
+  if (path === "/fiscal-context" || path === "/budget-flow") return `Map & Fiscal Context — ${brand}`;
+  if (path === "/simulator") return `Policy Simulator — ${brand}`;
+  if (path === "/data-methods") return `Data & Methods — ${brand}`;
+  if (path === "/about") return `About — ${brand}`;
+  if (path === "/coverage") return `Panel Coverage — ${brand}`;
+  if (path === "/sources") return `Source Filings — ${brand}`;
+  return `Page Unavailable — ${brand}`;
+}
+
 function App() {
   const { pathname: requested, search } = useLocationState();
-  const [preloaderActive, setPreloaderActive] = useState(true);
-  const [shellInert, setShellInert] = useState(true);
+  const [initialBoot] = useState(shouldShowPreloader);
+  const [preloaderActive, setPreloaderActive] = useState(initialBoot);
+  const [shellInert, setShellInert] = useState(initialBoot);
   useEffect(() => installLinkInterceptor(), []);
 
   // Existing bookmarks with agenda filters used the root path.
@@ -47,13 +82,24 @@ function App() {
     (path === "/infrastructure" || path === "/flood-contracts") &&
     Boolean(contractId);
 
+  useEffect(() => {
+    document.title = routeTitle(path, onBrief, onContract);
+  }, [path, onBrief, onContract]);
+
   const viewKey = path + (id ? ":" + id : contractId ? ":" + contractId : "");
 
   return (
     <>
       {preloaderActive && (
         <Preloader
-          onRevealStart={() => setShellInert(false)}
+          onRevealStart={() => {
+            setShellInert(false);
+            try {
+              sessionStorage.setItem(BOOTED_KEY, "1");
+            } catch {
+              // Ignore storage unavailability.
+            }
+          }}
           onComplete={() => setPreloaderActive(false)}
         />
       )}
@@ -115,8 +161,8 @@ startDatasetPreload();
 
 createRoot(document.getElementById("root")!).render(
   <QueryClientProvider client={queryClient}>
-    <MotionConfig reducedMotion="user">
+    <TooltipProvider>
       <App />
-    </MotionConfig>
+    </TooltipProvider>
   </QueryClientProvider>,
 );

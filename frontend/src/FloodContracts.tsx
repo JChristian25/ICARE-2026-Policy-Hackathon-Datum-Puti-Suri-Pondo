@@ -12,7 +12,7 @@ import { Tooltip } from "./components/ui/Tooltip";
 import { addContractToPacket, signalBadgeClass, type ContractAvailability } from "./FloodDossier";
 import { agendaStore, useHearingAgenda } from "./lib/agendaStore";
 import { fetchJson, queryClient, queryKeys } from "./lib/api";
-import { formatCompactPhp, formatInt, formatPct, formatPhp } from "./lib/format";
+import { formatCompactPhp, formatCountLabel, formatInt, formatPct, formatPhp } from "./lib/format";
 import { consumeFloodSelection, infrastructureHref, navigate, rememberFloodDocket, rememberFloodSelection, useLocationState } from "./lib/router";
 import "./flood-contracts.css";
 
@@ -329,7 +329,7 @@ export default function FloodContracts() {
       </div>
 
       <div className="flood-queue-caption">
-        <span>{data ? `${formatInt(data.total)} matching contracts` : "Case queue"}</span>
+        <span>{data ? formatCountLabel(data.total, "matching contract") : "Case queue"}</span>
         <UnavailableTag>Payment data unavailable</UnavailableTag>
       </div>
 

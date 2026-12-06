@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import Spotlight from "../Spotlight";
 import { useHearingAgenda } from "../lib/agendaStore";
+import { plural } from "../lib/format";
 import { useLocationState } from "../lib/router";
 import { AuthorityTag } from "./ui/StatusBadge";
 import { Tooltip } from "./ui/Tooltip";
@@ -65,7 +66,11 @@ function NavLinks({
           <a key={href} href={href} className="sidebar-link" aria-current={active ? "page" : undefined} onClick={onSelect}>
             <Icon size={16} aria-hidden="true" />
             <span>{title}</span>
-            {count !== undefined && <span className="sidebar-count" aria-label={`${count} agenda items`}>{count}</span>}
+            {count !== undefined && count > 0 && (
+              <span className="sidebar-count" aria-label={`${count} agenda ${plural(count, "item")}`}>
+                {count > 99 ? "99+" : count}
+              </span>
+            )}
           </a>
         ))}
         {path === "/compare" && (

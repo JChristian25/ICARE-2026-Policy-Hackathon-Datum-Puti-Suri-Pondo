@@ -3,7 +3,6 @@ import { useQuery } from "@tanstack/react-query";
 import { flexRender } from "@tanstack/react-table";
 import { getCoreRowModel, useLegacyTable, type LegacyColumnDef } from "@tanstack/react-table/legacy";
 import { Download, SlidersHorizontal, X } from "lucide-react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Button } from "./components/ui/button";
 import { addCaseToAgenda, CaseActions } from "./components/ui/CaseActions";
 import { MetricStrip } from "./components/ui/MetricStrip";
@@ -15,7 +14,7 @@ import { Tooltip } from "./components/ui/Tooltip";
 import { UtilMeter } from "./components/ui/UtilMeter";
 import { agendaStore, useHearingAgenda } from "./lib/agendaStore";
 import { fetchJson, queryClient, queryKeys } from "./lib/api";
-import { formatInt, formatPct, formatPerResident, formatPhp, formatPopulation } from "./lib/format";
+import { formatCountLabel, formatInt, formatPct, formatPerResident, formatPhp, formatPopulation, plural } from "./lib/format";
 import { compareHref, consumeAgendaSelection, navigate, rememberAgenda, useLocationState } from "./lib/router";
 import type { ExploreResponse, ExploreRow } from "./lib/types";
 import "./explore.css";
@@ -118,7 +117,6 @@ export default function PriorityExplorer() {
     enabled: threshold !== 50,
   }, queryClient);
   const { localCases, compareIds } = useHearingAgenda();
-  const reducedMotion = useReducedMotion();
   const pendingAgenda = compareIds.filter((id) => !localCases.some((item) => item.caseId === id));
   const [adding, setAdding] = useState(false);
   const [feedback, setFeedback] = useState("");
@@ -164,7 +162,9 @@ export default function PriorityExplorer() {
     const responses = await Promise.allSettled(pendingAgenda.map(addCaseToAgenda));
     const added = responses.filter((response) => response.status === "fulfilled" && response.value).length;
     const failed = responses.filter((response) => response.status === "rejected").length;
-    setFeedback(failed ? `Added ${added} cases. ${failed} could not be added. Try again.` : `Added ${added} cases to the Hearing Agenda.`);
+    setFeedback(failed
+      ? `Added ${added} ${plural(added, "case")}. ${failed} could not be added. Try again.`
+      : `Added ${added} ${plural(added, "case")} to the Hearing Agenda.`);
     setAdding(false);
   }
 
@@ -286,7 +286,13 @@ export default function PriorityExplorer() {
 
   const scoped = counts.data;
   const options = scoped?.options;
-  const hasFilter = scopeFields.some((field) => scope.has(field)) || threshold !== 50;
+  const activeFilters: { key: string; label: string; clear: () => void }[] = [
+    ...(scope.get("region") ? [{ key: "region", label: `Region: ${scope.get("region")}`, clear: () => change({ region: null }) }] : []),
+    ...(scope.get("province") ? [{ key: "province", label: `Province: ${scope.get("province")}`, clear: () => change({ province: null }) }] : []),
+    ...(scope.get("lgu_type") ? [{ key: "lgu_type", label: `Type: ${scope.get("lgu_type")}`, clear: () => change({ lgu_type: null }) }] : []),
+    ...(threshold !== 50 ? [{ key: "threshold", label: `Cutoff <${threshold}%`, clear: () => change({ threshold: null }) }] : []),
+  ];
+  const hasFilter = activeFilters.length > 0;
   const total = rows.data?.matched_rows ?? rows.data?.total ?? 0;
   const currentPage = rows.data?.page ?? 1;
   const pageCount = rows.data ? Math.max(1, Math.ceil(total / rows.data.page_size)) : 1;
@@ -344,7 +350,10 @@ export default function PriorityExplorer() {
         <SearchField value={q} onChange={(value) => change({ q: value || null }, true)} />
         <Popover>
           <PopoverTrigger asChild>
-            <Button variant={hasFilter ? "secondary" : "outline"}><SlidersHorizontal aria-hidden="true" /> Filters</Button>
+            <Button variant={hasFilter ? "secondary" : "outline"}>
+              <SlidersHorizontal aria-hidden="true" />{" "}
+              {activeFilters.length > 0 ? `Filters (${activeFilters.length})` : "Filters"}
+            </Button>
           </PopoverTrigger>
           <PopoverContent aria-label="Explorer filters">
             <div className="explore-popover-heading">
@@ -394,6 +403,30 @@ export default function PriorityExplorer() {
         ) : <Button variant="outline" disabled><Download aria-hidden="true" /> Export CSV</Button>}
       </div>
 
+      {activeFilters.length > 0 && (
+        <div className="chip-row brief-no-print" aria-label="Active filters">
+          {activeFilters.map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              className="chip"
+              aria-label={`Remove ${item.label} filter`}
+              onClick={item.clear}
+            >
+              <span>{item.label}</span>
+              <X size={12} aria-hidden="true" />
+            </button>
+          ))}
+          <Button
+            variant="ghost"
+            size="xs"
+            onClick={() => change({ region: null, province: null, lgu_type: null, threshold: null, q: null, result: null, decline: null })}
+          >
+            Clear filters
+          </Button>
+        </div>
+      )}
+
       {scoped ? (
         <MetricStrip label="Population in the selected geography" metrics={[
           { label: "Population", value: formatInt(scoped.population), detail: "Observed LGU records" },
@@ -408,7 +441,7 @@ export default function PriorityExplorer() {
       <section className="explore-results" aria-labelledby="ranked-results">
         <div className="explore-results-heading">
           <h2 id="ranked-results">Ranked list</h2>
-          {rows.data && <p className="explore-note">{formatInt(total)} matching LGUs · Select up to four cases to compare</p>}
+          {rows.data && <p className="explore-note">{formatCountLabel(total, "matching LGU")} · Select up to four cases to compare</p>}
         </div>
         {rows.isPending && <LoadingState compact label="Loading ranked jurisdictions…" />}
         {rows.isError && (counts.error !== rows.error) &&
@@ -440,7 +473,7 @@ export default function PriorityExplorer() {
               </table>
             </div>
             <nav className="explore-pagination brief-no-print" aria-label="Results pages">
-              <Button variant="outline" size="sm" disabled={currentPage <= 1} onClick={() => change({ page: String(currentPage - 1) })}>Prev</Button>
+              <Button variant="outline" size="sm" disabled={currentPage <= 1} onClick={() => change({ page: String(currentPage - 1) })}>Previous</Button>
               <span>Page {formatInt(currentPage)} of {formatInt(pageCount)}</span>
               <Button variant="outline" size="sm" disabled={currentPage >= pageCount} onClick={() => change({ page: String(currentPage + 1) })}>Next</Button>
             </nav>
@@ -448,26 +481,18 @@ export default function PriorityExplorer() {
         ) : <EmptyState message="No jurisdictions match this cohort and filter combination." />)}
       </section>
 
-      <AnimatePresence>
-        {compareIds.length > 0 && (
-          <motion.div
-            className="explore-selection brief-no-print"
-            initial={reducedMotion ? false : { opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={reducedMotion ? { opacity: 1 } : { opacity: 0, y: 6 }}
-            transition={{ duration: reducedMotion ? 0 : 0.16 }}
-          >
-            {compareIds.length >= 2 && compareIds.length <= 4 ? (
-              <Button asChild><a href={compareHref(compareIds)}>Compare selected ({compareIds.length})</a></Button>
-            ) : <Button disabled>Compare selected ({compareIds.length})</Button>}
-            <Button variant="outline" disabled={adding || pendingAgenda.length === 0} onClick={() => void addSelected()}>
-              {adding ? "Adding…" : pendingAgenda.length ? `Add ${pendingAgenda.length} to Hearing Agenda` : "Selected cases on agenda"}
-            </Button>
-            <Button variant="ghost" onClick={() => { setFeedback(""); agendaStore.clearCompare(); }}>Clear</Button>
-            <span className="explore-selection-feedback" role="status">{feedback || `${compareIds.length} of 4 selected`}</span>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {compareIds.length > 0 && (
+        <div className="explore-selection explore-selection-enter brief-no-print">
+          {compareIds.length >= 2 && compareIds.length <= 4 ? (
+            <Button asChild><a href={compareHref(compareIds)}>Compare selected ({compareIds.length})</a></Button>
+          ) : <Button disabled>Compare selected ({compareIds.length})</Button>}
+          <Button variant="outline" disabled={adding || pendingAgenda.length === 0} onClick={() => void addSelected()}>
+            {adding ? "Adding…" : pendingAgenda.length ? `Add ${pendingAgenda.length} to Hearing Agenda` : "Selected cases on agenda"}
+          </Button>
+          <Button variant="ghost" onClick={() => { setFeedback(""); agendaStore.clearCompare(); }}>Clear</Button>
+          <span className="explore-selection-feedback" role="status">{feedback || `${compareIds.length} of 4 selected`}</span>
+        </div>
+      )}
     </div>
   );
 }

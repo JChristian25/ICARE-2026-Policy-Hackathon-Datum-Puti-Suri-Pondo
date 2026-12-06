@@ -19,6 +19,7 @@ import { ErrorState, LoadingState } from "./components/ui/StatePanel";
 import { AuthorityTag, ComplianceBadge } from "./components/ui/StatusBadge";
 import { Tooltip } from "./components/ui/Tooltip";
 import { queryClient, queryKeys } from "./lib/api";
+import { formatCountLabel } from "./lib/format";
 import { navigate, useLocationState } from "./lib/router";
 import "./budget-flow.css";
 import "./explore.css";
@@ -1019,7 +1020,7 @@ export default function BudgetFlow() {
                         change({ page: String(data.page - 1) }, false)
                       }
                     >
-                      Prev
+                      Previous
                     </button>
                     <button
                       type="button"
@@ -1051,7 +1052,7 @@ export default function BudgetFlow() {
           <h2>LGU breakdown</h2>
           {data && (
             <span className="data-table-meta">
-              {data.total.toLocaleString()} records
+              {formatCountLabel(data.total, "record")}
             </span>
           )}
         </div>

@@ -64,6 +64,7 @@ function animateChartSvg(svg: SVGSVGElement, seen: WeakSet<Element>): void {
       duration: 0.46,
       stagger: 0.032,
       ease: "power3.out",
+      overwrite: "auto",
       clearProps: "transform,opacity,visibility",
     });
   }
@@ -85,6 +86,7 @@ function animateChartSvg(svg: SVGSVGElement, seen: WeakSet<Element>): void {
           strokeDashoffset: 0,
           duration: 0.62,
           ease: "power2.inOut",
+          overwrite: "auto",
           clearProps: "strokeDasharray,strokeDashoffset",
         });
       }
@@ -99,6 +101,7 @@ function animateChartSvg(svg: SVGSVGElement, seen: WeakSet<Element>): void {
         delay: 0.18,
         stagger: 0.024,
         ease: "back.out(1.7)",
+        overwrite: "auto",
         clearProps: "transform,opacity,visibility",
       });
     }
@@ -112,6 +115,7 @@ function animateChartSvg(svg: SVGSVGElement, seen: WeakSet<Element>): void {
       duration: 0.42,
       stagger: 0.045,
       ease: "power2.out",
+      overwrite: "auto",
       clearProps: "transform,opacity,visibility",
     });
   }
@@ -137,7 +141,11 @@ function animateBatch(root: HTMLElement, seen: WeakSet<Element>): void {
 
   if (headers.length || kpiCells.length || cutoffTiles.length) {
     const tl = gsap.timeline({
-      defaults: { ease: "power3.out", clearProps: "transform,opacity,visibility" },
+      defaults: {
+        ease: "power3.out",
+        overwrite: "auto",
+        clearProps: "transform,opacity,visibility",
+      },
     });
     if (headers.length) {
       tl.from(headers, { y: 8, autoAlpha: 0, duration: 0.26 });
@@ -169,6 +177,7 @@ function animateBatch(root: HTMLElement, seen: WeakSet<Element>): void {
       duration: 0.3,
       stagger: 0.035,
       ease: "power3.out",
+      overwrite: "auto",
       clearProps: "transform,opacity,visibility",
     });
   }
@@ -183,6 +192,7 @@ function animateBatch(root: HTMLElement, seen: WeakSet<Element>): void {
       duration: 0.24,
       stagger: 0.02,
       ease: "power2.out",
+      overwrite: "auto",
       clearProps: "transform,opacity,visibility",
     });
   }
@@ -198,6 +208,7 @@ function animateBatch(root: HTMLElement, seen: WeakSet<Element>): void {
       duration: 0.46,
       stagger: 0.018,
       ease: "power3.out",
+      overwrite: "auto",
       clearProps: "transform",
     });
   }
@@ -220,6 +231,7 @@ function animateBatch(root: HTMLElement, seen: WeakSet<Element>): void {
         duration: 0.22,
         stagger: 0.014,
         ease: "power2.out",
+        overwrite: "auto",
         clearProps: "transform,opacity,visibility",
       });
     }
@@ -234,9 +246,12 @@ function animateBatch(root: HTMLElement, seen: WeakSet<Element>): void {
   }
 }
 
+const PRIMARY_CONTENT_SELECTOR =
+  ".metric-strip, .summary-band, .overview-leads, .explore-table, .flood-queue-table, .brief-glance-grid, .flood-glance-grid, .sim-workspace, .bf-workspace, .bf-detail, .hearing-workspace, .about-details, .compare-workspace, .data-table-card, .methods-registry-card";
+
 /**
  * Observes mounted workspace pages, components, tables, and charts inside `containerRef`
- * and applies GSAP entrance choreography that automatically respects `prefers-reduced-motion`.
+ * and applies GSAP entrance choreography for the initial view mount while respecting `prefers-reduced-motion`.
  */
 export function useWorkspaceMotion(
   containerRef: RefObject<HTMLElement | null>,
@@ -248,6 +263,8 @@ export function useWorkspaceMotion(
 
     const seen = new WeakSet<Element>();
     let rafId: number | null = null;
+    let settledTimer: number | null = null;
+    let hasPrimaryContent = false;
 
     const mm = gsap.matchMedia();
 
@@ -259,19 +276,26 @@ export function useWorkspaceMotion(
       (context) => {
         if (context.conditions?.reduced) return;
 
+        const observer = new MutationObserver(() => {
+          scheduleBatch();
+        });
+
         const scheduleBatch = () => {
           if (rafId !== null) return;
           rafId = window.requestAnimationFrame(() => {
             rafId = null;
             animateBatch(root, seen);
+            if (!hasPrimaryContent && root.querySelector(PRIMARY_CONTENT_SELECTOR)) {
+              hasPrimaryContent = true;
+              settledTimer = window.setTimeout(() => {
+                observer.disconnect();
+                settledTimer = null;
+              }, 220);
+            }
           });
         };
 
         scheduleBatch();
-
-        const observer = new MutationObserver(() => {
-          scheduleBatch();
-        });
 
         observer.observe(root, {
           childList: true,
@@ -283,6 +307,10 @@ export function useWorkspaceMotion(
           if (rafId !== null) {
             window.cancelAnimationFrame(rafId);
             rafId = null;
+          }
+          if (settledTimer !== null) {
+            window.clearTimeout(settledTimer);
+            settledTimer = null;
           }
         };
       },

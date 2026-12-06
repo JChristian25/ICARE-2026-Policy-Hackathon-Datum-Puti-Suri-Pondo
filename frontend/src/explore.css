@@ -15,7 +15,8 @@
 .explore-scenario {
   margin-block: var(--space-3) 0;
   padding: 8px 12px;
-  border-inline-start: 3px solid var(--accent);
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-md);
   background: var(--accent-soft);
   color: var(--accent);
   font-weight: 600;
@@ -46,16 +47,15 @@
 .explore-results-heading h2 { margin: 0; }
 .explore-table-wrap {
   overflow-x: auto;
-  padding: 3px;
-  margin: -3px;
+  padding: 0;
+  margin: 0;
 }
 .explore-table {
   width: 100%;
   min-width: 835px;
   border-collapse: collapse;
   text-align: start;
-  background: var(--bg-surface);
-  border-block: 1px solid var(--border-subtle);
+  background: transparent;
 }
 .explore-table :is(th, td) {
   padding: 9px 8px;

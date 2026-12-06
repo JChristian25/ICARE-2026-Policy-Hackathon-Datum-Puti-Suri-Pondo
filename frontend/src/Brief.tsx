@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState } from "react";
-import gsap from "gsap";
+import { useEffect, useState } from "react";
 import * as Tabs from "@radix-ui/react-tabs";
 import { useQuery } from "@tanstack/react-query";
 import { ChartsReferenceLine } from "@mui/x-charts/ChartsReferenceLine";
@@ -17,7 +16,7 @@ import { Tooltip } from "./components/ui/Tooltip";
 import { UtilMeter } from "./components/ui/UtilMeter";
 import { agendaStore, useHearingAgenda } from "./lib/agendaStore";
 import { fetchJson, queryClient, queryKeys } from "./lib/api";
-import { formatInt, formatPerResident, formatPct, formatPhp } from "./lib/format";
+import { formatCountLabel, formatInt, formatPerResident, formatPct, formatPhp } from "./lib/format";
 import { caseHref, compareHref, hearingAgendaHref, lastAgendaHref } from "./lib/router";
 import type { FiscalComposition, HazardContext, HistoryPoint, PopulationContext, ProcurementContext, StructuredPrompt } from "./lib/types";
 import "./brief.css";
@@ -411,7 +410,7 @@ function ProcurementPanel({ context }: { context?: ProcurementContext }) {
               <summary>Award category breakdown</summary>
               <ul className="brief-evidence-notes">
                 {summary.categories.map(({ category: name, count, total_php }) => (
-                  <li key={name}>{name} · {formatInt(count)} awards · {formatPhp(total_php)}</li>
+                  <li key={name}>{name} · {formatCountLabel(count, "award")} · {formatPhp(total_php)}</li>
                 ))}
               </ul>
             </details>
@@ -563,7 +562,6 @@ function IdentityNotice({ match, year }: { match: SpellingMatch; year: number })
 }
 
 function CaseBrief({ id }: { id: string }) {
-  const rootRef = useRef<HTMLElement>(null);
   const { data: brief, error, refetch } = useQuery({
     queryKey: queryKeys.brief(id),
     queryFn: ({ signal }) => fetchJson<LguCaseBrief>("/api/brief?" + new URLSearchParams({ id }), signal),
@@ -574,22 +572,8 @@ function CaseBrief({ id }: { id: string }) {
   const back = <a href={lastAgendaHref()} className="brief-back"><ArrowLeft size={15} aria-hidden="true" /> Back to Priority Explorer</a>;
 
   useEffect(() => {
-    if (!brief || !rootRef.current) return;
-    const mm = gsap.matchMedia();
-    mm.add("(prefers-reduced-motion: no-preference)", () => {
-      const ctx = gsap.context(() => {
-        gsap.from(".brief-glance-card", {
-          y: 10,
-          autoAlpha: 0,
-          duration: 0.34,
-          stagger: 0.045,
-          ease: "power2.out",
-          clearProps: "transform,opacity,visibility",
-        });
-      }, rootRef);
-      return () => ctx.revert();
-    });
-    return () => mm.revert();
+    if (!brief) return;
+    document.title = `${String(brief.row["LGU NAME"])} · Case Workspace — TATAG-PONDO`;
   }, [brief]);
 
   if (error) return <section className="case-brief"><div className="brief-tools">{back}</div><ErrorState message={error.message} onRetry={() => void refetch()} /></section>;
@@ -648,7 +632,7 @@ function CaseBrief({ id }: { id: string }) {
   }
 
   return (
-    <article ref={rootRef} className="case-brief lgu-case-brief">
+    <article className="case-brief lgu-case-brief">
       <div className="brief-tools brief-no-print">
         {back}
         {triage && (
@@ -708,9 +692,9 @@ function CaseBrief({ id }: { id: string }) {
         <Tooltip
           content="The review rule applies when reported utilization of the 70% program appropriation is below 50% in both years. The program gap is appropriation minus reported expenditure and does not measure cash on hand."
         >
-          <span className="brief-rule-pill">
+          <button type="button" className="brief-rule-pill">
             <Info size={13} aria-hidden="true" /> 50% rule &amp; gap definition
-          </span>
+          </button>
         </Tooltip>
       </section>
 
@@ -754,7 +738,7 @@ function CaseBrief({ id }: { id: string }) {
         <div className="surface brief-glance-card">
           <span className="brief-glance-label">Statutory flags</span>
           <strong className="brief-glance-value">
-            {flags.length ? `${flags.length} flag${flags.length === 1 ? "" : "s"}` : "No auto flags"}
+            {flags.length ? formatCountLabel(flags.length, "flag") : "No auto flags"}
           </strong>
           <span className="brief-glance-sub">
             {flags.length ? flags.join(" · ") : "QRF & COA Circ. 2012-002 check"}
@@ -908,7 +892,7 @@ function CaseBrief({ id }: { id: string }) {
             <div className="surface brief-chart-card">
               <div className="brief-chart-head">
                 <h2>Hearing prompt &amp; checks</h2>
-                {flags.length > 0 && <span className="badge badge-warn">{flags.length} flag{flags.length === 1 ? "" : "s"}</span>}
+                {flags.length > 0 && <span className="badge badge-warn">{formatCountLabel(flags.length, "flag")}</span>}
               </div>
               <p className="brief-prompt-lead">{brief.short_question}</p>
               <div className="brief-copy-action">

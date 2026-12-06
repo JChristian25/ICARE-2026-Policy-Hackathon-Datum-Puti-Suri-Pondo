@@ -1,4 +1,5 @@
 const intFmt = new Intl.NumberFormat("en-PH");
+const pluralRules = new Intl.PluralRules("en");
 
 const phpExactFmt = new Intl.NumberFormat("en-PH", {
   style: "currency",
@@ -47,4 +48,18 @@ export function formatPct(value: number | null | undefined, decimals = 1, fallba
 
 export function unavailableText(reason?: string | null): string {
   return reason && reason.trim() ? reason : "Unavailable";
+}
+
+export function plural(count: number | null | undefined, one: string, other = `${one}s`): string {
+  return pluralRules.select(Math.abs(count ?? 0)) === "one" ? one : other;
+}
+
+export function formatCountLabel(
+  count: number | null | undefined,
+  one: string,
+  other = `${one}s`,
+  fallback = "Unavailable",
+): string {
+  if (count == null || !Number.isFinite(count)) return fallback;
+  return `${formatInt(count)} ${plural(count, one, other)}`;
 }

@@ -16,7 +16,8 @@ const VIEWBOX_W = 960;
 const VIEWBOX_H = 150;
 const FILL_TOP_Y = 26;
 const FILL_BOTTOM_Y = 120;
-const MIN_FILL_MS = 1000;
+const MIN_FILL_MS = 320;
+const MAX_PRELOAD_MS = 1600;
 
 function buildWavePath(
   progress01: number,
@@ -60,6 +61,7 @@ export function Preloader({ onRevealStart, onComplete }: PreloaderProps) {
 
   const onRevealStartRef = useRef(onRevealStart);
   const onCompleteRef = useRef(onComplete);
+  const skipRef = useRef<() => void>(() => undefined);
   onRevealStartRef.current = onRevealStart;
   onCompleteRef.current = onComplete;
 
@@ -91,36 +93,30 @@ export function Preloader({ onRevealStart, onComplete }: PreloaderProps) {
     const prevOverflow = document.documentElement.style.overflow;
     document.documentElement.style.overflow = "hidden";
 
-    // Lock digit width to "100" so the percentage counter never jitters.
-    digits.textContent = "100";
-    gsap.set(digits, { width: digits.offsetWidth });
-    digits.textContent = "0";
-
     const mountTime = performance.now();
     const progressState = { value: 0 };
     let wavePhase = 0;
     let exitStarted = false;
     let settleTimer: number | null = null;
+    let maxTimer: number | null = null;
 
     const mm = gsap.matchMedia();
 
     mm.add(
       {
-        isDesktop: "(min-width: 1025px)",
-        isMobile: "(max-width: 1024px)",
+        motion: "(prefers-reduced-motion: no-preference)",
         reduceMotion: "(prefers-reduced-motion: reduce)",
       },
       (context) => {
-        const { isDesktop, reduceMotion } = context.conditions ?? {
-          isDesktop: true,
-          isMobile: false,
-          reduceMotion: false,
-        };
-        const waveAmp = reduceMotion ? 0 : isDesktop ? 16 : 11;
+        const reduceMotion = Boolean(context.conditions?.reduceMotion);
+        const isDesktopViewport = () => window.innerWidth >= 1025;
+        const currentWaveAmp = () =>
+          reduceMotion ? 0 : isDesktopViewport() ? 16 : 11;
 
         const renderProgress = (pct: number) => {
           const ratio = Math.max(0, Math.min(1, pct / 100));
           const rounded = Math.round(pct);
+          const waveAmp = currentWaveAmp();
           digits.textContent = String(rounded);
           progressBar.value = rounded;
           waveFront.setAttribute("d", buildWavePath(ratio, wavePhase, waveAmp, 0));
@@ -148,8 +144,8 @@ export function Preloader({ onRevealStart, onComplete }: PreloaderProps) {
           gsap.from([eyebrow, mark, telemetryWrap], {
             autoAlpha: 0,
             y: 12,
-            duration: 0.4,
-            stagger: 0.06,
+            duration: 0.36,
+            stagger: 0.05,
             ease: "power2.out",
           });
         }
@@ -157,6 +153,15 @@ export function Preloader({ onRevealStart, onComplete }: PreloaderProps) {
         const runExitTimeline = () => {
           if (exitStarted) return;
           exitStarted = true;
+          if (settleTimer !== null) {
+            window.clearTimeout(settleTimer);
+            settleTimer = null;
+          }
+          if (maxTimer !== null) {
+            window.clearTimeout(maxTimer);
+            maxTimer = null;
+          }
+          gsap.killTweensOf(progressState);
           renderProgress(100);
           gsap.set(root, { pointerEvents: "none" });
           document.documentElement.style.overflow = prevOverflow;
@@ -165,7 +170,7 @@ export function Preloader({ onRevealStart, onComplete }: PreloaderProps) {
           if (reduceMotion) {
             gsap.to(root, {
               autoAlpha: 0,
-              duration: 0.15,
+              duration: 0.12,
               ease: "none",
               onComplete: () => onCompleteRef.current(),
             });
@@ -179,39 +184,68 @@ export function Preloader({ onRevealStart, onComplete }: PreloaderProps) {
           tl.to([eyebrow, telemetryWrap], {
             autoAlpha: 0,
             y: 6,
-            duration: 0.2,
+            duration: 0.18,
             ease: "power2.out",
           })
             .to(
               mark,
               {
-                scale: isDesktop ? 2.35 : 1.7,
+                scale: isDesktopViewport() ? 2.15 : 1.65,
                 autoAlpha: 0,
-                duration: 0.56,
+                duration: 0.44,
                 ease: "power2.in",
               },
-              "<0.05",
+              "<0.04",
             )
             .to(
               root,
               {
                 autoAlpha: 0,
-                duration: 0.34,
+                duration: 0.28,
                 ease: "power1.out",
               },
               "<55%",
             );
         };
 
+        skipRef.current = runExitTimeline;
+
+        const handleKeyDown = (event: KeyboardEvent) => {
+          if (event.key === "Escape") {
+            event.preventDefault();
+            runExitTimeline();
+          }
+        };
+        window.addEventListener("keydown", handleKeyDown);
+
+        const finishFill = () => {
+          if (exitStarted) return;
+          const remaining = Math.max(0, 100 - progressState.value);
+          const fillDuration = reduceMotion
+            ? 0.05
+            : Math.min(0.32, Math.max(0.18, remaining * 0.008));
+
+          gsap.to(progressState, {
+            value: 100,
+            duration: fillDuration,
+            ease: "power1.out",
+            overwrite: "auto",
+            onUpdate: () => renderProgress(progressState.value),
+            onComplete: runExitTimeline,
+          });
+        };
+
+        maxTimer = window.setTimeout(runExitTimeline, MAX_PRELOAD_MS);
+
         const syncToPreload = (snapshot: PreloadProgress) => {
           setStatusLabel(snapshot.label);
           if (exitStarted) return;
 
-          if (!snapshot.done) {
-            const target = Math.max(8, Math.round(snapshot.ratio * 92));
+          if (!snapshot.essentialDone && !snapshot.done) {
+            const target = Math.max(12, Math.round(snapshot.essentialRatio * 92));
             gsap.to(progressState, {
               value: target,
-              duration: reduceMotion ? 0.1 : 0.4,
+              duration: reduceMotion ? 0.08 : 0.28,
               ease: "power1.out",
               overwrite: "auto",
               onUpdate: () => renderProgress(progressState.value),
@@ -222,25 +256,10 @@ export function Preloader({ onRevealStart, onComplete }: PreloaderProps) {
           const elapsed = performance.now() - mountTime;
           const waitMs = reduceMotion ? 0 : Math.max(0, MIN_FILL_MS - elapsed);
 
-          const finishFill = () => {
-            if (exitStarted) return;
-            const remaining = Math.max(0, 100 - progressState.value);
-            const fillDuration = reduceMotion
-              ? 0.05
-              : Math.max(0.28, remaining * 0.01);
-
-            gsap.to(progressState, {
-              value: 100,
-              duration: fillDuration,
-              ease: "power1.out",
-              overwrite: "auto",
-              onUpdate: () => renderProgress(progressState.value),
-              onComplete: runExitTimeline,
-            });
-          };
-
           if (waitMs > 0) {
-            settleTimer = window.setTimeout(finishFill, waitMs);
+            if (settleTimer === null) {
+              settleTimer = window.setTimeout(finishFill, waitMs);
+            }
           } else {
             finishFill();
           }
@@ -251,9 +270,15 @@ export function Preloader({ onRevealStart, onComplete }: PreloaderProps) {
 
         return () => {
           unsubscribe();
+          window.removeEventListener("keydown", handleKeyDown);
           gsap.ticker.remove(tickWave);
           if (settleTimer !== null) {
             window.clearTimeout(settleTimer);
+            settleTimer = null;
+          }
+          if (maxTimer !== null) {
+            window.clearTimeout(maxTimer);
+            maxTimer = null;
           }
         };
       },
@@ -335,9 +360,19 @@ export function Preloader({ onRevealStart, onComplete }: PreloaderProps) {
             <p className="tatag-preloader-status" role="status" aria-live="polite">
               {statusLabel}
             </p>
-            <span className="tatag-preloader-counter">
-              loading… <span ref={digitsRef} className="tatag-preloader-digits">0</span>%
-            </span>
+            <div className="tatag-preloader-actions">
+              <span className="tatag-preloader-counter">
+                loading… <span ref={digitsRef} className="tatag-preloader-digits">0</span>%
+              </span>
+              <button
+                type="button"
+                className="tatag-preloader-skip"
+                aria-label="Skip intro loader"
+                onClick={() => skipRef.current()}
+              >
+                Skip
+              </button>
+            </div>
           </div>
         </div>
       </div>

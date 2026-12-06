@@ -14,6 +14,7 @@ import { UtilMeter } from "./components/ui/UtilMeter";
 import { fetchJson, queryClient, queryKeys } from "./lib/api";
 import {
   formatCompactPhp,
+  formatCountLabel,
   formatInt,
   formatPct,
   formatPerResident,
@@ -26,6 +27,48 @@ import "./simulator.css";
 
 type BasisId = "gap_php" | "gap_ari" | "gap_per_resident";
 type RecoveryScope = "top_n" | "all_flagged";
+type SimTab = "capacity" | "recovery" | "dpwh";
+
+const VALID_BASES = new Set<BasisId>(["gap_php", "gap_ari", "gap_per_resident"]);
+const VALID_SCOPES = new Set<RecoveryScope>(["top_n", "all_flagged"]);
+const VALID_TABS = new Set<SimTab>(["capacity", "recovery", "dpwh"]);
+
+function parseIntClamped(raw: string | null, min: number, max: number, fallback: number): number {
+  if (!raw) return fallback;
+  const n = Number(raw);
+  return Number.isInteger(n) && n >= min && n <= max ? n : fallback;
+}
+
+function parseFloatClamped(raw: string | null, min: number, max: number, fallback: number): number {
+  if (!raw) return fallback;
+  const n = Number(raw);
+  return Number.isFinite(n) && n >= min && n <= max ? n : fallback;
+}
+
+function parseInitialSimulatorState(): { params: SimParams; tab: SimTab } {
+  const qs = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : new URLSearchParams();
+  const basisRaw = qs.get("basis") as BasisId | null;
+  const scopeRaw = qs.get("recovery_scope") as RecoveryScope | null;
+  const tabRaw = qs.get("tab") as SimTab | null;
+  const yearsReqRaw = Number(qs.get("years_required"));
+
+  return {
+    tab: tabRaw && VALID_TABS.has(tabRaw) ? tabRaw : "capacity",
+    params: {
+      year: parseIntClamped(qs.get("year"), 2019, 2025, DEFAULT_PARAMS.year),
+      threshold: parseIntClamped(qs.get("threshold"), 10, 90, DEFAULT_PARAMS.threshold),
+      years_required: yearsReqRaw === 1 || yearsReqRaw === 2 ? yearsReqRaw : DEFAULT_PARAMS.years_required,
+      basis: basisRaw && VALID_BASES.has(basisRaw) ? basisRaw : DEFAULT_PARAMS.basis,
+      capacity: parseIntClamped(qs.get("capacity"), 5, 200, DEFAULT_PARAMS.capacity),
+      target_utilization: parseIntClamped(qs.get("target_utilization"), 20, 95, DEFAULT_PARAMS.target_utilization),
+      recovery_scope: scopeRaw && VALID_SCOPES.has(scopeRaw) ? scopeRaw : DEFAULT_PARAMS.recovery_scope,
+      region: qs.get("region")?.trim() ?? DEFAULT_PARAMS.region,
+      threshold_days: parseIntClamped(qs.get("threshold_days"), 15, 365, DEFAULT_PARAMS.threshold_days),
+      price_iqr_mult: parseFloatClamped(qs.get("price_iqr_mult"), 0.5, 3.0, DEFAULT_PARAMS.price_iqr_mult),
+      fc_region: qs.get("fc_region")?.trim() ?? DEFAULT_PARAMS.fc_region,
+    },
+  };
+}
 
 interface SimParams {
   year: number;
@@ -192,14 +235,36 @@ function signedDelta(value: number, formatter: (n: number) => string): string {
 }
 
 export default function Simulator() {
-  const [draft, setDraft] = useState<SimParams>(DEFAULT_PARAMS);
-  const [committed, setCommitted] = useState<SimParams>(DEFAULT_PARAMS);
+  const [initial] = useState(parseInitialSimulatorState);
+  const [draft, setDraft] = useState<SimParams>(initial.params);
+  const [committed, setCommitted] = useState<SimParams>(initial.params);
+  const [activeTab, setActiveTab] = useState<SimTab>(initial.tab);
 
   // Debounce slider updates slightly so rapid dragging stays smooth without spamming API.
   useEffect(() => {
     const id = window.setTimeout(() => setCommitted(draft), 120);
     return () => window.clearTimeout(id);
   }, [draft]);
+
+  useEffect(() => {
+    const qs = new URLSearchParams();
+    if (activeTab !== "capacity") qs.set("tab", activeTab);
+    if (committed.year !== DEFAULT_PARAMS.year) qs.set("year", String(committed.year));
+    if (committed.threshold !== DEFAULT_PARAMS.threshold) qs.set("threshold", String(committed.threshold));
+    if (committed.years_required !== DEFAULT_PARAMS.years_required) qs.set("years_required", String(committed.years_required));
+    if (committed.basis !== DEFAULT_PARAMS.basis) qs.set("basis", committed.basis);
+    if (committed.capacity !== DEFAULT_PARAMS.capacity) qs.set("capacity", String(committed.capacity));
+    if (committed.target_utilization !== DEFAULT_PARAMS.target_utilization) qs.set("target_utilization", String(committed.target_utilization));
+    if (committed.recovery_scope !== DEFAULT_PARAMS.recovery_scope) qs.set("recovery_scope", committed.recovery_scope);
+    if (committed.region) qs.set("region", committed.region);
+    if (committed.threshold_days !== DEFAULT_PARAMS.threshold_days) qs.set("threshold_days", String(committed.threshold_days));
+    if (committed.price_iqr_mult !== DEFAULT_PARAMS.price_iqr_mult) qs.set("price_iqr_mult", String(committed.price_iqr_mult));
+    if (committed.fc_region) qs.set("fc_region", committed.fc_region);
+    const nextUrl = qs.size ? `${window.location.pathname}?${qs}` : window.location.pathname;
+    if (nextUrl !== window.location.pathname + window.location.search) {
+      window.history.replaceState(window.history.state, "", nextUrl);
+    }
+  }, [committed, activeTab]);
 
   const queryStr = useMemo(() => buildQuery(committed), [committed]);
   const query = useQuery(
@@ -213,6 +278,9 @@ export default function Simulator() {
   );
 
   const data = query.data;
+  const isDefault = (Object.keys(DEFAULT_PARAMS) as (keyof SimParams)[]).every(
+    (key) => draft[key] === DEFAULT_PARAMS[key],
+  );
   const patch = (next: Partial<SimParams>, immediate = false) => {
     setDraft((prev) => {
       const updated = { ...prev, ...next };
@@ -244,7 +312,7 @@ export default function Simulator() {
                 ))}
               </select>
             </label>
-            <Button variant="outline" onClick={resetAll}>
+            <Button variant="outline" disabled={isDefault} onClick={resetAll}>
               <RotateCcw size={14} aria-hidden="true" /> Reset parameters
             </Button>
           </>
@@ -257,7 +325,7 @@ export default function Simulator() {
       )}
 
       {data && (
-        <Tabs defaultValue="capacity">
+        <Tabs value={activeTab} onValueChange={(value) => { if (VALID_TABS.has(value as SimTab)) setActiveTab(value as SimTab); }}>
           <div className="sim-toolbar">
             <TabsList className="segmented-tabs" aria-label="Simulation modules">
               <Tooltip content="Simulate how many LGUs a hearing cycle can audit and compare gap and population coverage across ranking rules.">
@@ -341,6 +409,7 @@ export default function Simulator() {
                     max={200}
                     step={5}
                     value={draft.capacity}
+                    aria-valuetext={`Top ${draft.capacity} LGUs`}
                     onChange={(e) => patch({ capacity: Number(e.target.value) })}
                   />
                   <div className="sim-presets" role="group" aria-label="Capacity presets">
@@ -370,6 +439,7 @@ export default function Simulator() {
                     max={90}
                     step={5}
                     value={draft.threshold}
+                    aria-valuetext={`Below ${draft.threshold}%`}
                     onChange={(e) => patch({ threshold: Number(e.target.value) })}
                   />
                   <div className="sim-presets" role="group" aria-label="Spending cutoff presets">
@@ -583,7 +653,7 @@ export default function Simulator() {
                 {
                   label: "Funds unlocked",
                   value: formatCompactPhp(data.utilization_recovery.unlocked_php),
-                  detail: `If ${formatInt(data.utilization_recovery.lgus_lifted)} LGUs reach ${draft.target_utilization}%`,
+                  detail: `If ${formatCountLabel(data.utilization_recovery.lgus_lifted, "LGU")} reach ${draft.target_utilization}%`,
                 },
                 {
                   label: "Projected spending",
@@ -626,6 +696,7 @@ export default function Simulator() {
                     max={95}
                     step={5}
                     value={draft.target_utilization}
+                    aria-valuetext={`${draft.target_utilization}%`}
                     onChange={(e) => patch({ target_utilization: Number(e.target.value) })}
                   />
                   <div className="sim-presets" role="group" aria-label="Target utilization presets">
@@ -808,6 +879,7 @@ export default function Simulator() {
                     max={365}
                     step={5}
                     value={draft.threshold_days}
+                    aria-valuetext={`More than ${draft.threshold_days} days`}
                     onChange={(e) => patch({ threshold_days: Number(e.target.value) })}
                   />
                   <div className="sim-presets" role="group" aria-label="Schedule delay presets">
@@ -837,6 +909,7 @@ export default function Simulator() {
                     max={3.0}
                     step={0.25}
                     value={draft.price_iqr_mult}
+                    aria-valuetext={`${draft.price_iqr_mult} times IQR`}
                     onChange={(e) => patch({ price_iqr_mult: Number(e.target.value) })}
                   />
                   <div className="sim-presets" role="group" aria-label="Tukey IQR presets">

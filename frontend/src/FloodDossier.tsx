@@ -1,5 +1,4 @@
-import { useEffect, useRef } from "react";
-import gsap from "gsap";
+import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { BarChart } from "@mui/x-charts/BarChart";
 import { PieChart } from "@mui/x-charts/PieChart";
@@ -318,7 +317,6 @@ function ContractDossier({
   contractId: string;
   thresholdDays: number;
 }) {
-  const rootRef = useRef<HTMLElement>(null);
   const { data: dossier, error, refetch } = useQuery({
     queryKey: queryKeys.floodDossier(contractId, thresholdDays),
     queryFn: ({ signal }) => fetchJson<ContractDossierData>(
@@ -329,22 +327,8 @@ function ContractDossier({
   const inPacket = nationalContracts.some((item) => item.contractId === contractId);
 
   useEffect(() => {
-    if (!dossier || !rootRef.current) return;
-    const mm = gsap.matchMedia();
-    mm.add("(prefers-reduced-motion: no-preference)", () => {
-      const ctx = gsap.context(() => {
-        gsap.from(".flood-glance-card", {
-          y: 10,
-          autoAlpha: 0,
-          duration: 0.34,
-          stagger: 0.045,
-          ease: "power2.out",
-          clearProps: "transform,opacity,visibility",
-        });
-      }, rootRef);
-      return () => ctx.revert();
-    });
-    return () => mm.revert();
+    if (!dossier) return;
+    document.title = `${dossier.contract.contract_id} · Contract Evidence — TATAG-PONDO`;
   }, [dossier]);
 
   const backHref = lastFloodDocketHref();
@@ -390,7 +374,7 @@ function ContractDossier({
   });
 
   return (
-    <article ref={rootRef} className="case-brief flood-dossier-page">
+    <article className="case-brief flood-dossier-page">
       <div className="brief-tools brief-no-print">
         {back}
         {office.position && (

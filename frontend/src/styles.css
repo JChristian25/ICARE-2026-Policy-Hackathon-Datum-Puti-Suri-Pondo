@@ -299,7 +299,7 @@ summary:focus-visible,
   border-top: 1px solid rgba(255, 255, 255, 0.08);
   font-size: 11.5px;
   line-height: 1.45;
-  color: #71717a;
+  color: #a1a1aa;
 }
 
 .mobile-topbar {
@@ -545,16 +545,19 @@ summary:focus-visible,
 }
 
 .spotlight-item-main {
+  flex: 1 1 auto;
   min-width: 0;
   display: grid;
   gap: 2px;
 }
 .spotlight-item-main strong {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 4px;
   font-size: var(--text-body);
   color: var(--ink-primary);
+  overflow-wrap: anywhere;
 }
 .spotlight-item-main span {
   font-size: 12px;
@@ -1216,8 +1219,9 @@ textarea:hover {
   background: var(--bg-tint);
 }
 
-.queue-inspector-grid .queue-row-selected td:first-child {
-  box-shadow: inset 3px 0 var(--accent);
+.queue-inspector-grid .queue-row-selected td {
+  border-top: 1px solid var(--accent-border);
+  border-bottom: 1px solid var(--accent-border);
 }
 
 .queue-inspector {
@@ -1836,7 +1840,8 @@ th small {
   .spotlight-dialog,
   .overlay,
   .drawer,
-  .dock-panel {
+  .dock-panel,
+  .explore-selection-enter {
     animation: none !important;
   }
 
@@ -1847,7 +1852,9 @@ th small {
   .chip,
   .spotlight-trigger,
   .util-meter-fill,
-  .segmented-tab {
+  .segmented-tab,
+  .ui-tabs-tab,
+  .segmented-control > button {
     transition: none !important;
   }
 }
@@ -1896,7 +1903,7 @@ th small {
 
 .sidebar-team {
   margin-top: 3px;
-  color: #71717a;
+  color: #a1a1aa;
 }
 
 .sidebar .spotlight-trigger {
@@ -1956,25 +1963,45 @@ th small {
 .metric-strip-detail { color: var(--ink-secondary); font-size: var(--text-meta); }
 
 .ui-tabs-list, .segmented-control {
-  display: flex;
+  display: inline-flex;
+  align-items: center;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 3px;
+  padding: 3px;
+  background: rgb(226 232 240 / 0.58);
+  border: 1px solid rgb(21 34 53 / 0.06);
+  border-radius: 10px;
+  max-width: 100%;
 }
 .ui-tabs-tab, .segmented-control > button {
-  min-height: 34px;
-  padding: 5px 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 4px 11px;
   border: 1px solid transparent;
-  border-radius: var(--radius-sm);
+  border-radius: 7px;
   background: transparent;
-  color: var(--ink-secondary);
+  color: var(--ink-muted);
   font: inherit;
+  font-size: 13px;
   font-weight: 600;
+  transition:
+    background-color 140ms var(--ease-out),
+    color 140ms var(--ease-out),
+    box-shadow 140ms var(--ease-out),
+    border-color 140ms var(--ease-out);
 }
-.ui-tabs-tab:hover, .segmented-control > button:hover { background: var(--bg-subtle); }
+.ui-tabs-tab:hover, .segmented-control > button:hover {
+  color: var(--ink-primary);
+}
 .ui-tabs-tab[data-state="active"], .segmented-control > button[aria-pressed="true"] {
-  border-color: var(--accent-border);
-  background: var(--accent-soft);
-  color: var(--accent);
+  border-color: var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  box-shadow:
+    0 1px 3px rgb(15 23 42 / 0.1),
+    0 1px 1px rgb(15 23 42 / 0.04);
 }
 
 .ui-popover, .ui-tooltip {
@@ -2048,4 +2075,91 @@ th small {
   table { break-inside: auto; }
   thead { display: table-header-group; }
   tr { break-inside: avoid; }
+  .explore-table-wrap,
+  .flood-table-scroll,
+  .sim-table-wrap,
+  .brief-table-scroll,
+  .compare-scroll,
+  .table-scroll {
+    background-image: none !important;
+  }
+}
+
+.metric-info-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-secondary);
+  font: inherit;
+  font-size: var(--text-meta);
+  line-height: 1.35;
+  text-align: left;
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+  cursor: help;
+}
+.metric-info-trigger:hover,
+.metric-info-trigger:focus-visible {
+  color: var(--ink-primary);
+}
+
+.explore-table-wrap,
+.flood-table-scroll,
+.sim-table-wrap,
+.brief-table-scroll,
+.compare-scroll,
+.table-scroll {
+  background-color: var(--bg-surface);
+  background-image:
+    linear-gradient(to right, var(--bg-surface) 30%, rgb(255 255 255 / 0)),
+    linear-gradient(to left, var(--bg-surface) 30%, rgb(255 255 255 / 0)),
+    radial-gradient(farthest-side at 0 50%, rgb(21 34 53 / 0.14), rgb(21 34 53 / 0)),
+    radial-gradient(farthest-side at 100% 50%, rgb(21 34 53 / 0.14), rgb(21 34 53 / 0));
+  background-position: left center, right center, left center, right center;
+  background-repeat: no-repeat;
+  background-size: 28px 100%, 28px 100%, 12px 100%, 12px 100%;
+  background-attachment: local, local, scroll, scroll;
+}
+
+@keyframes selection-bar-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.explore-selection-enter {
+  animation: selection-bar-in 160ms var(--ease-out) both;
+}
+
+@media (pointer: coarse), (max-width: 760px) {
+  .mobile-menu-btn,
+  .mobile-search-btn,
+  .spotlight-close,
+  .btn,
+  [data-slot="button"],
+  .segmented-tab,
+  .ui-tabs-tab,
+  .segmented-control > button,
+  .sim-presets button,
+  .overview-more,
+  .flood-threshold button,
+  .flood-search-submit,
+  .bf-layer-switch button,
+  .chip {
+    min-height: 44px;
+  }
+
+  .mobile-menu-btn,
+  .spotlight-close,
+  .flood-search-submit {
+    min-width: 44px;
+  }
 }

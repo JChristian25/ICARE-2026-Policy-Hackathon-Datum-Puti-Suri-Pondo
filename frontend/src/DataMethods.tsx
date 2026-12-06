@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import * as Tabs from "@radix-ui/react-tabs";
 import { useQuery } from "@tanstack/react-query";
 import { fetchJson, queryClient, queryKeys } from "./lib/api";
+import { formatCountLabel } from "./lib/format";
 import { dataMethodsHref, navigate, useLocationState } from "./lib/router";
 import type { RegistryDataset, RegistryResponse } from "./lib/types";
 import "./budget-flow.css";
@@ -65,7 +66,7 @@ const amount = new Intl.NumberFormat("en-PH", {
   maximumFractionDigits: 2,
 });
 const sourceRatio = new Intl.NumberFormat("en-PH", {
-  maximumFractionDigits: 20,
+  maximumFractionDigits: 4,
 });
 const provenanceHeaders: Record<string, string> = {
   "LGU NAME": "LGU",
@@ -735,8 +736,7 @@ function PanelCoverage({ onReport }: { onReport: (report: CoverageReport) => voi
             )}
             <details className="details-disclosure" style={{ marginBottom: 0 }}>
               <summary>
-                Inspect annual source inventory table ({filteredAnnual.length}{" "}
-                rows) &amp; dataset notes
+                Inspect annual source inventory table ({formatCountLabel(filteredAnnual.length, "row")}) &amp; dataset notes
               </summary>
               <div className="details-disclosure-body">
                 <p style={{ margin: "0 0 10px" }}>

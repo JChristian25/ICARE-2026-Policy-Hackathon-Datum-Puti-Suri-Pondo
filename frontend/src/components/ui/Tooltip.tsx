@@ -7,19 +7,25 @@ function TriggerSlot({ "data-state": _tooltipState, ...props }: ComponentProps<t
   return <Slot {...props} />;
 }
 
+export function TooltipProvider({ children }: { children: ReactNode }) {
+  return (
+    <Primitive.Provider delayDuration={150} skipDelayDuration={250}>
+      {children}
+    </Primitive.Provider>
+  );
+}
+
 export function Tooltip({ children, content }: { children: ReactElement; content: ReactNode }) {
   return (
-    <Primitive.Provider delayDuration={150}>
-      <Primitive.Root>
-        <Primitive.Trigger asChild>
-          <TriggerSlot>{children}</TriggerSlot>
-        </Primitive.Trigger>
-        <Primitive.Portal>
-          <Primitive.Content className="ui-tooltip brief-no-print" sideOffset={6} collisionPadding={12}>
-            {content}
-          </Primitive.Content>
-        </Primitive.Portal>
-      </Primitive.Root>
-    </Primitive.Provider>
+    <Primitive.Root>
+      <Primitive.Trigger asChild>
+        <TriggerSlot>{children}</TriggerSlot>
+      </Primitive.Trigger>
+      <Primitive.Portal>
+        <Primitive.Content className="ui-tooltip brief-no-print" sideOffset={6} collisionPadding={12}>
+          {content}
+        </Primitive.Content>
+      </Primitive.Portal>
+    </Primitive.Root>
   );
 }

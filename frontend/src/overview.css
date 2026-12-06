@@ -27,10 +27,22 @@
 }
 .overview-leads li {
   display: grid;
-  grid-template-columns: 22px minmax(115px, 1.5fr) minmax(95px, 1fr) minmax(80px, 0.8fr) minmax(84px, 0.9fr) auto;
+  grid-template-columns: minmax(145px, 1.65fr) minmax(95px, 1fr) minmax(80px, 0.8fr) minmax(84px, 0.9fr) auto;
   align-items: center;
   gap: var(--space-3);
   padding: 9px 12px;
+}
+.lead-head {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.lead-jurisdiction,
+.lead-gap,
+.lead-norm {
+  min-width: 0;
 }
 .overview-leads li + li, .overview-regions li + li, .overview-signals-list li + li {
   border-top: 1px solid var(--border-subtle);
@@ -78,25 +90,28 @@
 .overview-signals-card { padding: var(--space-4); display: grid; gap: var(--space-3); }
 .overview-segmented {
   display: inline-flex;
+  align-items: center;
   flex-wrap: wrap;
-  gap: 2px;
+  gap: 3px;
   padding: 3px;
-  background: var(--bg-subtle);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
+  background: rgb(226 232 240 / 0.58);
+  border: 1px solid rgb(21 34 53 / 0.06);
+  border-radius: 10px;
   margin-bottom: var(--space-3);
 }
 .overview-segmented .ui-tabs-tab {
   min-height: 30px;
-  padding: 4px 10px;
+  padding: 4px 11px;
   font-size: 13px;
-  border-radius: 6px;
+  border-radius: 7px;
 }
 .overview-segmented .ui-tabs-tab[data-state="active"] {
   background: var(--bg-surface);
   color: var(--ink-primary);
-  border-color: var(--border-default);
-  box-shadow: 0 1px 2px rgba(24, 24, 27, 0.06);
+  border-color: var(--border-subtle);
+  box-shadow:
+    0 1px 3px rgb(15 23 42 / 0.1),
+    0 1px 1px rgb(15 23 42 / 0.04);
 }
 .overview-cutoff-panel { display: grid; gap: var(--space-3); }
 .overview-cutoff-header {
@@ -198,22 +213,22 @@
 }
 
 @media (max-width: 1180px) {
-  .overview-leads li { grid-template-columns: 18px minmax(95px, 1.4fr) minmax(95px, 1fr) minmax(68px, 0.8fr) minmax(68px, 0.8fr); }
-  .overview-leads .case-quick-actions { grid-column: 2 / -1; }
+  .overview-leads li { grid-template-columns: minmax(120px, 1.5fr) minmax(95px, 1fr) minmax(68px, 0.8fr) minmax(68px, 0.8fr); }
+  .overview-leads .case-quick-actions { grid-column: 1 / -1; }
 }
 @media (max-width: 860px) {
   .overview-bottom { grid-template-columns: 1fr; gap: 0; }
   .overview-signals { border-top: 1px solid var(--border-subtle); }
 }
 @media (max-width: 580px) {
-  .overview-leads li { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .lead-rank { grid-column: 1; }
-  .lead-jurisdiction { grid-column: 2 / -1; }
+  .overview-leads li { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lead-head { grid-column: 1 / -1; }
+  .lead-utilization { grid-column: 1 / -1; }
   .overview-leads .case-quick-actions { grid-column: 1 / -1; }
 }
 @media print {
   .overview .page-header-actions { display: none; }
-  .overview-leads li { grid-template-columns: 22px 1.5fr 1fr 1fr 1fr; }
+  .overview-leads li { grid-template-columns: 1.65fr 1fr 1fr 1fr; }
   .overview-identity-list { max-height: none; overflow: visible; }
   .overview-section { break-inside: auto; }
 }
