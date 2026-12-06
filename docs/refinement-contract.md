@@ -46,7 +46,7 @@
 - **`Fell below 50%` Precision Rule:** Both `/api/overview` and `/api/agenda?decline=1` must classify using exact `Decimal` cross-multiplication (`earlier_exp_70 * 100 >= earlier_app_70 * 50` AND `latest_exp_70 * 100 < latest_app_70 * 50`), never rounded `Latest %` floats.
 - **Over-expenditure (`>100%`) & `QRF <30%`:**
   - `>100%` reported utilization must NEVER be clipped in data or styled green (`OK`); use neutral slate across `StatusBadge`, `UtilMeter`, `Gauge`, and `Spotlight`.
-  - `QRF <30% (RA 10121 §21)` retains `app_30 < app_total * Decimal("0.30") - Decimal("0.02")`; pin exact verified FY2024 count in unit tests.
+  - `QRF <30% (RA 10121 §21)` retains `app_30 < app_total * Decimal("0.30") - Decimal("0.02")`; verified FY2024 counts pinned in tests are **393 of 1,709** valid FY2024 filings (**389 of 1,686** FY2023–FY2024 assessable pairs).
 - **Flood Contracts Baseline (`FY2021–FY2024` Pilot, Preserved):**
   - **9,646** distinct contracts (`9,774` components). **599** flagged = **508** schedule (`>90d`) + **92** price (`>= Q3 + 1.5*IQR`) − **1** overlap (`507` schedule-only, `91` price-only, `1` both); **148** unassessable-only (`155` unassessable total minus `7` overlap with flagged); **8,899** assessed outside rules. Recorded pilot costs for 599 flagged = **₱25,735,890,474.07**.
   - DPWH `amount_paid_php` (`0` across all `248,220` rows) must NEVER display as `₱0` in contract cards/inspectors/dossiers/prints; always render **`Payment data unavailable`** (`source_unusable`).
@@ -110,7 +110,7 @@ All additions are backward-compatible and strictly read-only (`GET` only):
 | `Codex-Jh3llo` | Wave 2 — LGU Brief, Timeline & Flood Views | `frontend/src/Brief.tsx`, `BriefTimeline.tsx`, `FloodContracts.tsx`, `FloodDossier.tsx`, `lib/annualInvestmentPrograms.ts`, `brief.css`, `flood-contracts.css` |
 | `Codex-Jmlw-a` | Wave 2 / 2.5 — Budget Flow, Coverage, Sources & E2E | `frontend/src/BudgetFlow.tsx`, `BudgetMap.tsx`, `Sources.tsx`, `budget-flow.css`, `frontend/tests/workspace.spec.ts` |
 
-- **Phase Status:** Phase A Audits **DONE** (5/5 verified) → Phase B Contract **FROZEN** → Wave 1 (`Codex-Jh1` + `Codex-JCl`) **NEXT**.
+- **Phase Status:** Phase A Audits **DONE** (5/5 verified) → Phase B Contract **FROZEN** → Wave 1 (`Codex-Jh1` + `Codex-JCl`) **DONE** → Wave 2 (`Codex-Jh3llo` + `Codex-Jmlw-a`) **DONE** → Wave 2.5 (`workspace.spec.ts`) **INTEGRATED & VERIFIED** → Phase D Independent Review (`agy-two`) **ACTIVE**.
 
 ---
 
