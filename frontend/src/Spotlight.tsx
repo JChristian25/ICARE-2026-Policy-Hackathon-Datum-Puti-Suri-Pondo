@@ -1,4 +1,11 @@
-import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { ArrowUpRight, Search, X } from "lucide-react";
 import { caseHref, navigate } from "./lib/router";
@@ -53,8 +60,10 @@ export default function Spotlight({
       openerRef.current = document.activeElement instanceof HTMLElement
         ? document.activeElement
         : null;
+      capturedOnOpenRef.current = true;
       setYear(activeYear());
     } else {
+      capturedOnOpenRef.current = false;
       setQuery("");
       setResult(null);
     }
@@ -73,6 +82,11 @@ export default function Spotlight({
   const [year, setYear] = useState<number>(activeYear);
   const inputRef = useRef<HTMLInputElement>(null);
   const openerRef = useRef<HTMLElement>(null);
+  const openRef = useRef(open);
+  const capturedOnOpenRef = useRef(false);
+  useLayoutEffect(() => {
+    openRef.current = open;
+  }, [open]);
   const listboxRef = useRef<HTMLDivElement>(null);
   const listId = useId();
   const current = result?.year === year && result.query === query ? result : null;
@@ -182,16 +196,21 @@ export default function Spotlight({
           aria-describedby={undefined}
           onOpenAutoFocus={(e) => {
             e.preventDefault();
-            openerRef.current ??= document.activeElement instanceof HTMLElement
-              ? document.activeElement
-              : null;
+            if (!capturedOnOpenRef.current) {
+              openerRef.current = document.activeElement instanceof HTMLElement
+                ? document.activeElement
+                : null;
+            }
+            capturedOnOpenRef.current = false;
             setYear(activeYear());
             inputRef.current?.focus();
           }}
           onCloseAutoFocus={(e) => {
             e.preventDefault();
-            openerRef.current?.focus();
+            if (openRef.current) return;
+            const target = openerRef.current;
             openerRef.current = null;
+            target?.focus();
           }}
         >
           <div className="spotlight-head">

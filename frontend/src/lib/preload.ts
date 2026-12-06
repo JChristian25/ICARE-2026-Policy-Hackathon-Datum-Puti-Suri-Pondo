@@ -18,6 +18,11 @@ interface PreloadTask {
 }
 
 const VALID_YEARS = new Set([2019, 2020, 2021, 2022, 2023, 2024, 2025]);
+const BACKGROUND_WARM_IDS = new Set([
+  "overview-2024",
+  "agenda-2024",
+  "flood-contracts",
+]);
 
 function essentialIdsForPath(pathname: string, activeYear: number): Set<string> {
   const ids = new Set<string>(["fonts"]);
@@ -106,44 +111,12 @@ function buildTasks(): PreloadTask[] {
           : Promise.resolve(),
     },
     {
-      id: "explore-map",
-      label: "Loading LGU boundary geometries…",
-      run: () =>
-        queryClient.prefetchQuery({
-          queryKey: queryKeys.exploreMap("year=2024&lgu_type=Province"),
-          queryFn: ({ signal }) =>
-            fetchJson("/api/explore/map?year=2024&lgu_type=Province", signal),
-        }),
-    },
-    {
-      id: "budget-flow-map",
-      label: "Loading fiscal reconciliation map…",
-      run: () =>
-        queryClient.prefetchQuery({
-          queryKey: queryKeys.budgetFlowMap(""),
-          queryFn: ({ signal }) => fetchJson("/api/budget-flow/map?", signal),
-        }),
-    },
-    {
       id: "flood-contracts",
       label: "Loading DPWH flood-control contracts…",
       run: () =>
         queryClient.prefetchQuery({
           queryKey: queryKeys.floodList(""),
           queryFn: ({ signal }) => fetchJson("/api/flood-contracts?", signal),
-        }),
-    },
-    {
-      id: "flood-regions-map",
-      label: "Loading regional infrastructure map…",
-      run: () =>
-        queryClient.prefetchQuery({
-          queryKey: ["flood-regions-map", "threshold_days=90"],
-          queryFn: ({ signal }) =>
-            fetchJson(
-              "/api/flood-contracts/regions-map?threshold_days=90",
-              signal,
-            ),
         }),
     },
     {
@@ -176,10 +149,12 @@ function buildTasks(): PreloadTask[] {
     });
   }
 
-  const tagged = tasks.map((task) => ({
-    ...task,
-    essential: essentialIds.has(task.id),
-  }));
+  const tagged = tasks
+    .map((task) => ({
+      ...task,
+      essential: essentialIds.has(task.id),
+    }))
+    .filter((task) => task.essential || BACKGROUND_WARM_IDS.has(task.id));
   return [
     ...tagged.filter((task) => task.essential),
     ...tagged.filter((task) => !task.essential),
@@ -208,71 +183,179 @@ function emit(next: PreloadProgress) {
 }
 
 /**
- * Prefetch all core TATAG-PONDO datasets once per page load and notify subscribers
- * as essential route tasks and background datasets finish settling.
+ * Prefetch core TATAG-PONDO datasets in two phases: active-route essential
+ * data first, then lightweight sequential background warm-up after an idle
+ * pause (cancelled immediately on client navigation so live clicks never wait).
  */
 export function startDatasetPreload(): PreloadProgress {
   if (preloadStarted) return currentState;
   preloadStarted = true;
 
   const tasks = buildTasks();
+  const essentialTasks = tasks.filter((task) => task.essential);
+  const backgroundTasks = tasks.filter((task) => !task.essential);
   const total = tasks.length;
-  const essentialTotal = tasks.filter((task) => task.essential).length;
+  const essentialTotal = essentialTasks.length;
   let loaded = 0;
   let essentialLoaded = 0;
 
   emit({
     loaded: 0,
     total,
-    ratio: 0,
+    ratio: total > 0 ? 0 : 1,
     essentialRatio: essentialTotal === 0 ? 1 : 0,
     essentialDone: essentialTotal === 0,
-    label: tasks[0]?.label ?? "Loading datasets…",
-    done: false,
+    label: essentialTasks[0]?.label ?? tasks[0]?.label ?? "Loading datasets…",
+    done: total === 0,
   });
 
   const pending = new Set(tasks.map((task) => task.id));
-  const queue = [...tasks];
-  const workerCount = Math.min(2, queue.length);
+  let backgroundCancelled = false;
 
-  const runWorker = async () => {
-    while (queue.length > 0) {
-      const task = queue.shift();
-      if (!task) break;
-      try {
-        await task.run();
-      } catch {
-        // Individual dataset failures are handled by each view's ErrorState/refetch.
-      } finally {
-        loaded += 1;
-        if (task.essential) essentialLoaded += 1;
-        pending.delete(task.id);
-        const nextEssential = tasks.find(
-          (candidate) => candidate.essential && pending.has(candidate.id),
-        );
-        const nextPending =
-          nextEssential ?? tasks.find((candidate) => pending.has(candidate.id));
-        const done = loaded >= total;
-        const essentialDone = essentialLoaded >= essentialTotal;
+  const bootAbort =
+    typeof AbortController !== "undefined" ? new AbortController() : null;
+  const markBootNavigation = () => {
+    backgroundCancelled = true;
+    bootAbort?.abort();
+  };
+  if (typeof window !== "undefined") {
+    const opts = bootAbort
+      ? { once: true, signal: bootAbort.signal }
+      : { once: true };
+    window.addEventListener("suri:location", markBootNavigation, opts);
+    window.addEventListener("popstate", markBootNavigation, opts);
+  }
+
+  const runPhases = async () => {
+    await Promise.all(
+      essentialTasks.map(async (task) => {
+        try {
+          await task.run();
+        } catch {
+          // Individual dataset failures are handled by each view's ErrorState/refetch.
+        } finally {
+          loaded += 1;
+          essentialLoaded += 1;
+          pending.delete(task.id);
+          const nextEssential = essentialTasks.find((candidate) =>
+            pending.has(candidate.id),
+          );
+          const essentialDone = essentialLoaded >= essentialTotal;
+          const done =
+            essentialDone && (backgroundTasks.length === 0 || backgroundCancelled);
+          emit({
+            loaded,
+            total,
+            ratio: total > 0 ? loaded / total : 1,
+            essentialRatio:
+              essentialTotal > 0 ? essentialLoaded / essentialTotal : 1,
+            essentialDone,
+            label: done
+              ? "Workspace ready"
+              : essentialDone
+                ? "Workspace ready · warming background data…"
+                : nextEssential?.label ?? "Finalizing datasets…",
+            done,
+          });
+        }
+      }),
+    );
+
+    bootAbort?.abort();
+    if (typeof window !== "undefined") {
+      window.removeEventListener("suri:location", markBootNavigation);
+      window.removeEventListener("popstate", markBootNavigation);
+    }
+
+    if (backgroundTasks.length === 0 || backgroundCancelled) {
+      if (!currentState.done) {
         emit({
-          loaded,
-          total,
-          ratio: total > 0 ? loaded / total : 1,
-          essentialRatio:
-            essentialTotal > 0 ? essentialLoaded / essentialTotal : 1,
-          essentialDone,
-          label: done
-            ? "All datasets ready"
-            : essentialDone
-              ? "Workspace ready · warming background data…"
-              : nextPending?.label ?? "Finalizing datasets…",
-          done,
+          ...currentState,
+          essentialRatio: 1,
+          essentialDone: true,
+          label: "Workspace ready",
+          done: true,
         });
       }
+      return;
+    }
+
+    let idleTimer: number | undefined;
+    const bgAbort =
+      typeof AbortController !== "undefined" ? new AbortController() : null;
+
+    const cancelBackground = () => {
+      if (backgroundCancelled) return;
+      backgroundCancelled = true;
+      if (idleTimer !== undefined && typeof window !== "undefined") {
+        window.clearTimeout(idleTimer);
+        idleTimer = undefined;
+      }
+      bgAbort?.abort();
+      emit({
+        ...currentState,
+        essentialRatio: 1,
+        essentialDone: true,
+        label: "Workspace ready",
+        done: true,
+      });
+    };
+
+    if (typeof window !== "undefined") {
+      const opts = bgAbort
+        ? { once: true, signal: bgAbort.signal }
+        : { once: true };
+      window.addEventListener("suri:location", cancelBackground, opts);
+      window.addEventListener("popstate", cancelBackground, opts);
+    }
+
+    const runBackgroundSequentially = async () => {
+      idleTimer = undefined;
+      try {
+        for (const task of backgroundTasks) {
+          if (backgroundCancelled) break;
+          try {
+            await task.run();
+          } catch {
+            // Individual dataset failures are handled by each view's ErrorState/refetch.
+          } finally {
+            loaded += 1;
+            pending.delete(task.id);
+            if (!backgroundCancelled) {
+              const done = loaded >= total;
+              emit({
+                loaded,
+                total,
+                ratio: total > 0 ? loaded / total : 1,
+                essentialRatio: 1,
+                essentialDone: true,
+                label: done
+                  ? "All datasets ready"
+                  : "Workspace ready · warming background data…",
+                done,
+              });
+            }
+          }
+        }
+      } finally {
+        bgAbort?.abort();
+        if (typeof window !== "undefined") {
+          window.removeEventListener("suri:location", cancelBackground);
+          window.removeEventListener("popstate", cancelBackground);
+        }
+      }
+    };
+
+    if (typeof window !== "undefined") {
+      idleTimer = window.setTimeout(() => {
+        void runBackgroundSequentially();
+      }, 2000);
+    } else {
+      void runBackgroundSequentially();
     }
   };
 
-  void Promise.all(Array.from({ length: workerCount }, () => runWorker()));
+  void runPhases();
 
   return currentState;
 }
