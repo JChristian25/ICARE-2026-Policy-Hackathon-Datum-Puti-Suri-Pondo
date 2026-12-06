@@ -1,5 +1,6 @@
 """Locally served Suri-Pondo policy review workspace."""
 from contextlib import asynccontextmanager
+from decimal import Decimal
 import json
 from pathlib import Path
 from typing import Annotated, Literal
@@ -12,7 +13,10 @@ from pydantic import BaseModel, Field
 
 from .budget_flow import router as budget_flow_router, shared_budget_flow
 from .flood_contracts import router as flood_contracts_router, shared_flood_contracts
-from .panels import AMOUNTS, CLEAR, GROUPS, KEY, MEETS, UNABLE, Panels, program_below, ratio
+from .panels import AMOUNTS, CLEAR, GROUPS, KEY, MEETS, UNABLE, Panels, ratio
+from .supplemental import (
+    HAZARD_NOTE, MAP_SOURCE, PER_RESIDENT, RANK_BASES, explore_frame, prompts, shared_supplemental,
+)
 
 DIST = Path(__file__).resolve().parents[1] / "frontend" / "dist"
 PAGE_SIZE = 25
@@ -34,13 +38,18 @@ app.include_router(flood_contracts_router)
 
 def records(frame):
     """Return JSON-compatible values while retaining the panel's original column names."""
-    return frame.astype(object).where(frame.notna(), None).to_dict("records")
+    rows = frame.astype(object).where(frame.notna(), None).to_dict("records")
+    for row in rows:
+        for field in PER_RESIDENT:
+            if isinstance(row.get(field), Decimal):
+                row[field] = float(row[field])
+    return rows
 
 
-def page_of(frame, page):
-    page = min(page, max(1, (len(frame) + PAGE_SIZE - 1) // PAGE_SIZE))
-    start = (page - 1) * PAGE_SIZE
-    return {"page": page, "page_size": PAGE_SIZE, "rows": records(frame.iloc[start:start + PAGE_SIZE])}
+def page_of(frame, page, page_size=PAGE_SIZE):
+    page = min(page, max(1, (len(frame) + page_size - 1) // page_size))
+    start = (page - 1) * page_size
+    return {"page": page, "page_size": page_size, "rows": records(frame.iloc[start:start + page_size])}
 
 
 def csv_download(frame, name):
@@ -60,44 +69,80 @@ def decline_mask(panels, year, frame):
     )
 
 
-class AgendaQuery(BaseModel):
+class ExploreScope(BaseModel):
     year: int = 2024
     region: str = ""
     province: str = ""
     lgu_type: str = ""
+    threshold: int = Field(default=50, ge=10, le=90)
+
+
+class AgendaQuery(ExploreScope):
     result: str = MEETS
     q: str = ""
     decline: bool = False
-    sort: Literal["Program gap (PHP)", "Gap / ARI (%)", "LGU name"] = "Program gap (PHP)"
+    sort: Literal["Program gap (PHP)", "Gap / ARI (%)", "Gap per resident (PHP)",
+                  "Appropriation per resident (PHP)", "Latest %", "LGU name"] = "Program gap (PHP)"
     page: int = Field(default=1, ge=1)
+    page_size: int = Field(default=25, ge=10, le=100)
 
 
-def agenda_data(q):
+class MapQuery(ExploreScope):
+    layer: str = "screening"
+
+
+def scoped_explore(q):
     panels = app.state.panels
     if q.year not in panels.periods:
         raise HTTPException(422, "Choose an adjacent review period from the published panel.")
-    if q.result not in (MEETS, CLEAR, UNABLE, "Assessable", "All results", "All", ""):
-        raise HTTPException(422, "Unknown screening result.")
-    frame = panels.agendas[q.year]
+    frame = explore_frame(panels, q.year, shared_supplemental())
     options = {"years": panels.periods}
     for field, label, value in (("REGION", "regions", q.region), ("PROVINCE", "provinces", q.province),
                                 ("LGU TYPE", "types", q.lgu_type)):
         options[label] = sorted(frame[field].unique().tolist())
         if value and value != "All":
             frame = frame[frame[field] == value]
+    frame = frame.assign(scenario_meets=scenario_mask(panels, q.year, frame, q.threshold))
+    return frame, options
+
+
+def scenario_mask(panels, year, frame, threshold):
+    if threshold == 50:
+        return frame.Result.eq(MEETS).astype(object).where(frame.Result.ne(UNABLE), None)
+    return pd.Series([panels.scenario_meets(year, key, threshold)
+                      for key in frame[KEY].itertuples(index=False, name=None)], index=frame.index, dtype=object)
+
+
+def review_counts(assessable, meets, unable):
+    return {"assessable": assessable, "meets": meets, "outside": assessable - meets, "unable": unable}
+
+
+def ordered_by(frame, column):
+    return frame.sort_values([column, *KEY], ascending=[False, True, True, True, True], na_position="last")
+
+
+def agenda_data(q):
+    if q.result not in (MEETS, CLEAR, UNABLE, "Assessable", "All results", "All", ""):
+        raise HTTPException(422, "Unknown screening result.")
+    panels = app.state.panels
+    frame, options = scoped_explore(q)
     population = len(frame)
-    counts = frame.Result.value_counts()
-    unable = int(counts.get(UNABLE, 0))
-    summary = {"assessable": population - unable, "meets": int(counts.get(MEETS, 0)),
-               "outside": int(counts.get(CLEAR, 0)), "unable": unable}
-    decline_mask_all = decline_mask(panels, q.year, frame)
-    decline_count = int(decline_mask_all.sum())
+    unable = int(frame.Result.eq(UNABLE).sum())
+    assessable = population - unable
+    baseline = review_counts(assessable, int(frame.Result.eq(MEETS).sum()), unable)
+    active = review_counts(assessable, int(frame.scenario_meets.eq(True).sum()), unable)
+    coverage = shared_supplemental().coverage(frame)
+    declines = decline_mask(panels, q.year, frame)
     if q.decline:
-        frame = frame[decline_mask_all]
-    elif q.result in (MEETS, CLEAR, UNABLE):
-        frame = frame[frame.Result == q.result]
+        frame = frame[declines]
+    elif q.result == MEETS:
+        frame = frame[frame.scenario_meets.eq(True)]
+    elif q.result == CLEAR:
+        frame = frame[frame.scenario_meets.eq(False)]
+    elif q.result == UNABLE:
+        frame = frame[frame.Result.eq(UNABLE)]
     elif q.result == "Assessable":
-        frame = frame[frame.Result != UNABLE]
+        frame = frame[frame.Result.ne(UNABLE)]
     if q.q.strip():
         needle = q.q.strip()
         mask = (
@@ -108,15 +153,15 @@ def agenda_data(q):
     if q.sort == "LGU name":
         frame = frame.sort_values(["LGU NAME", "REGION", "PROVINCE", "LGU TYPE"])
     else:
-        frame = frame.sort_values([q.sort, *KEY], ascending=[False, True, True, True, True], na_position="last")
+        column = PER_RESIDENT[0] if q.sort == "Gap per resident (PHP)" else q.sort
+        frame = ordered_by(frame, column)
     return frame, {
+        "years": panels.periods, "year": q.year, "threshold": q.threshold, "is_scenario": q.threshold != 50,
         "screening_rule": SCREENING_RULE,
         "scope": q.model_dump(include={"year", "region", "province", "lgu_type"}),
-        "rates": screening_rates(summary["meets"], summary["assessable"], unable, population),
-        "counts": summary,
-        "population": population,
-        "options": options,
-        "decline_count": decline_count,
+        "rates": screening_rates(active["meets"], assessable, unable, population),
+        "counts": active, "baseline_counts": baseline, "population": population,
+        "options": options, "decline_count": int(declines.sum()), "supplemental_coverage": coverage,
     }
 
 
@@ -130,17 +175,11 @@ def overview(year: int = 2024, threshold: int = 50):
     frame = panels.agendas[year]
     valid = frame.loc[frame.Result.ne(UNABLE)]
     baseline = valid.Result.eq(MEETS)
-    # Compare the original peso amounts so a rounded display rate cannot change eligibility.
-    def within_scenario(key):
-        for fy in (year - 1, year):
-            filing, _ = panels.filing(fy, key)
-            if not program_below(filing, threshold):
-                return False
-        return True
-
-    scenario = baseline if threshold == 50 else pd.Series(
-        [within_scenario(key) for key in valid[KEY].itertuples(index=False, name=None)], index=valid.index, dtype=bool
-    )
+    scenario = scenario_mask(panels, year, valid, threshold).astype(bool)
+    enriched = explore_frame(panels, year, shared_supplemental())
+    flagged = enriched.loc[frame.Result.eq(MEETS)].assign(scenario_meets=scenario)
+    top_cases = {basis: records(ordered_by(flagged.dropna(subset=[column]), column).head(6))
+                 for basis, column in RANK_BASES.items()}
     changes = valid.loc[scenario != baseline, [*KEY, "case_id", "Earlier %", "Latest %", "Program gap (PHP)"]]
     regions = []
     for region, rows in frame.groupby("REGION"):
@@ -176,6 +215,8 @@ def overview(year: int = 2024, threshold: int = 50):
             "sharp_declines_top": records(
                 declines[[*KEY, "case_id", "Earlier %", "Latest %", "Drop (pp)", "Program gap (PHP)", "Gap / ARI (%)"]].head(8)
             ),
+            "top_cases_by_basis": top_cases,
+            "population_coverage": shared_supplemental().coverage(enriched),
             "spelling_splits": panels.splits[year],
             "trend": trend,
             "changes": records(changes.sort_values(["LGU NAME", "PROVINCE", "REGION", "LGU TYPE"]))}
@@ -216,13 +257,14 @@ def search_lgus(q: str = "", year: int = 2024):
 @app.get("/api/agenda")
 def agenda(q: Annotated[AgendaQuery, Query()]):
     frame, meta = agenda_data(q)
-    return {**meta, **page_of(frame, q.page), "total": len(frame), "matched_rows": len(frame)}
+    return {**meta, **page_of(frame, q.page, q.page_size), "total": len(frame), "matched_rows": len(frame)}
 
 
 @app.get("/api/agenda.csv")
 def export_agenda(q: Annotated[AgendaQuery, Query()]):
     frame, _ = agenda_data(q)
-    return csv_download(frame.drop(columns="case_id"), f"suri-pondo-agenda-{q.year}")
+    columns = app.state.panels.agendas[q.year].columns.drop("case_id")
+    return csv_download(frame[columns], f"suri-pondo-agenda-{q.year}")
 
 
 def locate(case_id):
@@ -232,7 +274,7 @@ def locate(case_id):
                 or not all(isinstance(part, str) for part in value[1:])):
             raise ValueError
         year, *key = value
-        frame = app.state.panels.agendas[year]
+        frame = explore_frame(app.state.panels, year, shared_supplemental())
         canonical = json.dumps(value, ensure_ascii=False)
         selected = frame[frame.case_id.eq(canonical)]
         if selected.empty:
@@ -350,7 +392,18 @@ def fiscal_brief(year, key, selected):
     prior_text = "Outside source coverage" if prior is None else prior["LDRRMF"]
     if prior and prior["Program utilization (%)"] is not None:
         prior_text = f"{prior['Program utilization (%)']:.1f}%"
+    supplemental = shared_supplemental()
+    procurement = supplemental.procurement_context(year, selected["psgc"])
     return {"year": year, "key": key, "row": selected, "result": result, "reason": selected["Reason"],
+            "population_context": supplemental.population_context(key, selected),
+            "procurement_context": procurement,
+            "hazard_context": {"status": "unavailable", "note": HAZARD_NOTE},
+            "structured_questions": prompts("fiscal-question", "Fiscal screening", [short_question])
+            + prompts("procurement-question", "Procurement", procurement["documentary_questions"]),
+            "structured_requests": prompts("fiscal-record", "Fiscal records", [request or
+                f"Request the approved FY{year} work plan and signed LDRRMF filing."])
+            + prompts("procurement-record", "Procurement", ["Request the award notice, contract and funding certification."]
+                      if procurement["status"] == "pilot_available" else []),
             "is_sharp_decline": is_sharp_decline, "spelling_match": spelling_match,
             "statutory_flags": flags, "stf_reversion_note": stf_note,
             "question": question, "records": request, "figures": figures, "sources": sources, "notes": notes,
@@ -388,6 +441,97 @@ def brief(id: str):
         **fiscal_brief(year, key, selected),
         "triage": brief_position(year, selected["case_id"]),
     }
+
+
+@app.get("/api/explore/map")
+def explore_map(q: Annotated[MapQuery, Query()]):
+    frame, _ = scoped_explore(q)
+    boundaries = shared_supplemental().boundaries
+    features, unmapped = [], []
+    props = {
+        "case_id": "case_id", "boundary_id": "boundary_id", "psgc": "psgc",
+        "name": "LGU NAME", "province": "PROVINCE", "region": "REGION", "lgu_type": "LGU TYPE", "result": "Result",
+        "scenario_meets": "scenario_meets", "earlier_pct": "Earlier %", "latest_pct": "Latest %",
+        "program_gap_php": "Program gap (PHP)", "gap_ari_pct": "Gap / ARI (%)", "gap_per_resident_php": PER_RESIDENT[0],
+        "population": "population", "population_year": "population_year", "population_vintage": "population_vintage",
+        "has_procurement_pilot": "has_procurement_pilot",
+    }
+    unmapped_fields = ("case_id", "name", "province", "region", "lgu_type", "result", "program_gap_php")
+    for row in records(frame):
+        properties = {field: row[column] for field, column in props.items()}
+        geometry = boundaries.get(row["boundary_id"])
+        if geometry is None:
+            unmapped.append({field: properties[field] for field in unmapped_fields})
+        else:
+            features.append({"type": "Feature", "id": row["case_id"], "geometry": json.loads(geometry),
+                             "properties": properties})
+    return {
+        "type": "FeatureCollection", "features": features, "year": q.year, "threshold": q.threshold,
+        "lgu_type": q.lgu_type, "layer": q.layer, "mapped_count": len(features),
+        "unmapped_count": len(unmapped), "unmapped_lgus": unmapped,
+        "layer_meta": {"source": MAP_SOURCE, "reference_year": "PSGC 3Q 2026",
+                       "hazard_status": "unavailable", "hazard_note": HAZARD_NOTE},
+    }
+
+
+def rank_positions(year, selected):
+    frame = explore_frame(app.state.panels, year, shared_supplemental())
+    cohort = frame[frame.Result.eq(MEETS) if selected["Result"] == MEETS else frame.Result.ne(UNABLE)]
+    positions = {}
+    for basis, column in RANK_BASES.items():
+        ids = ordered_by(cohort.dropna(subset=[column]), column).case_id.tolist()
+        case_id = selected["case_id"]
+        positions[f"{basis}_rank"] = ids.index(case_id) + 1 if case_id in ids else None
+        positions[f"{basis}_total"] = len(ids)
+    return positions
+
+
+@app.get("/api/compare")
+def compare(id: Annotated[list[str], Query(min_length=2, max_length=4)]):
+    cases = [locate(case_id) for case_id in id]
+    if len({row["case_id"] for _, _, row in cases}) != len(cases):
+        raise HTTPException(422, "Choose unique case IDs for comparison.")
+    items = []
+    comparable = ("population_context", "fiscal_composition", "history_series", "procurement_context",
+                  "hazard_context", "sources", "structured_questions", "structured_requests", "statutory_flags",
+                  "summary_finding", "short_question")
+    for year, key, selected in cases:
+        region, province, lgu_name, lgu_type = key
+        detail = fiscal_brief(year, key, selected)
+        ari, _ = app.state.panels.income(year, key)
+        items.append({
+            "case_id": selected["case_id"], "year": year, "lgu_name": lgu_name,
+            "province": province, "region": region, "lgu_type": lgu_type,
+            "result": selected["Result"], "reason": selected["Reason"],
+            "earlier_pct": selected["Earlier %"], "latest_pct": selected["Latest %"],
+            "program_appropriation_php": selected["Program appropriation (PHP)"],
+            "program_expenditure_php": selected["Program expenditure (PHP)"],
+            "program_gap_php": selected["Program gap (PHP)"], "gap_ari_pct": selected["Gap / ARI (%)"],
+            "ari_php": float(ari) if ari is not None else None, "rank_positions": rank_positions(year, selected),
+            **{field: detail[field] for field in comparable},
+        })
+    years = sorted({item["year"] for item in items})
+    mixed_years = len(years) > 1
+    mixed_types = len({item["lgu_type"] for item in items}) > 1
+    notes = ["Ranks use each fiscal year's flagged cohort for flagged cases and its assessable cohort for "
+             "other cases. A rank requires a value for the selected measure."]
+    if mixed_years:
+        notes.append("Cases cover different fiscal years. Population denominators use 2024 POPCEN.")
+    if mixed_types:
+        notes.append("LGUs at different government levels have different responsibilities and service populations.")
+    if 2025 in years:
+        notes.append("FY2025 filings are preliminary.")
+    return {"items": items, "compatibility_notes": notes,
+            "year_span": f"FY{years[0]}–FY{years[-1]}" if mixed_years else f"FY{years[0]}",
+            "mixed_types": mixed_types, "mixed_years": mixed_years}
+
+
+@app.get("/api/registry")
+def registry():
+    payload = shared_supplemental().registry(app.state.panels)
+    if payload is None:
+        raise HTTPException(503, "The bundled supplemental dataset registry is unavailable.")
+    return payload
 
 
 @app.get("/api/history.csv")

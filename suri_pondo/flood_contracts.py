@@ -10,6 +10,8 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
+from .supplemental import prompts, shared_supplemental
+
 BASE = Path(__file__).resolve().parents[1]
 FLOOD_FILE = BASE / "data/BetterGov/Flood_Control/bettergov_flood_control_projects.parquet"
 DPWH_FILE = BASE / "data/BetterGov/DPWH_Projects/dpwh_contracts_2016_2026.parquet"
@@ -641,6 +643,7 @@ class FloodContracts:
             "page": page,
             "page_size": PAGE_SIZE,
             "rows": [row | _contract_availability(row, dpwh_rows) for row in rows],
+            "cross_source_summary": shared_supplemental().cross_source_summary(filtered["contract_id"]),
         }
 
     def export_frame(self, q: FloodQuery) -> pd.DataFrame:
@@ -750,8 +753,17 @@ class FloodContracts:
         components = self._dataset["components_by_id"].get(cid, [])
         audit = self._dataset["portfolio_audit"]
 
+        cross_source = shared_supplemental().cross_source_context(cid)
+        snapshot_questions = (
+            ["Which dated accomplishment report supports the status and progress in the newer DPWH snapshot?"]
+            if cross_source["status"] == "matched" else []
+        )
         return {
             **_contract_availability(row, audit["dpwh_total_rows"]),
+            "cross_source_context": cross_source,
+            "structured_questions": prompts("contract-question", "Contract review", review_questions)
+            + prompts("snapshot-question", "DPWH snapshot", snapshot_questions),
+            "structured_requests": prompts("contract-record", "Contract records", requested_records),
             "threshold_days": threshold_days,
             "signal": signal,
             "contract": {

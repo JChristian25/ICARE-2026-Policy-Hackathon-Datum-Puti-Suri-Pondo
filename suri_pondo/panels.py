@@ -242,6 +242,13 @@ class Panels:
                        "fiscal_year": year} if row else None,
         }
 
+    def scenario_meets(self, year, key, threshold):
+        earlier, earlier_issue = self.filing(year - 1, key)
+        latest, latest_issue = self.filing(year, key)
+        if earlier_issue or latest_issue:
+            return None
+        return program_below(earlier, threshold) and program_below(latest, threshold)
+
     def fell_below_50(self, year, key):
         earlier, earlier_issue = self.filing(year - 1, key)
         latest, latest_issue = self.filing(year, key)

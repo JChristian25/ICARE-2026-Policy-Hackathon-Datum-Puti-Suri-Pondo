@@ -1,0 +1,443 @@
+{
+  "primary_datasets": [
+    {
+      "id": "blgf_ldrrmf",
+      "dataset_name": "BLGF LDRRMF",
+      "category": "primary",
+      "original_agency": "BLGF",
+      "intermediary": null,
+      "source_url": "https://github.com/JChristian25/ICARE-2026-Policy-Hackathon-Datum-Puti-Untitled/tree/main/data/LGF/LDRRMF",
+      "reference_year": "2018–2025",
+      "retrieval_date": "2026-12-07",
+      "snapshot_version": "Bundled BLGF panel",
+      "license_and_attribution": "ICARE 2026 Policy Hackathon Open Data Repository, UP-NCPAG GRIT Labs.",
+      "sha256": null,
+      "fields_used": [
+        "REGION",
+        "PROVINCE",
+        "LGU NAME",
+        "LGU TYPE",
+        "fiscal_year",
+        "70% program, QRF and total appropriations and expenditures"
+      ],
+      "join_methodology": "Exact complete BLGF keys across adjacent filings.",
+      "match_coverage": "13,150 source rows.",
+      "known_limitations": [
+        "FY2025 is preliminary.",
+        "Reported expenditures require documentary reconciliation."
+      ],
+      "reason_for_integration": "Local fiscal screening and review questions.",
+      "required_disclosure_or_approval": "Cite the organizer dataset.",
+      "status": "bundled"
+    },
+    {
+      "id": "blgf_ari",
+      "dataset_name": "BLGF Annual Regular Income",
+      "category": "primary",
+      "original_agency": "BLGF",
+      "intermediary": null,
+      "source_url": "https://github.com/JChristian25/ICARE-2026-Policy-Hackathon-Datum-Puti-Untitled/tree/main/data/LGF/ARI",
+      "reference_year": "2009–2025",
+      "retrieval_date": "2026-12-07",
+      "snapshot_version": "Bundled BLGF panel",
+      "license_and_attribution": "ICARE 2026 Policy Hackathon Open Data Repository, UP-NCPAG GRIT Labs.",
+      "sha256": null,
+      "fields_used": [
+        "ARI",
+        "IRA/NTA",
+        "local revenue",
+        "interest",
+        "other shares"
+      ],
+      "join_methodology": "Exact BLGF key or unique dictionary LGU key.",
+      "match_coverage": "29,107 source rows.",
+      "known_limitations": [
+        "Fiscal shares require positive, validated ARI."
+      ],
+      "reason_for_integration": "Context for local fiscal capacity.",
+      "required_disclosure_or_approval": "Cite the organizer dataset.",
+      "status": "bundled"
+    },
+    {
+      "id": "flood_pilot",
+      "dataset_name": "BetterGov.PH flood-control and DPWH extracts",
+      "category": "primary",
+      "original_agency": "DPWH",
+      "intermediary": "BetterGov.PH",
+      "source_url": "https://github.com/JChristian25/ICARE-2026-Policy-Hackathon-Datum-Puti-Untitled/tree/main/data/BetterGov",
+      "reference_year": "Pilot FY2021–FY2024",
+      "retrieval_date": "2026-12-07",
+      "snapshot_version": "Bundled BetterGov.PH extracts",
+      "license_and_attribution": "ICARE 2026 Policy Hackathon Open Data Repository, UP-NCPAG GRIT Labs.",
+      "sha256": null,
+      "fields_used": [
+        "contract_id",
+        "dates",
+        "ABC",
+        "contract cost",
+        "work type",
+        "status"
+      ],
+      "join_methodology": "Exact contract ID with duplicate checks.",
+      "match_coverage": "9,646 pilot contracts.",
+      "known_limitations": [
+        "Payment data unavailable.",
+        "Historical recorded milestones require confirmation."
+      ],
+      "reason_for_integration": "National contract documentary review.",
+      "required_disclosure_or_approval": "Cite the organizer dataset.",
+      "status": "bundled"
+    }
+  ],
+  "supplemental_datasets": [
+    {
+      "id": "dbm_nta",
+      "dataset_name": "DBM National Tax Allotment",
+      "category": "supplemental",
+      "original_agency": "Department of Budget and Management",
+      "intermediary": null,
+      "source_url": "https://api.compass.gov.ph/api/v1/public/nta/export?fy=2027",
+      "reference_year": "FY2026",
+      "retrieval_date": "2026-12-07",
+      "snapshot_version": "COMPASS FY2027 workbook, FY2026 column",
+      "license_and_attribution": "Cite DBM COMPASS and LBM 92-B.",
+      "sha256": "ac2edac55189f974f446a375cb92648834e88bfae6694ed56b2800c2ed5caba0",
+      "fields_used": [
+        "id",
+        "psgc",
+        "mapped",
+        "allotment"
+      ],
+      "join_methodology": "A unique PSGC on mapped NTA rows links the LGU crosswalk to polygon IDs.",
+      "match_coverage": "43,709 allotment records; ₱1,190,509,672,000.",
+      "known_limitations": [
+        "Allotments represent allocations."
+      ],
+      "reason_for_integration": "Budget Flow and boundary identifiers.",
+      "required_disclosure_or_approval": "Notify the organizing committee with source links and cite the source in the README and applicable charts.",
+      "status": "bundled"
+    },
+    {
+      "id": "ocha_boundaries",
+      "dataset_name": "OCHA / Faeldon Philippine administrative boundaries",
+      "category": "supplemental",
+      "original_agency": "NAMRIA and PSA",
+      "intermediary": "OCHA and James Faeldon",
+      "source_url": "https://data.humdata.org/dataset/cod-ab-phl",
+      "reference_year": "PSGC 3Q 2026",
+      "retrieval_date": "2026-12-07",
+      "snapshot_version": "Faeldon v1.1.1 low-resolution GeoJSON",
+      "license_and_attribution": "NAMRIA and PSA via OCHA Common Operational Dataset, CC BY 3.0 IGO; James Faeldon maps v1.1.1.",
+      "sha256": "a98f5a29bebac0708526d08d9452bbbe90b4bf72d28cb53e6535664e28e26086",
+      "fields_used": [
+        "id",
+        "geometry"
+      ],
+      "join_methodology": "Bundled NTA boundary ID.",
+      "match_coverage": "43,634 bundled polygons.",
+      "known_limitations": [
+        "Simplified geographic reference polygons.",
+        "Some NTA rows are unmapped."
+      ],
+      "reason_for_integration": "Offline Geographic Explorer polygons.",
+      "required_disclosure_or_approval": "Notify the organizing committee with source links and cite the source in the README and applicable charts.",
+      "status": "bundled"
+    },
+    {
+      "id": "psa_population",
+      "dataset_name": "PSA 2024 POPCEN and PSGC",
+      "category": "supplemental",
+      "original_agency": "Philippine Statistics Authority",
+      "intermediary": "Love the Philippines",
+      "source_url": "https://lovethephilippines.com/open/files/2026-11-02/national/lgu_summaries.parquet",
+      "reference_year": "2024 POPCEN / PSGC 3Q 2026",
+      "retrieval_date": "2026-12-07",
+      "snapshot_version": "2026-11-02",
+      "license_and_attribution": "Cite the original agency and Love the Philippines for its CC BY 4.0 compiled snapshot.",
+      "sha256": "fc0c90dc889ec59157100567ba5bc318bb4ab878510aa7feafb14a34ff099d5a",
+      "fields_used": [
+        "psgc",
+        "name",
+        "level",
+        "province_psgc",
+        "region_psgc",
+        "income_class",
+        "population_2024",
+        "psgc_release",
+        "city_class"
+      ],
+      "join_methodology": "Exact type and normalized province/name, including scoped historical aliases and verified geographic reorganizations. PSGC links the two source files. Ambiguous co-filings are excluded.",
+      "match_coverage": "2,113 of 2,122 BLGF identities have a population.",
+      "known_limitations": [
+        "2024 resident counts are used for all review periods and marked cross-vintage for other years.",
+        "Historical government types and ambiguous identities may be unavailable.",
+        "Companion CSV: https://lovethephilippines.com/data/files/lgu_stats.csv.gz (SHA-256 60d9b1aac72afb0bbba683b688577fbae6e62347a077df79acc5bc224634128e)."
+      ],
+      "reason_for_integration": "Per-resident fiscal context and map identity.",
+      "required_disclosure_or_approval": "Notify the organizing committee with source links and cite the source in the README and applicable charts.",
+      "status": "integrated"
+    },
+    {
+      "id": "philgeps_pilot",
+      "dataset_name": "PhilGEPS award notice pilot",
+      "category": "supplemental",
+      "original_agency": "PhilGEPS",
+      "intermediary": "Love the Philippines",
+      "source_url": "https://lovethephilippines.com/data/files/agency_awards.csv.gz",
+      "reference_year": "FY2024",
+      "retrieval_date": "2026-12-07",
+      "snapshot_version": "Published bulk snapshot 2026-10-28 and/or dated filtered agency exports",
+      "license_and_attribution": "Cite the original agency and Love the Philippines for its CC BY 4.0 compiled snapshot.",
+      "sha256": "4d1e60f3b065f33e2185e0ade39f5913fc39b84fb349675ef92597fdae33e1b4",
+      "fields_used": [
+        "reference_id",
+        "contract_no",
+        "title",
+        "procuring_entity",
+        "award_date",
+        "fiscal_year",
+        "award_amount_php",
+        "category",
+        "business_category",
+        "infra_type",
+        "awardee_name",
+        "source_url",
+        "match_strength",
+        "relevance_reason",
+        "funding_source_status"
+      ],
+      "join_methodology": "Explicit procuring-agency slugs joined to validated PSGCs for selected FY2024 flagged LGUs.",
+      "match_coverage": "10 of 10 pilot agencies with FY2024 notices; 164 direct or related notices retained.",
+      "known_limitations": [
+        "Titles indicate relevance; funding source, payment, expenditure and completion require primary records.",
+        "Maximum 200 direct or related notices per agency; rollups include every FY2024 notice in the export.",
+        "Filtered export: https://lovethephilippines.com/api/export/agency-awards. Filtered export HTTP status: 403."
+      ],
+      "reason_for_integration": "Evidence prompts for procurement and subledger reconciliation.",
+      "required_disclosure_or_approval": "Notify the organizing committee with source links and cite the source in the README and applicable charts.",
+      "status": "pilot"
+    },
+    {
+      "id": "dpwh_cross_source",
+      "dataset_name": "DPWH Transparency cross-source snapshot",
+      "category": "supplemental",
+      "original_agency": "DPWH",
+      "intermediary": "Love the Philippines",
+      "source_url": "https://lovethephilippines.com/open/files/2026-11-02/national/projects.parquet",
+      "reference_year": "Pilot FY2021–FY2024",
+      "retrieval_date": "2026-12-07",
+      "snapshot_version": "2026-11-02",
+      "license_and_attribution": "Cite the original agency and Love the Philippines for its CC BY 4.0 compiled snapshot.",
+      "sha256": "ae7d2415c5afc16ff871777ab0e16fa96550e10cfc44f06524390c0b8f2a3f99",
+      "fields_used": [
+        "contract_id",
+        "latest_status",
+        "latest_progress_pct",
+        "latest_budget_php",
+        "source_url",
+        "status",
+        "snapshot_date"
+      ],
+      "join_methodology": "Exact contract ID against the distinct pilot cohort; all duplicate external IDs excluded from factual fields.",
+      "match_coverage": "9,563 matched; 0 unmatched; 83 ambiguous.",
+      "known_limitations": [
+        "Snapshot status and physical progress are as published.",
+        "The snapshot cost_php is displayed as reported budget context. Payment fields are unavailable."
+      ],
+      "reason_for_integration": "Compare documentary status across snapshots.",
+      "required_disclosure_or_approval": "Notify the organizing committee with source links and cite the source in the README and applicable charts.",
+      "status": "integrated"
+    },
+    {
+      "id": "hazards",
+      "dataset_name": "Hazard assessment indicators",
+      "category": "deferred",
+      "original_agency": "UP NOAH and GeoRiskPH",
+      "intermediary": null,
+      "source_url": "https://noah.up.edu.ph/",
+      "reference_year": "Unavailable",
+      "retrieval_date": "2026-12-07",
+      "snapshot_version": "Public sources reviewed",
+      "license_and_attribution": "Source review only.",
+      "sha256": null,
+      "fields_used": [],
+      "join_methodology": "No hazard join performed.",
+      "match_coverage": "Deferred.",
+      "known_limitations": [
+        "UP NOAH Studio publishes scenario-based map layers and GIS shapefile downloads: https://noah.up.edu.ph/.",
+        "HazardHunterPH offers location reports and selected analytics exports. Its FAQ directs users to custodians for underlying data: https://hazardhunter.georisk.gov.ph/faqs. GeoAnalyticsPH offers interactive analyses: https://geoanalytics.georisk.gov.ph/.",
+        "No direct, documented nationwide LGU-level bulk table with a common PSGC, vintage and exposure methodology was verified."
+      ],
+      "reason_for_integration": "Assess feasibility of consistent LGU exposure context.",
+      "required_disclosure_or_approval": "Disclose deferral and cite reviewed sources.",
+      "status": "deferred"
+    }
+  ],
+  "join_summary": {
+    "population": {
+      "total": 2122,
+      "psgc_matched": 2113,
+      "population_matched": 2113,
+      "boundary_matched": 2113,
+      "match_methods": {
+        "name_type_province": 2085,
+        "documented_alias": 28,
+        "unmatched": 9
+      }
+    },
+    "procurement": {
+      "pilot_lgus": 10,
+      "lgus_with_notices": 10,
+      "retained_awards": 164
+    },
+    "dpwh_cross_source": {
+      "total": 9646,
+      "matched": 9563,
+      "unmatched": 0,
+      "ambiguous": 83,
+      "ambiguous_contract_ids": [
+        "20I00042",
+        "21DO0055",
+        "21E00076",
+        "21E00079",
+        "21F00005",
+        "21F00008",
+        "21FA0038",
+        "21FA0042",
+        "21FA0059",
+        "21I00073",
+        "21K00294",
+        "21K00295",
+        "22DQ0024",
+        "22DQ0062",
+        "22DQ0077",
+        "22DQ0079",
+        "22E00071",
+        "22E00145",
+        "22F00136",
+        "22F00161",
+        "22FA0044",
+        "22FA0045",
+        "22FA0047",
+        "22FA0058",
+        "22FA0059",
+        "22FA0061",
+        "22FA0075",
+        "22FK0030",
+        "22FK0041",
+        "22FK0048",
+        "22FK0053",
+        "22FK0055",
+        "22FK0057",
+        "22FK0062",
+        "22FL0005",
+        "22FL0007",
+        "22FL0018",
+        "22FL0021",
+        "22FL0026",
+        "22FL0027",
+        "22FO0055",
+        "22FO0056",
+        "22FO0057",
+        "22FO0060",
+        "22FO0100",
+        "22MG0006",
+        "22MG0021",
+        "22P00087",
+        "22PJ0044",
+        "23AJ0125",
+        "23DQ0004",
+        "23DQ0007",
+        "23FA0030",
+        "23FA0034",
+        "23FA0035",
+        "23FA0036",
+        "23FA0039",
+        "23FA0040",
+        "23FA0044",
+        "23FK0006",
+        "23FK0028",
+        "23FK0039",
+        "23FK0089",
+        "23FL0006",
+        "23FL0010",
+        "23FL0018",
+        "23FO0041",
+        "23FO0048",
+        "23FO0053",
+        "23FO0059",
+        "23FO0062",
+        "23I00002",
+        "23M00231",
+        "23MG0001",
+        "23MG0023",
+        "23MG0034",
+        "23PD0057",
+        "24AJ0096",
+        "24AJ0097",
+        "24FA0030",
+        "24FK0047",
+        "24FL0010",
+        "24PD0027"
+      ]
+    }
+  },
+  "formulas": [
+    {
+      "name": "Program gap per resident (PHP)",
+      "formula": "(app_70 − exp_70) / population",
+      "note": "Uses exact BLGF program amounts and positive 2024 population; other fiscal years are cross-vintage."
+    },
+    {
+      "name": "Appropriation per resident (PHP)",
+      "formula": "app_70 / population",
+      "note": "Uses exact BLGF program amounts and positive 2024 population; other fiscal years are cross-vintage."
+    },
+    {
+      "name": "Expenditure per resident (PHP)",
+      "formula": "exp_70 / population",
+      "note": "Uses exact BLGF program amounts and positive 2024 population; other fiscal years are cross-vintage."
+    }
+  ],
+  "reproducibility": {
+    "acquisition_command": "PYTHONDONTWRITEBYTECODE=1 .venv/bin/python scripts/acquire_supplemental_data.py",
+    "build_command": "cd frontend && bun install --frozen-lockfile && bun run build",
+    "offline_ready": true
+  },
+  "organizer_disclosures": {
+    "required_for_hackathon": true,
+    "note": "Hackathon Guide §4 requires supplemental-source citations and notifying the organizing committee.",
+    "items": [
+      {
+        "dataset": "DBM National Tax Allotment",
+        "status": "Notification unverified",
+        "action_needed": "Notify the organizing committee with source links and cite the source in the README and applicable charts."
+      },
+      {
+        "dataset": "OCHA / Faeldon Philippine administrative boundaries",
+        "status": "Notification unverified",
+        "action_needed": "Notify the organizing committee with source links and cite the source in the README and applicable charts."
+      },
+      {
+        "dataset": "PSA 2024 POPCEN and PSGC",
+        "status": "Notification unverified",
+        "action_needed": "Notify the organizing committee with source links and cite the source in the README and applicable charts."
+      },
+      {
+        "dataset": "PhilGEPS award notice pilot",
+        "status": "Notification unverified",
+        "action_needed": "Notify the organizing committee with source links and cite the source in the README and applicable charts."
+      },
+      {
+        "dataset": "DPWH Transparency cross-source snapshot",
+        "status": "Notification unverified",
+        "action_needed": "Notify the organizing committee with source links and cite the source in the README and applicable charts."
+      },
+      {
+        "dataset": "Hazard assessment indicators",
+        "status": "Deferred",
+        "action_needed": "Disclose deferral and cite reviewed sources."
+      }
+    ]
+  }
+}

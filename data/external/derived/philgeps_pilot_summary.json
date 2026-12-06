@@ -1,0 +1,2643 @@
+{
+  "fiscal_year": 2024,
+  "agencies": [
+    {
+      "psgc": "0730600000",
+      "agency_slug": "city-of-cebu",
+      "agency_name": "Cebu City",
+      "retrieved_date": "2026-10-28",
+      "source_url": "https://lovethephilippines.com/data/files/agency_awards.csv.gz",
+      "total_entity_awards": 1206,
+      "direct_count": 6,
+      "direct_total_php": 14548789.45,
+      "related_count": 6,
+      "related_total_php": 36870185.81,
+      "ambiguous_or_general_count": 1194,
+      "retained_count": 12,
+      "categories": [
+        {
+          "category": "Agricultural Chemicals",
+          "count": 1,
+          "total_php": 150511.0
+        },
+        {
+          "category": "Agricultural Machinery and Equipment",
+          "count": 1,
+          "total_php": 90590.0
+        },
+        {
+          "category": "Agricultural Products (Seeds, Seedlings, Plants..)",
+          "count": 4,
+          "total_php": 5307549.0
+        },
+        {
+          "category": "Airconditioning Maintenance Services",
+          "count": 3,
+          "total_php": 2275925.9
+        },
+        {
+          "category": "Airconditioning and Airconditioning Systems",
+          "count": 7,
+          "total_php": 3959940.0
+        },
+        {
+          "category": "Ammunitions and Explosives",
+          "count": 1,
+          "total_php": 4097000.0
+        },
+        {
+          "category": "Animal Feeds",
+          "count": 2,
+          "total_php": 299494.0
+        },
+        {
+          "category": "Appliances",
+          "count": 6,
+          "total_php": 5140706.0
+        },
+        {
+          "category": "Audio and Visual Equipment",
+          "count": 6,
+          "total_php": 568440.0
+        },
+        {
+          "category": "Bedclothes, Linens and Towels",
+          "count": 2,
+          "total_php": 78150.0
+        },
+        {
+          "category": "Beverages",
+          "count": 2,
+          "total_php": 14530.0
+        },
+        {
+          "category": "Catering Services",
+          "count": 154,
+          "total_php": 115610903.0
+        },
+        {
+          "category": "Chemical Detergents",
+          "count": 2,
+          "total_php": 56890.0
+        },
+        {
+          "category": "Chemicals and Chemical Products",
+          "count": 4,
+          "total_php": 4774147.5
+        },
+        {
+          "category": "Communication Equipment",
+          "count": 5,
+          "total_php": 23920840.0
+        },
+        {
+          "category": "Construction Equipment",
+          "count": 3,
+          "total_php": 75816000.0
+        },
+        {
+          "category": "Construction Materials and Supplies",
+          "count": 33,
+          "total_php": 296100210.65
+        },
+        {
+          "category": "Construction Projects",
+          "count": 40,
+          "total_php": 399328179.47
+        },
+        {
+          "category": "Consulting Services",
+          "count": 79,
+          "total_php": 21607585.75
+        },
+        {
+          "category": "Drugs and Medicines",
+          "count": 10,
+          "total_php": 185107587.29
+        },
+        {
+          "category": "Educational Materials and Supplies",
+          "count": 1,
+          "total_php": 810000.0
+        },
+        {
+          "category": "Electrical Supplies",
+          "count": 7,
+          "total_php": 115567057.5
+        },
+        {
+          "category": "Electrical Systems and Lighting Components",
+          "count": 4,
+          "total_php": 21497790.0
+        },
+        {
+          "category": "Electronic Parts and Components",
+          "count": 1,
+          "total_php": 998743.5
+        },
+        {
+          "category": "Events Management",
+          "count": 38,
+          "total_php": 51419740.85
+        },
+        {
+          "category": "Fire Fighting & Rescue and Safety Equipment",
+          "count": 7,
+          "total_php": 70776203.0
+        },
+        {
+          "category": "Fixtures",
+          "count": 2,
+          "total_php": 1653130.0
+        },
+        {
+          "category": "Food Stuff",
+          "count": 9,
+          "total_php": 11049031.5
+        },
+        {
+          "category": "Fuels/Fuel Additives & Lubricants & Anti Corrosive",
+          "count": 8,
+          "total_php": 419275686.0
+        },
+        {
+          "category": "Furniture",
+          "count": 15,
+          "total_php": 32892769.0
+        },
+        {
+          "category": "Garments",
+          "count": 25,
+          "total_php": 7077996.0
+        },
+        {
+          "category": "General Merchandise",
+          "count": 138,
+          "total_php": 233916172.19
+        },
+        {
+          "category": "General Repair and Maintenance Services",
+          "count": 4,
+          "total_php": 1074958.0
+        },
+        {
+          "category": "Grocery Items",
+          "count": 10,
+          "total_php": 29947527.34
+        },
+        {
+          "category": "Hardware and Construction Supplies",
+          "count": 31,
+          "total_php": 84645228.8
+        },
+        {
+          "category": "Hospital / Medical Equipment",
+          "count": 6,
+          "total_php": 17472358.76
+        },
+        {
+          "category": "Hotel and Lodging and Meeting Facilities",
+          "count": 103,
+          "total_php": 62270630.0
+        },
+        {
+          "category": "Information Technology",
+          "count": 26,
+          "total_php": 89600399.58
+        },
+        {
+          "category": "Information Technology Parts & Accessories & Perip",
+          "count": 5,
+          "total_php": 1268197.99
+        },
+        {
+          "category": "Internet Services",
+          "count": 9,
+          "total_php": 5315840.79
+        },
+        {
+          "category": "Janitorial Services",
+          "count": 2,
+          "total_php": 12615452.1
+        },
+        {
+          "category": "Janitorial Supplies",
+          "count": 6,
+          "total_php": 234010.2
+        },
+        {
+          "category": "Laboratory Supplies and Equipment",
+          "count": 11,
+          "total_php": 51271924.96
+        },
+        {
+          "category": "Landscaping Services",
+          "count": 1,
+          "total_php": 54000.0
+        },
+        {
+          "category": "Lease and Rental of Property or Building",
+          "count": 4,
+          "total_php": 5925037.99
+        },
+        {
+          "category": "Medical Supplies and Laboratory Instrument",
+          "count": 26,
+          "total_php": 145669235.74
+        },
+        {
+          "category": "Medical and Dental Equipment",
+          "count": 2,
+          "total_php": 1507900.0
+        },
+        {
+          "category": "Newspapers",
+          "count": 9,
+          "total_php": 961618.72
+        },
+        {
+          "category": "Office Equipment",
+          "count": 26,
+          "total_php": 17426561.0
+        },
+        {
+          "category": "Office Equipment Parts and Accessories",
+          "count": 4,
+          "total_php": 2384250.04
+        },
+        {
+          "category": "Office Equipment Supplies and Consumables",
+          "count": 35,
+          "total_php": 12588870.8
+        },
+        {
+          "category": "Office Supplies and Devices",
+          "count": 52,
+          "total_php": 24521071.98
+        },
+        {
+          "category": "Packed Food Distributor",
+          "count": 11,
+          "total_php": 23203540.0
+        },
+        {
+          "category": "Paper Materials and Products",
+          "count": 1,
+          "total_php": 268000.0
+        },
+        {
+          "category": "Personal Care Products",
+          "count": 1,
+          "total_php": 39476.0
+        },
+        {
+          "category": "Pest Control Services",
+          "count": 1,
+          "total_php": 370000.0
+        },
+        {
+          "category": "Printing Services",
+          "count": 21,
+          "total_php": 14954677.84
+        },
+        {
+          "category": "Printing Supplies",
+          "count": 2,
+          "total_php": 471000.0
+        },
+        {
+          "category": "Public Relations Programs or Services",
+          "count": 4,
+          "total_php": 1408500.0
+        },
+        {
+          "category": "Security Services",
+          "count": 5,
+          "total_php": 62323659.9
+        },
+        {
+          "category": "Services",
+          "count": 32,
+          "total_php": 110680787.73
+        },
+        {
+          "category": "Sporting Goods",
+          "count": 16,
+          "total_php": 64872182.79
+        },
+        {
+          "category": "Systems Integration",
+          "count": 1,
+          "total_php": 245000.0
+        },
+        {
+          "category": "Textiles",
+          "count": 5,
+          "total_php": 1987540.0
+        },
+        {
+          "category": "Tokens and Awards",
+          "count": 22,
+          "total_php": 16885390.5
+        },
+        {
+          "category": "Travel, Food, Lodging and Entertainment Services",
+          "count": 56,
+          "total_php": 26558564.3
+        },
+        {
+          "category": "Vehicle Parts and Accessories",
+          "count": 13,
+          "total_php": 58639055.7
+        },
+        {
+          "category": "Vehicle Repair and Maintenance",
+          "count": 1,
+          "total_php": 567195.0
+        },
+        {
+          "category": "Vehicles",
+          "count": 14,
+          "total_php": 84263252.36
+        },
+        {
+          "category": "Veterinary Products and Supplies",
+          "count": 1,
+          "total_php": 1965930.0
+        },
+        {
+          "category": "Video Production Services",
+          "count": 1,
+          "total_php": 69800.0
+        },
+        {
+          "category": "Waste Management and Recycling",
+          "count": 6,
+          "total_php": 212722185.0
+        }
+      ]
+    },
+    {
+      "psgc": "1381200000",
+      "agency_slug": "city-of-pasig",
+      "agency_name": "Pasig City",
+      "retrieved_date": "2026-10-28",
+      "source_url": "https://lovethephilippines.com/data/files/agency_awards.csv.gz",
+      "total_entity_awards": 976,
+      "direct_count": 1,
+      "direct_total_php": 13884924.0,
+      "related_count": 32,
+      "related_total_php": 290316687.36,
+      "ambiguous_or_general_count": 943,
+      "retained_count": 33,
+      "categories": [
+        {
+          "category": "Agricultural Products (Seeds, Seedlings, Plants..)",
+          "count": 1,
+          "total_php": 7753708.0
+        },
+        {
+          "category": "Airconditioning Maintenance Services",
+          "count": 3,
+          "total_php": 5499496.0
+        },
+        {
+          "category": "Airconditioning and Airconditioning Systems",
+          "count": 6,
+          "total_php": 2787162.15
+        },
+        {
+          "category": "Appliances",
+          "count": 11,
+          "total_php": 48700663.0
+        },
+        {
+          "category": "Architectural Design",
+          "count": 1,
+          "total_php": 7380800.0
+        },
+        {
+          "category": "Audio and Visual Equipment",
+          "count": 1,
+          "total_php": 950000.0
+        },
+        {
+          "category": "Bedclothes, Linens and Towels",
+          "count": 2,
+          "total_php": 3885108.34
+        },
+        {
+          "category": "Books, Maps and Other Publications",
+          "count": 3,
+          "total_php": 785788.0
+        },
+        {
+          "category": "Chemicals and Chemical Products",
+          "count": 3,
+          "total_php": 74520052.0
+        },
+        {
+          "category": "Communication Equipment",
+          "count": 1,
+          "total_php": 19654992.0
+        },
+        {
+          "category": "Construction Equipment",
+          "count": 1,
+          "total_php": 106000.0
+        },
+        {
+          "category": "Construction Projects",
+          "count": 120,
+          "total_php": 12548768261.02
+        },
+        {
+          "category": "Consulting Services",
+          "count": 6,
+          "total_php": 74179023.2
+        },
+        {
+          "category": "Drugs and Medicines",
+          "count": 71,
+          "total_php": 254865619.27
+        },
+        {
+          "category": "Education and Training Services",
+          "count": 1,
+          "total_php": 480000.0
+        },
+        {
+          "category": "Educational Materials and Supplies",
+          "count": 4,
+          "total_php": 97069011.65
+        },
+        {
+          "category": "Electrical Supplies",
+          "count": 1,
+          "total_php": 10778700.0
+        },
+        {
+          "category": "Electrical Systems and Lighting Components",
+          "count": 1,
+          "total_php": 4960000.0
+        },
+        {
+          "category": "Electronic Parts and Components",
+          "count": 2,
+          "total_php": 631630.0
+        },
+        {
+          "category": "Events Management",
+          "count": 28,
+          "total_php": 40277068.34
+        },
+        {
+          "category": "Financial and Insurance Services",
+          "count": 1,
+          "total_php": 730660.0
+        },
+        {
+          "category": "Fire Fighting & Rescue and Safety Equipment",
+          "count": 9,
+          "total_php": 58194750.0
+        },
+        {
+          "category": "Food Processing Equipment",
+          "count": 1,
+          "total_php": 10011397.5
+        },
+        {
+          "category": "Food Stuff",
+          "count": 86,
+          "total_php": 307675129.55
+        },
+        {
+          "category": "Fuels/Fuel Additives & Lubricants & Anti Corrosive",
+          "count": 3,
+          "total_php": 4526500.0
+        },
+        {
+          "category": "Funeral and Associated Services",
+          "count": 4,
+          "total_php": 8673000.0
+        },
+        {
+          "category": "Furniture",
+          "count": 14,
+          "total_php": 10662879.0
+        },
+        {
+          "category": "Garments",
+          "count": 16,
+          "total_php": 375164478.96
+        },
+        {
+          "category": "General Merchandise",
+          "count": 96,
+          "total_php": 484070873.96
+        },
+        {
+          "category": "Grocery Items",
+          "count": 10,
+          "total_php": 366541663.5
+        },
+        {
+          "category": "Hardware and Construction Supplies",
+          "count": 13,
+          "total_php": 83596585.2
+        },
+        {
+          "category": "Hospital / Medical Equipment",
+          "count": 26,
+          "total_php": 162169534.1
+        },
+        {
+          "category": "Hospital / Medical Equipment Services",
+          "count": 14,
+          "total_php": 12680163.49
+        },
+        {
+          "category": "Industrial Machinery and Equipment",
+          "count": 3,
+          "total_php": 26896000.0
+        },
+        {
+          "category": "Industrial pumps and compressors",
+          "count": 1,
+          "total_php": 47442000.0
+        },
+        {
+          "category": "Information Technology",
+          "count": 31,
+          "total_php": 146023054.64
+        },
+        {
+          "category": "Information Technology Parts & Accessories & Perip",
+          "count": 3,
+          "total_php": 1431650.0
+        },
+        {
+          "category": "Janitorial Equipment",
+          "count": 1,
+          "total_php": 11961750.0
+        },
+        {
+          "category": "Janitorial Supplies",
+          "count": 6,
+          "total_php": 4275581.0
+        },
+        {
+          "category": "Kitchenware",
+          "count": 2,
+          "total_php": 3101125.0
+        },
+        {
+          "category": "Laboratory Supplies and Equipment",
+          "count": 35,
+          "total_php": 142862645.68
+        },
+        {
+          "category": "Lifting equipment and accessories",
+          "count": 2,
+          "total_php": 6884000.0
+        },
+        {
+          "category": "Machine Tools",
+          "count": 1,
+          "total_php": 11596000.0
+        },
+        {
+          "category": "Medical Supplies and Laboratory Instrument",
+          "count": 88,
+          "total_php": 200218694.1
+        },
+        {
+          "category": "Medical and Dental Equipment",
+          "count": 32,
+          "total_php": 116942424.46
+        },
+        {
+          "category": "Metal Fabrication",
+          "count": 4,
+          "total_php": 2391888.8
+        },
+        {
+          "category": "Musical Instruments",
+          "count": 1,
+          "total_php": 2237670.0
+        },
+        {
+          "category": "Newspapers",
+          "count": 1,
+          "total_php": 12840.0
+        },
+        {
+          "category": "Office Equipment",
+          "count": 23,
+          "total_php": 15320442.7
+        },
+        {
+          "category": "Office Equipment Supplies and Consumables",
+          "count": 44,
+          "total_php": 20938196.85
+        },
+        {
+          "category": "Office Supplies and Devices",
+          "count": 5,
+          "total_php": 13058559.15
+        },
+        {
+          "category": "Personal Care Products",
+          "count": 1,
+          "total_php": 1628540.0
+        },
+        {
+          "category": "Pest Control Products",
+          "count": 2,
+          "total_php": 3220899.36
+        },
+        {
+          "category": "Pest Control Services",
+          "count": 2,
+          "total_php": 729540.0
+        },
+        {
+          "category": "Photographic Equipment",
+          "count": 1,
+          "total_php": 104130.0
+        },
+        {
+          "category": "Photographic Parts, Supplies and Accessories",
+          "count": 3,
+          "total_php": 1043196.98
+        },
+        {
+          "category": "Power Generation and Distribution Machinery",
+          "count": 1,
+          "total_php": 240000.0
+        },
+        {
+          "category": "Printing Services",
+          "count": 44,
+          "total_php": 36715775.66
+        },
+        {
+          "category": "Safety and Occupational Products",
+          "count": 1,
+          "total_php": 930000.0
+        },
+        {
+          "category": "Security Surveillance and Detection Equipment",
+          "count": 3,
+          "total_php": 3940000.0
+        },
+        {
+          "category": "Services",
+          "count": 2,
+          "total_php": 7538600.0
+        },
+        {
+          "category": "Sporting Goods",
+          "count": 1,
+          "total_php": 19990226.8
+        },
+        {
+          "category": "Surveying Instruments",
+          "count": 1,
+          "total_php": 2449999.2
+        },
+        {
+          "category": "Surveying Services",
+          "count": 2,
+          "total_php": 10835130.0
+        },
+        {
+          "category": "Telecommunications Provider",
+          "count": 2,
+          "total_php": 899640.0
+        },
+        {
+          "category": "Tokens and Awards",
+          "count": 4,
+          "total_php": 15762555.0
+        },
+        {
+          "category": "Transportation and Communications Services",
+          "count": 2,
+          "total_php": 1180000.0
+        },
+        {
+          "category": "Travel, Food, Lodging and Entertainment Services",
+          "count": 1,
+          "total_php": 990000.0
+        },
+        {
+          "category": "Vehicle Parts and Accessories",
+          "count": 2,
+          "total_php": 24023796.2
+        },
+        {
+          "category": "Vehicles",
+          "count": 46,
+          "total_php": 221620021.48
+        },
+        {
+          "category": "Veterinary Products and Supplies",
+          "count": 3,
+          "total_php": 4060586.0
+        },
+        {
+          "category": "Waste Management and Recycling",
+          "count": 5,
+          "total_php": 821311005.89
+        },
+        {
+          "category": "Water Service Connection Materials/Fittings",
+          "count": 1,
+          "total_php": 6738000.0
+        },
+        {
+          "category": "Water and Waste Water Treatment Supply & Disposal",
+          "count": 3,
+          "total_php": 3044344.0
+        }
+      ]
+    },
+    {
+      "psgc": "1130700000",
+      "agency_slug": "city-of-davao",
+      "agency_name": "Davao City",
+      "retrieved_date": "2026-10-28",
+      "source_url": "https://lovethephilippines.com/data/files/agency_awards.csv.gz",
+      "total_entity_awards": 2886,
+      "direct_count": 22,
+      "direct_total_php": 24296115.0,
+      "related_count": 0,
+      "related_total_php": null,
+      "ambiguous_or_general_count": 2864,
+      "retained_count": 22,
+      "categories": [
+        {
+          "category": "Agricultural Machinery and Equipment",
+          "count": 12,
+          "total_php": 2566151.0
+        },
+        {
+          "category": "Agricultural Products (Seeds, Seedlings, Plants..)",
+          "count": 7,
+          "total_php": 4195279.0
+        },
+        {
+          "category": "Airconditioning and Airconditioning Systems",
+          "count": 1,
+          "total_php": 99795.5
+        },
+        {
+          "category": "Ammunitions and Explosives",
+          "count": 1,
+          "total_php": 2637360.0
+        },
+        {
+          "category": "Appliances",
+          "count": 89,
+          "total_php": 24082010.36
+        },
+        {
+          "category": "Arts and Crafts Accessories and Supplies",
+          "count": 1,
+          "total_php": 57600.0
+        },
+        {
+          "category": "Audio and Visual Equipment",
+          "count": 38,
+          "total_php": 11146735.0
+        },
+        {
+          "category": "Aviation Services",
+          "count": 3,
+          "total_php": 4617408.0
+        },
+        {
+          "category": "Bedclothes, Linens and Towels",
+          "count": 4,
+          "total_php": 32277000.0
+        },
+        {
+          "category": "Beverages",
+          "count": 1,
+          "total_php": 278000.0
+        },
+        {
+          "category": "Books, Maps and Other Publications",
+          "count": 11,
+          "total_php": 21609782.7
+        },
+        {
+          "category": "Cargo Forwarding and Hauling Services",
+          "count": 2,
+          "total_php": 506331900.0
+        },
+        {
+          "category": "Catering Services",
+          "count": 417,
+          "total_php": 207615249.9
+        },
+        {
+          "category": "Chemicals and Chemical Products",
+          "count": 15,
+          "total_php": 2161235.0
+        },
+        {
+          "category": "Communication Equipment",
+          "count": 21,
+          "total_php": 26462407.0
+        },
+        {
+          "category": "Communication Equipment & Parts and Accessories",
+          "count": 1,
+          "total_php": 90600.0
+        },
+        {
+          "category": "Construction Equipment",
+          "count": 1,
+          "total_php": 4123000.0
+        },
+        {
+          "category": "Construction Management Services",
+          "count": 2,
+          "total_php": 1226500.0
+        },
+        {
+          "category": "Construction Materials and Supplies",
+          "count": 139,
+          "total_php": 67584439.67
+        },
+        {
+          "category": "Construction Projects",
+          "count": 241,
+          "total_php": 3948497331.12
+        },
+        {
+          "category": "Consulting Services",
+          "count": 1,
+          "total_php": 15000000.0
+        },
+        {
+          "category": "Corporate Giveaways",
+          "count": 6,
+          "total_php": 170658700.0
+        },
+        {
+          "category": "Drugs and Medicines",
+          "count": 25,
+          "total_php": 46655958.55
+        },
+        {
+          "category": "Editorial, Design, Graphic and Fine Art Services",
+          "count": 1,
+          "total_php": 1607900.0
+        },
+        {
+          "category": "Electrical Supplies",
+          "count": 27,
+          "total_php": 8079400.0
+        },
+        {
+          "category": "Electrical Systems and Lighting Components",
+          "count": 3,
+          "total_php": 4904340.0
+        },
+        {
+          "category": "Engineering and Laboratory Testing Equipment",
+          "count": 18,
+          "total_php": 11922609.0
+        },
+        {
+          "category": "Events Management",
+          "count": 62,
+          "total_php": 84990604.0
+        },
+        {
+          "category": "Fertilizers",
+          "count": 4,
+          "total_php": 8959370.5
+        },
+        {
+          "category": "Fire Fighting & Rescue and Safety Equipment",
+          "count": 21,
+          "total_php": 25720040.0
+        },
+        {
+          "category": "Food Stuff",
+          "count": 5,
+          "total_php": 15167367.5
+        },
+        {
+          "category": "Fuels/Fuel Additives & Lubricants & Anti Corrosive",
+          "count": 69,
+          "total_php": 490356427.4
+        },
+        {
+          "category": "Funeral and Associated Services",
+          "count": 4,
+          "total_php": 9810000.0
+        },
+        {
+          "category": "Furniture",
+          "count": 75,
+          "total_php": 23952961.7
+        },
+        {
+          "category": "Garments",
+          "count": 103,
+          "total_php": 57982420.47
+        },
+        {
+          "category": "General Engineering Services",
+          "count": 1,
+          "total_php": 825000.0
+        },
+        {
+          "category": "General Merchandise",
+          "count": 47,
+          "total_php": 15722488.06
+        },
+        {
+          "category": "Grocery Items",
+          "count": 116,
+          "total_php": 978597252.71
+        },
+        {
+          "category": "Guns and Weapons",
+          "count": 2,
+          "total_php": 245800.0
+        },
+        {
+          "category": "Hardware and Construction Supplies",
+          "count": 1,
+          "total_php": 1900000.0
+        },
+        {
+          "category": "Hospital / Medical Equipment",
+          "count": 1,
+          "total_php": 324000.0
+        },
+        {
+          "category": "Hotel and Lodging and Meeting Facilities",
+          "count": 11,
+          "total_php": 35118572.5
+        },
+        {
+          "category": "IT Broadcasting and Telecommunications",
+          "count": 11,
+          "total_php": 3357738.08
+        },
+        {
+          "category": "Information Technology",
+          "count": 6,
+          "total_php": 11548230.88
+        },
+        {
+          "category": "Information Technology Parts & Accessories & Perip",
+          "count": 100,
+          "total_php": 85628473.07
+        },
+        {
+          "category": "Internet Services",
+          "count": 11,
+          "total_php": 7240903.35
+        },
+        {
+          "category": "Janitorial Equipment",
+          "count": 1,
+          "total_php": 996136.5
+        },
+        {
+          "category": "Janitorial Supplies",
+          "count": 33,
+          "total_php": 5645044.65
+        },
+        {
+          "category": "Kitchenware",
+          "count": 5,
+          "total_php": 1155941.0
+        },
+        {
+          "category": "Laboratory Supplies and Equipment",
+          "count": 9,
+          "total_php": 11329102.0
+        },
+        {
+          "category": "Lease and Rental of Property or Building",
+          "count": 10,
+          "total_php": 6351519.92
+        },
+        {
+          "category": "Live Animals (Livestock, Birds, Live fish & etc..)",
+          "count": 2,
+          "total_php": 743000.0
+        },
+        {
+          "category": "Machine Tools",
+          "count": 8,
+          "total_php": 2932653.0
+        },
+        {
+          "category": "Medical Supplies and Laboratory Instrument",
+          "count": 37,
+          "total_php": 18281973.29
+        },
+        {
+          "category": "Medical and Dental Equipment",
+          "count": 25,
+          "total_php": 12545381.75
+        },
+        {
+          "category": "Metal Fabrication",
+          "count": 32,
+          "total_php": 11832513.66
+        },
+        {
+          "category": "Newspapers",
+          "count": 6,
+          "total_php": 880417.8
+        },
+        {
+          "category": "Office Equipment",
+          "count": 136,
+          "total_php": 37159902.17
+        },
+        {
+          "category": "Office Equipment Parts and Accessories",
+          "count": 6,
+          "total_php": 2684721.0
+        },
+        {
+          "category": "Office Equipment Supplies and Consumables",
+          "count": 106,
+          "total_php": 19669320.27
+        },
+        {
+          "category": "Office Supplies and Devices",
+          "count": 14,
+          "total_php": 10835823.31
+        },
+        {
+          "category": "Oil/Heat Chemical Resistant Rubber",
+          "count": 1,
+          "total_php": 606000.0
+        },
+        {
+          "category": "Paper Materials and Products",
+          "count": 3,
+          "total_php": 692835.0
+        },
+        {
+          "category": "Print and Broadcast and Aerial Advertising",
+          "count": 53,
+          "total_php": 10784799.2
+        },
+        {
+          "category": "Printing Services",
+          "count": 8,
+          "total_php": 6550426.0
+        },
+        {
+          "category": "Safety and Occupational Products",
+          "count": 12,
+          "total_php": 2232939.8
+        },
+        {
+          "category": "Security Surveillance and Detection Equipment",
+          "count": 16,
+          "total_php": 56773439.0
+        },
+        {
+          "category": "Services",
+          "count": 71,
+          "total_php": 102814515.83
+        },
+        {
+          "category": "Signage and Accessories",
+          "count": 1,
+          "total_php": 3255000.0
+        },
+        {
+          "category": "Sporting Goods",
+          "count": 16,
+          "total_php": 12705366.88
+        },
+        {
+          "category": "Timepieces and Jewelry and Gemstone Products",
+          "count": 1,
+          "total_php": 66000.0
+        },
+        {
+          "category": "Tokens and Awards",
+          "count": 30,
+          "total_php": 9322859.0
+        },
+        {
+          "category": "Transportation and Communications Services",
+          "count": 1,
+          "total_php": 2483900.0
+        },
+        {
+          "category": "Travel, Food, Lodging and Entertainment Services",
+          "count": 1,
+          "total_php": 416493.0
+        },
+        {
+          "category": "Vehicle Parts and Accessories",
+          "count": 142,
+          "total_php": 36003490.42
+        },
+        {
+          "category": "Vehicle Repair and Maintenance",
+          "count": 259,
+          "total_php": 31371213.83
+        },
+        {
+          "category": "Vehicles",
+          "count": 89,
+          "total_php": 299009991.0
+        },
+        {
+          "category": "Veterinary Products and Supplies",
+          "count": 14,
+          "total_php": 7006215.0
+        }
+      ]
+    },
+    {
+      "psgc": "0600605000",
+      "agency_slug": "municipality-of-caluya-antique",
+      "agency_name": "Caluya",
+      "retrieved_date": "2026-10-28",
+      "source_url": "https://lovethephilippines.com/data/files/agency_awards.csv.gz",
+      "total_entity_awards": 329,
+      "direct_count": 5,
+      "direct_total_php": 2342800.0,
+      "related_count": 2,
+      "related_total_php": 14996999.94,
+      "ambiguous_or_general_count": 322,
+      "retained_count": 7,
+      "categories": [
+        {
+          "category": "Advertising Agency Services",
+          "count": 2,
+          "total_php": 344686.0
+        },
+        {
+          "category": "Agricultural Machinery and Equipment",
+          "count": 1,
+          "total_php": 349000.0
+        },
+        {
+          "category": "Agricultural Products (Seeds, Seedlings, Plants..)",
+          "count": 2,
+          "total_php": 1141770.0
+        },
+        {
+          "category": "Airconditioning and Airconditioning Systems",
+          "count": 1,
+          "total_php": 58582063.5
+        },
+        {
+          "category": "Appliances",
+          "count": 3,
+          "total_php": 942517.0
+        },
+        {
+          "category": "Audio and Visual Equipment",
+          "count": 2,
+          "total_php": 2717680.0
+        },
+        {
+          "category": "Catering Services",
+          "count": 35,
+          "total_php": 19309308.5
+        },
+        {
+          "category": "Communication Equipment & Parts and Accessories",
+          "count": 1,
+          "total_php": 199900.0
+        },
+        {
+          "category": "Construction Equipment",
+          "count": 1,
+          "total_php": 19976000.0
+        },
+        {
+          "category": "Construction Materials and Supplies",
+          "count": 15,
+          "total_php": 5034955.88
+        },
+        {
+          "category": "Construction Projects",
+          "count": 28,
+          "total_php": 819207191.2
+        },
+        {
+          "category": "Drugs and Medicines",
+          "count": 2,
+          "total_php": 1301653.75
+        },
+        {
+          "category": "Electrical Supplies",
+          "count": 1,
+          "total_php": 11138080.0
+        },
+        {
+          "category": "Electrical Systems and Lighting Components",
+          "count": 3,
+          "total_php": 21305600.0
+        },
+        {
+          "category": "Electronic Parts and Components",
+          "count": 1,
+          "total_php": 54266.0
+        },
+        {
+          "category": "Environmental Health/Safety Equipment",
+          "count": 2,
+          "total_php": 124701.0
+        },
+        {
+          "category": "Fire Fighting & Rescue and Safety Equipment",
+          "count": 5,
+          "total_php": 2568900.0
+        },
+        {
+          "category": "Fuels/Fuel Additives & Lubricants & Anti Corrosive",
+          "count": 7,
+          "total_php": 194193054.11
+        },
+        {
+          "category": "Furniture",
+          "count": 3,
+          "total_php": 3814350.0
+        },
+        {
+          "category": "Garments",
+          "count": 16,
+          "total_php": 2670232.3
+        },
+        {
+          "category": "General Merchandise",
+          "count": 40,
+          "total_php": 23427837.22
+        },
+        {
+          "category": "Grocery Items",
+          "count": 6,
+          "total_php": 20788537.5
+        },
+        {
+          "category": "Hardware and Construction Supplies",
+          "count": 14,
+          "total_php": 11066571.83
+        },
+        {
+          "category": "Hotel and Lodging and Meeting Facilities",
+          "count": 2,
+          "total_php": 248985.6
+        },
+        {
+          "category": "IT Broadcasting and Telecommunications",
+          "count": 1,
+          "total_php": 187271.9
+        },
+        {
+          "category": "Information Technology",
+          "count": 14,
+          "total_php": 8680550.0
+        },
+        {
+          "category": "Information Technology Parts & Accessories & Perip",
+          "count": 4,
+          "total_php": 418109.0
+        },
+        {
+          "category": "Janitorial Supplies",
+          "count": 3,
+          "total_php": 3317851.0
+        },
+        {
+          "category": "Lifting equipment and accessories",
+          "count": 1,
+          "total_php": 16900700.0
+        },
+        {
+          "category": "Marine Transport",
+          "count": 1,
+          "total_php": 9995000.0
+        },
+        {
+          "category": "Medical Supplies and Laboratory Instrument",
+          "count": 2,
+          "total_php": 1044244.0
+        },
+        {
+          "category": "Medical and Dental Equipment",
+          "count": 1,
+          "total_php": 320000.0
+        },
+        {
+          "category": "Newspapers",
+          "count": 2,
+          "total_php": 296350.0
+        },
+        {
+          "category": "Office Equipment",
+          "count": 21,
+          "total_php": 2789331.16
+        },
+        {
+          "category": "Office Equipment Parts and Accessories",
+          "count": 2,
+          "total_php": 247821.0
+        },
+        {
+          "category": "Office Equipment Supplies and Consumables",
+          "count": 1,
+          "total_php": 160445.0
+        },
+        {
+          "category": "Office Supplies and Devices",
+          "count": 9,
+          "total_php": 16703954.66
+        },
+        {
+          "category": "Photographic Equipment",
+          "count": 1,
+          "total_php": 129820.0
+        },
+        {
+          "category": "Plastic Products",
+          "count": 1,
+          "total_php": 238480.0
+        },
+        {
+          "category": "Power Generation and Distribution Machinery",
+          "count": 5,
+          "total_php": 36632370.0
+        },
+        {
+          "category": "Print and Broadcast and Aerial Advertising",
+          "count": 1,
+          "total_php": 109200.0
+        },
+        {
+          "category": "Printing Services",
+          "count": 7,
+          "total_php": 2787872.05
+        },
+        {
+          "category": "Pyrotechnics and Fireworks",
+          "count": 2,
+          "total_php": 1199800.0
+        },
+        {
+          "category": "Services",
+          "count": 1,
+          "total_php": 130000.0
+        },
+        {
+          "category": "Signage and Accessories",
+          "count": 1,
+          "total_php": 537000.0
+        },
+        {
+          "category": "Sporting Goods",
+          "count": 2,
+          "total_php": 224330.0
+        },
+        {
+          "category": "Surveying Services",
+          "count": 1,
+          "total_php": 199950.0
+        },
+        {
+          "category": "Tokens and Awards",
+          "count": 2,
+          "total_php": 298674.5
+        },
+        {
+          "category": "Travel, Food, Lodging and Entertainment Services",
+          "count": 1,
+          "total_php": 60000.0
+        },
+        {
+          "category": "Vehicle Parts and Accessories",
+          "count": 16,
+          "total_php": 6132564.8
+        },
+        {
+          "category": "Vehicle Repair and Maintenance",
+          "count": 19,
+          "total_php": 4898776.5
+        },
+        {
+          "category": "Vehicles",
+          "count": 11,
+          "total_php": 16798698.0
+        },
+        {
+          "category": "Video Production Services",
+          "count": 1,
+          "total_php": 530200.0
+        },
+        {
+          "category": "Waste Management and Recycling",
+          "count": 1,
+          "total_php": 640000.0
+        },
+        {
+          "category": "Water and Waste Water Treatment Supply & Disposal",
+          "count": 1,
+          "total_php": 64300.0
+        }
+      ]
+    },
+    {
+      "psgc": "0702227000",
+      "agency_slug": "municipality-of-liloan-cebu",
+      "agency_name": "Liloan",
+      "retrieved_date": "2026-10-28",
+      "source_url": "https://lovethephilippines.com/data/files/agency_awards.csv.gz",
+      "total_entity_awards": 9,
+      "direct_count": 1,
+      "direct_total_php": 12838915.8,
+      "related_count": 0,
+      "related_total_php": null,
+      "ambiguous_or_general_count": 8,
+      "retained_count": 1,
+      "categories": [
+        {
+          "category": "Construction Projects",
+          "count": 8,
+          "total_php": 47522921.73
+        },
+        {
+          "category": "Landscaping Services",
+          "count": 1,
+          "total_php": 6989991.15
+        }
+      ]
+    },
+    {
+      "psgc": "0301411000",
+      "agency_slug": "municipality-of-marilao-bulacan",
+      "agency_name": "Marilao",
+      "retrieved_date": "2026-10-28",
+      "source_url": "https://lovethephilippines.com/data/files/agency_awards.csv.gz",
+      "total_entity_awards": 1,
+      "direct_count": 0,
+      "direct_total_php": null,
+      "related_count": 0,
+      "related_total_php": null,
+      "ambiguous_or_general_count": 1,
+      "retained_count": 0,
+      "categories": [
+        {
+          "category": "Waste Management and Recycling",
+          "count": 1,
+          "total_php": 30000000.0
+        }
+      ]
+    },
+    {
+      "psgc": "0405800000",
+      "agency_slug": "province-of-rizal",
+      "agency_name": "Rizal",
+      "retrieved_date": "2026-10-28",
+      "source_url": "https://lovethephilippines.com/data/files/agency_awards.csv.gz",
+      "total_entity_awards": 907,
+      "direct_count": 3,
+      "direct_total_php": 42850356.22,
+      "related_count": 67,
+      "related_total_php": 453909450.19,
+      "ambiguous_or_general_count": 837,
+      "retained_count": 70,
+      "categories": [
+        {
+          "category": "Agricultural Machinery and Equipment",
+          "count": 1,
+          "total_php": 293820.0
+        },
+        {
+          "category": "Agricultural Products (Seeds, Seedlings, Plants..)",
+          "count": 1,
+          "total_php": 168650.0
+        },
+        {
+          "category": "Airconditioning Maintenance Services",
+          "count": 10,
+          "total_php": 1343550.0
+        },
+        {
+          "category": "Airconditioning and Airconditioning Systems",
+          "count": 2,
+          "total_php": 820200.0
+        },
+        {
+          "category": "Appliances",
+          "count": 1,
+          "total_php": 588000.0
+        },
+        {
+          "category": "Audio and Visual Equipment",
+          "count": 3,
+          "total_php": 11983450.0
+        },
+        {
+          "category": "Books, Maps and Other Publications",
+          "count": 1,
+          "total_php": 85000.0
+        },
+        {
+          "category": "Catering Services",
+          "count": 10,
+          "total_php": 35723452.0
+        },
+        {
+          "category": "Construction Materials and Supplies",
+          "count": 2,
+          "total_php": 13703382.34
+        },
+        {
+          "category": "Construction Projects",
+          "count": 661,
+          "total_php": 3610555732.19
+        },
+        {
+          "category": "Drugs and Medicines",
+          "count": 8,
+          "total_php": 3606116.75
+        },
+        {
+          "category": "Educational Materials and Supplies",
+          "count": 2,
+          "total_php": 71205751.5
+        },
+        {
+          "category": "Electrical Supplies",
+          "count": 5,
+          "total_php": 546416.0
+        },
+        {
+          "category": "Electrical Systems and Lighting Components",
+          "count": 7,
+          "total_php": 1144275.0
+        },
+        {
+          "category": "Fire Fighting & Rescue and Safety Equipment",
+          "count": 1,
+          "total_php": 98255.0
+        },
+        {
+          "category": "Fixtures",
+          "count": 3,
+          "total_php": 1148320.4
+        },
+        {
+          "category": "Food Stuff",
+          "count": 2,
+          "total_php": 4895958.0
+        },
+        {
+          "category": "Furniture",
+          "count": 6,
+          "total_php": 13113314.0
+        },
+        {
+          "category": "Garments",
+          "count": 9,
+          "total_php": 9194524.0
+        },
+        {
+          "category": "General Merchandise",
+          "count": 9,
+          "total_php": 38371380.0
+        },
+        {
+          "category": "General Repair and Maintenance Services",
+          "count": 8,
+          "total_php": 1132318.0
+        },
+        {
+          "category": "Geotechnical Instrumentation",
+          "count": 4,
+          "total_php": 1367000.0
+        },
+        {
+          "category": "Grocery Items",
+          "count": 2,
+          "total_php": 1929395.0
+        },
+        {
+          "category": "Hardware and Construction Supplies",
+          "count": 30,
+          "total_php": 10636238.7
+        },
+        {
+          "category": "Hospital / Medical Equipment",
+          "count": 2,
+          "total_php": 2771546.0
+        },
+        {
+          "category": "Hospital / Medical Equipment Services",
+          "count": 1,
+          "total_php": 428800.0
+        },
+        {
+          "category": "Hotel and Lodging and Meeting Facilities",
+          "count": 1,
+          "total_php": 411000.0
+        },
+        {
+          "category": "Information Technology",
+          "count": 8,
+          "total_php": 2807801.5
+        },
+        {
+          "category": "Information Technology Parts & Accessories & Perip",
+          "count": 2,
+          "total_php": 196350.0
+        },
+        {
+          "category": "Janitorial Services",
+          "count": 2,
+          "total_php": 25214247.43
+        },
+        {
+          "category": "Janitorial Supplies",
+          "count": 1,
+          "total_php": 53352.0
+        },
+        {
+          "category": "Laboratory Supplies and Equipment",
+          "count": 3,
+          "total_php": 74210254.0
+        },
+        {
+          "category": "Medical Supplies and Laboratory Instrument",
+          "count": 12,
+          "total_php": 192572969.0
+        },
+        {
+          "category": "Medical and Dental Equipment",
+          "count": 1,
+          "total_php": 730200.0
+        },
+        {
+          "category": "Office Equipment",
+          "count": 12,
+          "total_php": 1163079.23
+        },
+        {
+          "category": "Office Equipment Supplies and Consumables",
+          "count": 4,
+          "total_php": 1170690.0
+        },
+        {
+          "category": "Office Supplies and Devices",
+          "count": 6,
+          "total_php": 11634333.95
+        },
+        {
+          "category": "Packaging Supplies and Materials",
+          "count": 1,
+          "total_php": 187752.5
+        },
+        {
+          "category": "Paper Materials and Products",
+          "count": 1,
+          "total_php": 887125.0
+        },
+        {
+          "category": "Personal Care Products",
+          "count": 3,
+          "total_php": 445932.5
+        },
+        {
+          "category": "Pest Control Services",
+          "count": 1,
+          "total_php": 87979.0
+        },
+        {
+          "category": "Photographic Equipment",
+          "count": 2,
+          "total_php": 1490900.0
+        },
+        {
+          "category": "Plastic Products",
+          "count": 3,
+          "total_php": 1314080.0
+        },
+        {
+          "category": "Printing Services",
+          "count": 7,
+          "total_php": 6047668.8
+        },
+        {
+          "category": "Purses, handbags and bags",
+          "count": 1,
+          "total_php": 42187685.0
+        },
+        {
+          "category": "Safety and Occupational Products",
+          "count": 3,
+          "total_php": 8597124.0
+        },
+        {
+          "category": "Sporting Goods",
+          "count": 7,
+          "total_php": 2489040.0
+        },
+        {
+          "category": "Tokens and Awards",
+          "count": 4,
+          "total_php": 6858170.0
+        },
+        {
+          "category": "Transportation and Communications Services",
+          "count": 1,
+          "total_php": 888000.0
+        },
+        {
+          "category": "Travel, Food, Lodging and Entertainment Services",
+          "count": 1,
+          "total_php": 123360.0
+        },
+        {
+          "category": "Vehicle Parts and Accessories",
+          "count": 12,
+          "total_php": 1477310.0
+        },
+        {
+          "category": "Vehicle Repair and Maintenance",
+          "count": 5,
+          "total_php": 994193.0
+        },
+        {
+          "category": "Vehicles",
+          "count": 8,
+          "total_php": 89662199.96
+        },
+        {
+          "category": "Water Service Connection Materials/Fittings",
+          "count": 1,
+          "total_php": 61655.0
+        },
+        {
+          "category": "Water and Waste Water Treatment Supply & Disposal",
+          "count": 3,
+          "total_php": 533600.0
+        }
+      ]
+    },
+    {
+      "psgc": "0401000000",
+      "agency_slug": "province-of-batangas",
+      "agency_name": "Batangas",
+      "retrieved_date": "2026-10-28",
+      "source_url": "https://lovethephilippines.com/data/files/agency_awards.csv.gz",
+      "total_entity_awards": 1549,
+      "direct_count": 0,
+      "direct_total_php": null,
+      "related_count": 0,
+      "related_total_php": null,
+      "ambiguous_or_general_count": 1549,
+      "retained_count": 0,
+      "categories": [
+        {
+          "category": "Agricultural Machinery and Equipment",
+          "count": 1,
+          "total_php": 245000.0
+        },
+        {
+          "category": "Agricultural Products (Seeds, Seedlings, Plants..)",
+          "count": 5,
+          "total_php": 40575510.0
+        },
+        {
+          "category": "Airconditioning Maintenance Services",
+          "count": 1,
+          "total_php": 1097500.0
+        },
+        {
+          "category": "Airconditioning and Airconditioning Systems",
+          "count": 28,
+          "total_php": 210506256.0
+        },
+        {
+          "category": "Animal Feeds",
+          "count": 7,
+          "total_php": 721101.0
+        },
+        {
+          "category": "Appliances",
+          "count": 7,
+          "total_php": 11709830.0
+        },
+        {
+          "category": "Audio and Visual Equipment",
+          "count": 1,
+          "total_php": 82450.0
+        },
+        {
+          "category": "Catering Services",
+          "count": 171,
+          "total_php": 24918028.0
+        },
+        {
+          "category": "Chemical Detergents",
+          "count": 1,
+          "total_php": 200078.5
+        },
+        {
+          "category": "Chemicals and Chemical Products",
+          "count": 5,
+          "total_php": 625126.5
+        },
+        {
+          "category": "Communication Equipment",
+          "count": 12,
+          "total_php": 5309053.0
+        },
+        {
+          "category": "Communication Equipment & Parts and Accessories",
+          "count": 2,
+          "total_php": 180470.0
+        },
+        {
+          "category": "Construction Equipment",
+          "count": 2,
+          "total_php": 13930000.0
+        },
+        {
+          "category": "Construction Materials and Supplies",
+          "count": 37,
+          "total_php": 80976944.18
+        },
+        {
+          "category": "Construction Projects",
+          "count": 174,
+          "total_php": 950181380.11
+        },
+        {
+          "category": "Drugs and Medicines",
+          "count": 21,
+          "total_php": 14918262.91
+        },
+        {
+          "category": "Educational Materials and Supplies",
+          "count": 3,
+          "total_php": 8817266.0
+        },
+        {
+          "category": "Environmental Health/Safety Equipment",
+          "count": 7,
+          "total_php": 7687430.0
+        },
+        {
+          "category": "Fire Fighting & Rescue and Safety Equipment",
+          "count": 3,
+          "total_php": 19146000.0
+        },
+        {
+          "category": "Fixtures",
+          "count": 17,
+          "total_php": 35782685.0
+        },
+        {
+          "category": "Food Stuff",
+          "count": 7,
+          "total_php": 2299351.5
+        },
+        {
+          "category": "Furniture",
+          "count": 20,
+          "total_php": 14408843.5
+        },
+        {
+          "category": "Furniture Parts and Accessories",
+          "count": 1,
+          "total_php": 122850.0
+        },
+        {
+          "category": "Garments",
+          "count": 5,
+          "total_php": 14385047.95
+        },
+        {
+          "category": "General Contractor",
+          "count": 2,
+          "total_php": 201300.0
+        },
+        {
+          "category": "General Engineering Services",
+          "count": 1,
+          "total_php": 135000.0
+        },
+        {
+          "category": "General Merchandise",
+          "count": 207,
+          "total_php": 193419373.4
+        },
+        {
+          "category": "General Repair and Maintenance Services",
+          "count": 122,
+          "total_php": 13080775.0
+        },
+        {
+          "category": "Geotechnical Instrumentation",
+          "count": 7,
+          "total_php": 516800.0
+        },
+        {
+          "category": "Grocery Items",
+          "count": 7,
+          "total_php": 300889465.95
+        },
+        {
+          "category": "Hardware and Construction Supplies",
+          "count": 3,
+          "total_php": 2168900.0
+        },
+        {
+          "category": "Hotel and Lodging and Meeting Facilities",
+          "count": 8,
+          "total_php": 3245400.0
+        },
+        {
+          "category": "Information Technology",
+          "count": 79,
+          "total_php": 101084992.0
+        },
+        {
+          "category": "Information Technology Parts & Accessories & Perip",
+          "count": 1,
+          "total_php": 199600.0
+        },
+        {
+          "category": "Janitorial Supplies",
+          "count": 45,
+          "total_php": 21986571.2
+        },
+        {
+          "category": "Laboratory Supplies and Equipment",
+          "count": 18,
+          "total_php": 2494789.25
+        },
+        {
+          "category": "Lifting equipment and accessories",
+          "count": 1,
+          "total_php": 1298000.0
+        },
+        {
+          "category": "Live Animals (Livestock, Birds, Live fish & etc..)",
+          "count": 17,
+          "total_php": 8270529.0
+        },
+        {
+          "category": "Machine Tools",
+          "count": 1,
+          "total_php": 90900.0
+        },
+        {
+          "category": "Medical Supplies and Laboratory Instrument",
+          "count": 82,
+          "total_php": 95224104.52
+        },
+        {
+          "category": "Medical and Dental Equipment",
+          "count": 7,
+          "total_php": 18227827.0
+        },
+        {
+          "category": "Office Equipment",
+          "count": 33,
+          "total_php": 6452070.0
+        },
+        {
+          "category": "Office Equipment Parts and Accessories",
+          "count": 1,
+          "total_php": 188400.0
+        },
+        {
+          "category": "Office Equipment Supplies and Consumables",
+          "count": 1,
+          "total_php": 94454.0
+        },
+        {
+          "category": "Office Supplies and Devices",
+          "count": 158,
+          "total_php": 36615326.57
+        },
+        {
+          "category": "Paper Materials and Products",
+          "count": 2,
+          "total_php": 693859.8
+        },
+        {
+          "category": "Pest Control Services",
+          "count": 1,
+          "total_php": 12182800.0
+        },
+        {
+          "category": "Plastic Products",
+          "count": 10,
+          "total_php": 10057245.05
+        },
+        {
+          "category": "Power Generation and Distribution Machinery",
+          "count": 3,
+          "total_php": 13070100.0
+        },
+        {
+          "category": "Print and Broadcast and Aerial Advertising",
+          "count": 1,
+          "total_php": 84000.0
+        },
+        {
+          "category": "Printing Services",
+          "count": 23,
+          "total_php": 16042749.65
+        },
+        {
+          "category": "Printing Supplies",
+          "count": 5,
+          "total_php": 1672726.0
+        },
+        {
+          "category": "Security Surveillance and Detection Equipment",
+          "count": 10,
+          "total_php": 53562060.0
+        },
+        {
+          "category": "Sporting Goods",
+          "count": 1,
+          "total_php": 2437310.0
+        },
+        {
+          "category": "Tokens and Awards",
+          "count": 8,
+          "total_php": 3987041.0
+        },
+        {
+          "category": "Transportation and Communications Services",
+          "count": 4,
+          "total_php": 1541100.0
+        },
+        {
+          "category": "Vehicle Parts and Accessories",
+          "count": 7,
+          "total_php": 2643470.3
+        },
+        {
+          "category": "Vehicle Repair and Maintenance",
+          "count": 107,
+          "total_php": 10323239.83
+        },
+        {
+          "category": "Vehicles",
+          "count": 16,
+          "total_php": 123132990.0
+        },
+        {
+          "category": "Veterinary Products and Supplies",
+          "count": 9,
+          "total_php": 12861186.0
+        },
+        {
+          "category": "Waste Management and Recycling",
+          "count": 2,
+          "total_php": 9741918.09
+        },
+        {
+          "category": "Water Service Connection Materials/Fittings",
+          "count": 1,
+          "total_php": 575500.0
+        }
+      ]
+    },
+    {
+      "psgc": "0402100000",
+      "agency_slug": "province-of-cavite",
+      "agency_name": "Cavite",
+      "retrieved_date": "2026-10-28",
+      "source_url": "https://lovethephilippines.com/data/files/agency_awards.csv.gz",
+      "total_entity_awards": 52,
+      "direct_count": 1,
+      "direct_total_php": 1134730.0,
+      "related_count": 0,
+      "related_total_php": null,
+      "ambiguous_or_general_count": 51,
+      "retained_count": 1,
+      "categories": [
+        {
+          "category": "Agricultural Products (Seeds, Seedlings, Plants..)",
+          "count": 2,
+          "total_php": 39983328.0
+        },
+        {
+          "category": "Chemicals and Chemical Products",
+          "count": 3,
+          "total_php": 33944017.0
+        },
+        {
+          "category": "Construction Equipment",
+          "count": 2,
+          "total_php": 27055800.0
+        },
+        {
+          "category": "Construction Materials and Supplies",
+          "count": 2,
+          "total_php": 7517400.0
+        },
+        {
+          "category": "Drugs and Medicines",
+          "count": 3,
+          "total_php": 2471740.0
+        },
+        {
+          "category": "Food Stuff",
+          "count": 10,
+          "total_php": 46745119.31
+        },
+        {
+          "category": "Garments",
+          "count": 1,
+          "total_php": 1875622.0
+        },
+        {
+          "category": "General Merchandise",
+          "count": 6,
+          "total_php": 17014549.04
+        },
+        {
+          "category": "Hospital / Medical Equipment Services",
+          "count": 1,
+          "total_php": 1889720.0
+        },
+        {
+          "category": "Information Technology",
+          "count": 1,
+          "total_php": 1044521.0
+        },
+        {
+          "category": "Information Technology Parts & Accessories & Perip",
+          "count": 1,
+          "total_php": 1656850.0
+        },
+        {
+          "category": "Internet Services",
+          "count": 1,
+          "total_php": 2760000.0
+        },
+        {
+          "category": "Janitorial Supplies",
+          "count": 2,
+          "total_php": 3182585.1
+        },
+        {
+          "category": "Laundry Services",
+          "count": 1,
+          "total_php": 2985000.0
+        },
+        {
+          "category": "Medical and Dental Equipment",
+          "count": 2,
+          "total_php": 23763524.08
+        },
+        {
+          "category": "Office Supplies and Devices",
+          "count": 4,
+          "total_php": 10230926.33
+        },
+        {
+          "category": "Personal Care Products",
+          "count": 1,
+          "total_php": 2686432.35
+        },
+        {
+          "category": "Sporting Goods",
+          "count": 1,
+          "total_php": 1490540.0
+        },
+        {
+          "category": "Vehicles",
+          "count": 8,
+          "total_php": 188917390.0
+        }
+      ]
+    },
+    {
+      "psgc": "0201500000",
+      "agency_slug": "province-of-cagayan",
+      "agency_name": "Cagayan",
+      "retrieved_date": "2026-10-28",
+      "source_url": "https://lovethephilippines.com/data/files/agency_awards.csv.gz",
+      "total_entity_awards": 1616,
+      "direct_count": 5,
+      "direct_total_php": 9100749.88,
+      "related_count": 13,
+      "related_total_php": 115889961.24,
+      "ambiguous_or_general_count": 1598,
+      "retained_count": 18,
+      "categories": [
+        {
+          "category": "Advertising Agency Services",
+          "count": 15,
+          "total_php": 7557900.0
+        },
+        {
+          "category": "Agricultural Chemicals",
+          "count": 2,
+          "total_php": 196760.0
+        },
+        {
+          "category": "Agricultural Machinery and Equipment",
+          "count": 9,
+          "total_php": 16272128.12
+        },
+        {
+          "category": "Agricultural Products (Seeds, Seedlings, Plants..)",
+          "count": 17,
+          "total_php": 14769807.0
+        },
+        {
+          "category": "Airconditioning Maintenance Services",
+          "count": 2,
+          "total_php": 345100.0
+        },
+        {
+          "category": "Airconditioning and Airconditioning Systems",
+          "count": 19,
+          "total_php": 6581681.0
+        },
+        {
+          "category": "Animal Feeds",
+          "count": 7,
+          "total_php": 1518024.0
+        },
+        {
+          "category": "Appliances",
+          "count": 18,
+          "total_php": 2895118.0
+        },
+        {
+          "category": "Arts and Crafts Accessories and Supplies",
+          "count": 8,
+          "total_php": 1385102.0
+        },
+        {
+          "category": "Audio and Visual Equipment",
+          "count": 14,
+          "total_php": 30902388.0
+        },
+        {
+          "category": "Bedclothes, Linens and Towels",
+          "count": 1,
+          "total_php": 50250.0
+        },
+        {
+          "category": "Books, Maps and Other Publications",
+          "count": 5,
+          "total_php": 5636174.0
+        },
+        {
+          "category": "Catering Services",
+          "count": 323,
+          "total_php": 54402290.35
+        },
+        {
+          "category": "Chemical Detergents",
+          "count": 1,
+          "total_php": 216000.0
+        },
+        {
+          "category": "Communication Equipment",
+          "count": 3,
+          "total_php": 1084795.0
+        },
+        {
+          "category": "Construction Materials and Supplies",
+          "count": 34,
+          "total_php": 7143454.8
+        },
+        {
+          "category": "Construction Projects",
+          "count": 186,
+          "total_php": 1294142856.85
+        },
+        {
+          "category": "Drugs and Medicines",
+          "count": 44,
+          "total_php": 22428457.17
+        },
+        {
+          "category": "Educational Materials and Supplies",
+          "count": 2,
+          "total_php": 2106128.4
+        },
+        {
+          "category": "Electrical Supplies",
+          "count": 10,
+          "total_php": 1174933.0
+        },
+        {
+          "category": "Electrical Systems and Lighting Components",
+          "count": 7,
+          "total_php": 14687588.0
+        },
+        {
+          "category": "Electronic Parts and Components",
+          "count": 1,
+          "total_php": 65260.0
+        },
+        {
+          "category": "Events Management",
+          "count": 5,
+          "total_php": 740100.0
+        },
+        {
+          "category": "Fertilizers",
+          "count": 5,
+          "total_php": 622820.0
+        },
+        {
+          "category": "Fixtures",
+          "count": 10,
+          "total_php": 4632549.67
+        },
+        {
+          "category": "Food Stuff",
+          "count": 16,
+          "total_php": 6721808.3
+        },
+        {
+          "category": "Fuels/Fuel Additives & Lubricants & Anti Corrosive",
+          "count": 119,
+          "total_php": 72503331.47
+        },
+        {
+          "category": "Furniture",
+          "count": 28,
+          "total_php": 18735456.0
+        },
+        {
+          "category": "Garments",
+          "count": 11,
+          "total_php": 2824213.0
+        },
+        {
+          "category": "General Merchandise",
+          "count": 68,
+          "total_php": 35719893.5
+        },
+        {
+          "category": "General Repair and Maintenance Services",
+          "count": 30,
+          "total_php": 4065991.5
+        },
+        {
+          "category": "Grocery Items",
+          "count": 20,
+          "total_php": 19308390.35
+        },
+        {
+          "category": "Hardware and Construction Supplies",
+          "count": 8,
+          "total_php": 457555.0
+        },
+        {
+          "category": "Hotel and Lodging and Meeting Facilities",
+          "count": 18,
+          "total_php": 3777700.0
+        },
+        {
+          "category": "Hydrological Instruments",
+          "count": 4,
+          "total_php": 1526668.0
+        },
+        {
+          "category": "IT Broadcasting and Telecommunications",
+          "count": 9,
+          "total_php": 1663800.0
+        },
+        {
+          "category": "Industrial Machinery and Equipment",
+          "count": 16,
+          "total_php": 4265436.0
+        },
+        {
+          "category": "Industrial Safety Equipment",
+          "count": 1,
+          "total_php": 58500.0
+        },
+        {
+          "category": "Information Technology",
+          "count": 28,
+          "total_php": 70024229.04
+        },
+        {
+          "category": "Information Technology Parts & Accessories & Perip",
+          "count": 4,
+          "total_php": 2291000.0
+        },
+        {
+          "category": "Janitorial Equipment",
+          "count": 2,
+          "total_php": 585400.0
+        },
+        {
+          "category": "Janitorial Services",
+          "count": 3,
+          "total_php": 25777859.67
+        },
+        {
+          "category": "Janitorial Supplies",
+          "count": 6,
+          "total_php": 1443660.0
+        },
+        {
+          "category": "Kitchenware",
+          "count": 1,
+          "total_php": 88374.0
+        },
+        {
+          "category": "Laboratory Supplies and Equipment",
+          "count": 2,
+          "total_php": 690232.0
+        },
+        {
+          "category": "Lease and Rental of Property or Building",
+          "count": 3,
+          "total_php": 856400.0
+        },
+        {
+          "category": "Live Animals (Livestock, Birds, Live fish & etc..)",
+          "count": 1,
+          "total_php": 95000.0
+        },
+        {
+          "category": "Medical Supplies and Laboratory Instrument",
+          "count": 94,
+          "total_php": 30273961.61
+        },
+        {
+          "category": "Medical and Dental Equipment",
+          "count": 20,
+          "total_php": 16788120.0
+        },
+        {
+          "category": "Office Equipment",
+          "count": 53,
+          "total_php": 11579308.0
+        },
+        {
+          "category": "Office Equipment Parts and Accessories",
+          "count": 8,
+          "total_php": 1735615.65
+        },
+        {
+          "category": "Office Equipment Supplies and Consumables",
+          "count": 42,
+          "total_php": 6336911.1
+        },
+        {
+          "category": "Office Supplies and Devices",
+          "count": 34,
+          "total_php": 6853472.7
+        },
+        {
+          "category": "Power Generation and Distribution Machinery",
+          "count": 2,
+          "total_php": 24405080.0
+        },
+        {
+          "category": "Printing Services",
+          "count": 28,
+          "total_php": 3837334.5
+        },
+        {
+          "category": "Printing Supplies",
+          "count": 5,
+          "total_php": 517078.0
+        },
+        {
+          "category": "Safety and Occupational Products",
+          "count": 3,
+          "total_php": 553970.0
+        },
+        {
+          "category": "Security Services",
+          "count": 3,
+          "total_php": 44494190.0
+        },
+        {
+          "category": "Security Surveillance and Detection Equipment",
+          "count": 7,
+          "total_php": 4945859.0
+        },
+        {
+          "category": "Services",
+          "count": 1,
+          "total_php": 298000.0
+        },
+        {
+          "category": "Signage and Accessories",
+          "count": 3,
+          "total_php": 524406.0
+        },
+        {
+          "category": "Sporting Goods",
+          "count": 7,
+          "total_php": 5018263.0
+        },
+        {
+          "category": "Surveying Instruments",
+          "count": 2,
+          "total_php": 780000.0
+        },
+        {
+          "category": "Telecommunications Provider",
+          "count": 1,
+          "total_php": 100000.0
+        },
+        {
+          "category": "Textiles",
+          "count": 5,
+          "total_php": 456388.0
+        },
+        {
+          "category": "Timepieces and Jewelry and Gemstone Products",
+          "count": 1,
+          "total_php": 572000.0
+        },
+        {
+          "category": "Tokens and Awards",
+          "count": 15,
+          "total_php": 2297315.0
+        },
+        {
+          "category": "Transportation and Communications Services",
+          "count": 3,
+          "total_php": 1433500.0
+        },
+        {
+          "category": "Travel, Food, Lodging and Entertainment Services",
+          "count": 3,
+          "total_php": 1164590.0
+        },
+        {
+          "category": "Vehicle Parts and Accessories",
+          "count": 74,
+          "total_php": 12625575.0
+        },
+        {
+          "category": "Vehicle Repair and Maintenance",
+          "count": 14,
+          "total_php": 1345015.0
+        },
+        {
+          "category": "Vehicles",
+          "count": 32,
+          "total_php": 824052198.99
+        },
+        {
+          "category": "Veterinary Products and Supplies",
+          "count": 5,
+          "total_php": 706165.0
+        },
+        {
+          "category": "Water Service Connection Materials/Fittings",
+          "count": 1,
+          "total_php": 359600.0
+        },
+        {
+          "category": "Water and Waste Water Treatment Supply & Disposal",
+          "count": 4,
+          "total_php": 1407950.0
+        }
+      ]
+    }
+  ],
+  "bulk_fallback_agencies": [
+    "city-of-cebu",
+    "city-of-davao",
+    "city-of-pasig",
+    "municipality-of-caluya-antique",
+    "municipality-of-liloan-cebu",
+    "municipality-of-marilao-bulacan",
+    "province-of-batangas",
+    "province-of-cagayan",
+    "province-of-cavite",
+    "province-of-rizal"
+  ],
+  "fallback_reason": "Filtered export HTTP status: 403."
+}
