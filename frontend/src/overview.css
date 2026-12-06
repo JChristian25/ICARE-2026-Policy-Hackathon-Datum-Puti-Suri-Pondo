@@ -105,13 +105,19 @@
   font-size: 13px;
   border-radius: 7px;
 }
-.overview-segmented .ui-tabs-tab[data-state="active"] {
+.overview-segmented:not(.has-sliding-indicator) .ui-tabs-tab[data-state="active"] {
   background: var(--bg-surface);
   color: var(--ink-primary);
   border-color: var(--border-subtle);
   box-shadow:
     0 1px 3px rgb(15 23 42 / 0.1),
     0 1px 1px rgb(15 23 42 / 0.04);
+}
+.overview-segmented.has-sliding-indicator .ui-tabs-tab[data-state="active"] {
+  background: transparent;
+  color: var(--ink-primary);
+  border-color: transparent;
+  box-shadow: none;
 }
 .overview-cutoff-panel { display: grid; gap: var(--space-3); }
 .overview-cutoff-header {

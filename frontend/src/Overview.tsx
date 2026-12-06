@@ -7,6 +7,7 @@ import { CaseActions } from "./components/ui/CaseActions";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "./components/ui/Collapsible";
 import { MetricStrip } from "./components/ui/MetricStrip";
 import { PageHeader } from "./components/ui/PageHeader";
+import { SegmentedControl } from "./components/ui/SegmentedControl";
 import { EmptyState, ErrorState, LoadingState } from "./components/ui/StatePanel";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "./components/ui/Tabs";
 import { Tooltip } from "./components/ui/Tooltip";
@@ -153,7 +154,7 @@ export default function Overview() {
                 </Button>
               )}
             </div>
-            <div className="segmented-control brief-no-print" role="group" aria-label="Prioritization basis">
+            <SegmentedControl activeKey={basis.id} className="brief-no-print" role="group" aria-label="Prioritization basis">
               {bases.map((item) => (
                 <Tooltip key={item.id} content={item.description}>
                   <button
@@ -167,7 +168,7 @@ export default function Overview() {
                   </button>
                 </Tooltip>
               ))}
-            </div>
+            </SegmentedControl>
             <p className="overview-note">{basis.description}</p>
             {leads ? (
               leads.length ? (

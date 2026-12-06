@@ -30,6 +30,7 @@ import type { AgendaCaseItem, HearingAgendaState, InfrastructureAgendaItem } fro
 import { fetchJson, queryClient, queryKeys } from "./lib/api";
 import { formatCompactPhp, formatPct, formatPhp, formatPopulation, plural } from "./lib/format";
 import { caseHref, contractHref, navigate, useLocationState } from "./lib/router";
+import { useSlidingIndicator } from "./lib/useSlidingIndicator";
 import type { ExploreRow, FiscalComposition, PopulationContext, StructuredPrompt } from "./lib/types";
 import "./hearing-agenda.css";
 
@@ -750,6 +751,13 @@ export default function HearingAgenda() {
   const reviewButton = useRef<HTMLButtonElement>(null);
   const undoButton = useRef<HTMLButtonElement>(null);
   const shortlistRows = useRef(new Map<string, HTMLButtonElement>());
+  const authoritiesListRef = useRef<HTMLDivElement>(null);
+  const authoritiesIndicatorRef = useSlidingIndicator(
+    authoritiesListRef,
+    '[data-state="active"]',
+    [authority],
+    { observeAttributes: true, bottomBar: true, duration: 0.22 },
+  );
   const nextFocus = useRef<"case" | "shortlist" | "review" | "reviewButton" | "picker" | "undo" | null>(null);
 
   const entries = packetEntries(state, authority);
@@ -949,7 +957,17 @@ export default function HearingAgenda() {
                 ? <Button ref={reviewButton} onClick={showReview}>Review packet <ArrowRight aria-hidden="true" /></Button>
                 : undefined}
           />
-          <Tabs.List className="hearing-authorities" aria-label="Review authority">
+          <Tabs.List
+            ref={authoritiesListRef}
+            className="hearing-authorities has-sliding-indicator"
+            aria-label="Review authority"
+          >
+            <span
+              ref={authoritiesIndicatorRef}
+              className="sliding-indicator hearing-authorities-indicator"
+              aria-hidden="true"
+              role="presentation"
+            />
             <Tabs.Trigger value="local">Local LDRRMF</Tabs.Trigger>
             <Tabs.Trigger value="national">National DPWH</Tabs.Trigger>
           </Tabs.List>

@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { ArrowUpRight, Search, X } from "lucide-react";
 import { caseHref, navigate } from "./lib/router";
+import { useSlidingIndicator } from "./lib/useSlidingIndicator";
 import { ScreeningBadge } from "./components/ui/StatusBadge";
 
 type SearchItem = {
@@ -72,11 +73,18 @@ export default function Spotlight({
   const [year, setYear] = useState<number>(activeYear);
   const inputRef = useRef<HTMLInputElement>(null);
   const openerRef = useRef<HTMLElement>(null);
+  const listboxRef = useRef<HTMLDivElement>(null);
   const listId = useId();
   const current = result?.year === year && result.query === query ? result : null;
   const items = current?.items ?? [];
   const loading = open && !current;
   const optionId = (index: number) => `${listId}-option-${index}`;
+  const listboxIndicatorRef = useSlidingIndicator(
+    listboxRef,
+    ".spotlight-item-active",
+    [open, active, items.length, query, loading],
+    { duration: 0.14 },
+  );
 
   const onShortcut = useEffectEvent((event: KeyboardEvent) => {
     const target = event.target;
@@ -235,7 +243,20 @@ export default function Spotlight({
                 No LGUs in FY{year - 1}–FY{year} match “{query.trim()}”.
               </p>
             ) : null}
-            <div id={listId} role="listbox" aria-label="Matching LGUs" aria-busy={loading}>
+            <div
+              ref={listboxRef}
+              id={listId}
+              className="has-sliding-indicator"
+              role="listbox"
+              aria-label="Matching LGUs"
+              aria-busy={loading}
+            >
+              <span
+                ref={listboxIndicatorRef}
+                className="sliding-indicator spotlight-active-pill"
+                aria-hidden="true"
+                role="presentation"
+              />
               {items.map((item, idx) => {
                 const isSelected = idx === active;
                 return (

@@ -50,6 +50,15 @@
   color: var(--ink-primary);
 }
 
+.hearing-authorities.has-sliding-indicator button[data-state="active"] {
+  border-color: transparent;
+}
+
+.hearing-authorities-indicator {
+  background: var(--accent);
+  border-radius: 2px;
+}
+
 .hearing-authorities button:hover {
   color: var(--ink-primary);
 }

@@ -202,9 +202,9 @@ a.btn {
 .segmented-tab.is-active,
 .segmented-tab[aria-pressed="true"],
 .segmented-tab[aria-selected="true"],
-.ui-tabs-tab[data-state="active"],
-.segmented-control > button[aria-pressed="true"],
-.overview-segmented .ui-tabs-tab[data-state="active"] {
+.ui-tabs-list:not(.has-sliding-indicator) .ui-tabs-tab[data-state="active"],
+.segmented-control:not(.has-sliding-indicator) > button[aria-pressed="true"],
+.overview-segmented:not(.has-sliding-indicator) .ui-tabs-tab[data-state="active"] {
   box-shadow:
     0 1px 3px rgb(15 23 42 / 0.1),
     0 1px 1px rgb(15 23 42 / 0.04);

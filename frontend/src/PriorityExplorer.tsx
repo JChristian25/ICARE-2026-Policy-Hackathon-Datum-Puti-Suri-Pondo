@@ -8,6 +8,7 @@ import { addCaseToAgenda, CaseActions } from "./components/ui/CaseActions";
 import { MetricStrip } from "./components/ui/MetricStrip";
 import { PageHeader } from "./components/ui/PageHeader";
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from "./components/ui/Popover";
+import { SegmentedControl } from "./components/ui/SegmentedControl";
 import { EmptyState, ErrorState, LoadingState } from "./components/ui/StatePanel";
 import { AuthorityTag, ScreeningBadge } from "./components/ui/StatusBadge";
 import { Tooltip } from "./components/ui/Tooltip";
@@ -305,7 +306,7 @@ export default function PriorityExplorer() {
         subtitle="Rank jurisdictions for documentary review using reported program spending."
       />
       <div className="explore-basis-bar brief-no-print">
-        <div className="segmented-control" role="group" aria-label="Prioritization basis">
+        <SegmentedControl activeKey={sort} role="group" aria-label="Prioritization basis">
           {basisOptions.map((option) => (
             <Tooltip key={option.id} content={option.description}>
               <button
@@ -318,7 +319,7 @@ export default function PriorityExplorer() {
             </Tooltip>
           ))}
           {sort === "LGU name" && <button type="button" aria-pressed="true">LGU name</button>}
-        </div>
+        </SegmentedControl>
       </div>
 
       {basis.id === "gap_per_resident" && (
@@ -381,11 +382,11 @@ export default function PriorityExplorer() {
               })}
               <fieldset className="explore-threshold">
                 <legend>Threshold sensitivity</legend>
-                <div className="segmented-control">
+                <SegmentedControl activeKey={threshold}>
                   {[40, 50, 60].map((value) => (
                     <button type="button" key={value} aria-pressed={threshold === value} onClick={() => change({ threshold: String(value) })}>{value}%</button>
                   ))}
-                </div>
+                </SegmentedControl>
                 <label className="field">
                   Custom cutoff · {threshold}%
                   <input

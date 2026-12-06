@@ -1,6 +1,7 @@
 import { useRef, useState, type ReactNode } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useWorkspaceMotion } from "../lib/gsapMotion";
+import { useSlidingIndicator } from "../lib/useSlidingIndicator";
 import {
   CalendarDays,
   GitCompareArrows,
@@ -105,6 +106,49 @@ function NavLinks({
   );
 }
 
+function SidebarNav({
+  path,
+  caseActive,
+  contractActive,
+  label,
+  onSelect,
+}: {
+  path: string;
+  caseActive: boolean;
+  contractActive: boolean;
+  label: string;
+  onSelect?: () => void;
+}) {
+  const navRef = useRef<HTMLElement>(null);
+  const indicatorRef = useSlidingIndicator(
+    navRef,
+    '.sidebar-link[aria-current="page"]',
+    [path, caseActive, contractActive],
+    { duration: 0.22 },
+  );
+
+  return (
+    <nav
+      ref={navRef}
+      className="sidebar-nav has-sliding-indicator"
+      aria-label={label}
+    >
+      <span
+        ref={indicatorRef}
+        className="sliding-indicator sidebar-active-pill"
+        aria-hidden="true"
+        role="presentation"
+      />
+      <NavLinks
+        path={path}
+        caseActive={caseActive}
+        contractActive={contractActive}
+        onSelect={onSelect}
+      />
+    </nav>
+  );
+}
+
 export function AppShell({
   path,
   onBrief,
@@ -156,9 +200,12 @@ export function AppShell({
           <kbd aria-hidden="true">⌘K</kbd>
         </button>
 
-        <nav className="sidebar-nav" aria-label="Workspace">
-          <NavLinks path={path} caseActive={caseActive} contractActive={contractActive} />
-        </nav>
+        <SidebarNav
+          path={path}
+          caseActive={caseActive}
+          contractActive={contractActive}
+          label="Workspace"
+        />
 
         <div className="sidebar-footer">
           Sources · BLGF, DBM &amp; BetterGov DPWH
@@ -191,14 +238,13 @@ export function AppShell({
                     <X size={16} />
                   </Dialog.Close>
                 </div>
-                <nav className="sidebar-nav" aria-label="Mobile navigation">
-                  <NavLinks
-                    path={path}
-                    caseActive={caseActive}
-                    contractActive={contractActive}
-                    onSelect={() => setNavDrawerOpen(false)}
-                  />
-                </nav>
+                <SidebarNav
+                  path={path}
+                  caseActive={caseActive}
+                  contractActive={contractActive}
+                  label="Mobile navigation"
+                  onSelect={() => setNavDrawerOpen(false)}
+                />
               </Dialog.Content>
             </Dialog.Portal>
           </Dialog.Root>
