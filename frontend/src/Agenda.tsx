@@ -61,6 +61,7 @@ export default function Agenda() {
   const [sheet, setSheet] = useState(false);
 
   const q = new URLSearchParams(search);
+  q.delete("status");
   const year = Number(q.get("year") || 2024);
   const currentResult = q.get("result") ?? results[0];
   const [searchInput, setSearchInput] = useState(() => q.get("q") ?? "");
@@ -101,6 +102,7 @@ export default function Agenda() {
 
   function change(key: string, value: string) {
     const next = new URLSearchParams(search);
+    next.delete("status");
     if (key !== "page") next.delete("page");
     if (key === "result") next.delete("decline");
     if (value) next.set(key, value);
@@ -113,6 +115,7 @@ export default function Agenda() {
   function toggleDeclines() {
     const next = new URLSearchParams(search);
     next.delete("page");
+    next.delete("status");
     if (next.get("decline") === "true") {
       next.delete("decline");
     } else {
@@ -312,7 +315,7 @@ export default function Agenda() {
           extra={<a href="/agenda">Reset filters</a>}
         />
       ) : !data || !ready ? (
-        <LoadingState label="Loading review queue…" />
+        <LoadingState label="Loading LGU screening…" />
       ) : (
         <>
           <div className="queue-bar" aria-label="Queue scope and progress">

@@ -184,7 +184,7 @@ def search_lgus(q: str = "", year: int = 2024):
             na_position="last",
         )
     cols = ["case_id", "LGU NAME", "PROVINCE", "REGION", "LGU TYPE", "Result",
-            "Earlier %", "Latest %", "Program gap (PHP)", "Statutory flags"]
+            "Earlier %", "Latest %", "Program gap (PHP)", "Gap / ARI (%)", "Statutory flags"]
     return {"year": year, "items": records(matched[cols].head(15))}
 
 

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { spawn, execFileSync } from "node:child_process";
 import { once } from "node:events";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -52,19 +52,22 @@ async function download(page: Page, label: string) {
   return (await (await pending).path())!;
 }
 
-test("review hearing, restart, print, agenda and source exports", async ({
+test("read-only screening, printable brief, and source exports", async ({
   page,
 }) => {
   test.setTimeout(120_000);
   page.setDefaultTimeout(10_000);
   const dir = await mkdtemp(path.join(tmpdir(), "suri-browser-"));
-  let server = await startServer(dir);
+  const server = await startServer(dir);
   try {
     await page.goto(server.url);
     await expect(
       page.getByRole("heading", { name: "Disaster fund overview" }),
     ).toBeVisible();
     await expect(page.locator(".summary-value").first()).toHaveText("213 LGUs");
+    await expect(
+      page.getByRole("region", { name: "Screening outcomes" }).locator("li"),
+    ).toHaveText(["Meet rule 213", "Outside rule 1,473", "Exceptions 37"]);
     await expect(
       page.locator('[aria-label="Regional screening rates"] svg'),
     ).toHaveCount(1);
@@ -99,7 +102,7 @@ test("review hearing, restart, print, agenda and source exports", async ({
     await expect(page.getByLabel("Region", { exact: true })).toHaveValue("CAR");
 
     await page
-      .getByRole("link", { name: "Review queue", exact: true })
+      .getByRole("link", { name: "LGU screening", exact: true })
       .click();
     const scopeCounts = page.locator(
       '[data-metric="meets"] .segmented-count, [data-metric="assessable"] .segmented-count, [data-metric="unable"] .segmented-count',
@@ -141,7 +144,6 @@ test("review hearing, restart, print, agenda and source exports", async ({
     await link.focus();
     await page.keyboard.press("Enter");
     await expect(page.getByRole("heading", { name: "Boliney" })).toBeVisible();
-    const briefPath = new URL(page.url()).search;
     const pdf = path.join(dir, "brief.pdf");
     await page.pdf({ format: "A4", path: pdf });
     expect(execFileSync("pdfinfo", [pdf], { encoding: "utf8" })).toMatch(
@@ -159,51 +161,12 @@ test("review hearing, restart, print, agenda and source exports", async ({
       expect(printed).toContain(text);
     }
 
-    for (const decision of ["Evidence requested", "Follow-up assigned"]) {
-      await page.getByLabel("Review decision").selectOption(decision);
-      await page.getByLabel("Responsible office").fill("Budget office");
-      await page.getByLabel("Requested record").fill("Review work plan");
-      await page.getByLabel("Due date").fill("2027-01-10");
-      await page.getByLabel("Illustrative demo entry").check();
-      const pending = page.waitForRequest(
-        (r) => r.method() === "POST" && r.url().endsWith("/api/reviews"),
-      );
-      await page.getByRole("button", { name: "Save decision" }).click();
-      const request = await pending;
-      await expect(page.locator(".brief-history li").first()).toContainText(
-        decision,
-      );
-      expect(
-        (
-          await page.request.post(request.url(), {
-            data: request.postDataJSON(),
-          })
-        ).ok(),
-      ).toBe(true);
-    }
-
-    await server.stop();
-    server = await startServer(dir);
-    await page.goto(server.url + "/" + agendaPath);
-    await expect(page.locator("tbody")).toContainText("Due 2027-01-10");
-    await page.goto(server.url + "/brief" + briefPath);
-    await expect(page.locator(".brief-history li")).toHaveCount(2);
-
-    await page.getByLabel("Review decision").selectOption("Closed");
-    await page.getByLabel("Responsible office").fill("Council");
-    await page.getByLabel("Closure rationale").fill("Reviewed local records");
-    await page.getByLabel("Redacted evidence").fill("Private reference");
-    await page.getByRole("button", { name: "Save decision" }).click();
-    await expect(page.locator(".brief-history li")).toHaveCount(3);
+    await expect(page.getByText("Recommended checks.")).toBeVisible();
+    await expect(page.locator(".case-brief form")).toHaveCount(0);
+    expect((await page.request.post(server.url + "/api/reviews")).status()).toBe(405);
+    await expect(stat(path.join(dir, "reviews.sqlite3"))).rejects.toHaveProperty("code", "ENOENT");
 
     await page.goto(server.url + "/" + agendaPath);
-    const finalCsv = await readFile(
-      await download(page, "Export filtered agenda"),
-      "utf8",
-    );
-    expect(finalCsv).toContain("Closed,Council,,,");
-    expect(finalCsv).not.toMatch(/Private reference|Reviewed local records/i);
-
     await page.setViewportSize({ width: 390, height: 844 });
     await page.getByRole("button", { name: "Agenda filters" }).click();
     const dialog = page.getByRole("dialog");
@@ -294,22 +257,12 @@ test("interactive simulator slider, spotlight search, and rapid case triage", as
       page.getByRole("heading", { name: "Boliney", exact: true }),
     ).toBeVisible();
 
-    // Click quick-fill preset, save, and jump to next awaiting LGU
-    await page.getByRole("button", { name: "Work plan & vouchers" }).click();
-    await expect(page.getByLabel("Responsible office")).toHaveValue("LDRRMO");
-    await page.getByRole("button", { name: "Save decision" }).click();
-    await expect(page.getByText("Council decision saved.")).toBeVisible();
-    await expect(
-      page.getByText("1 of 213 flagged cases actioned"),
-    ).toBeVisible();
-    await page
-      .getByRole("link", { name: /Review next awaiting LGU/i })
-      .click();
+    await page.getByRole("link", { name: "Next flagged LGU" }).click();
     await expect(page.locator(".brief-title h1")).not.toHaveText("Boliney");
 
     // Filter agenda via Find LGU search input and verify CSV matches
     await page
-      .getByRole("link", { name: "Review queue", exact: true })
+      .getByRole("link", { name: "LGU screening", exact: true })
       .click();
     await page.getByLabel("Find LGU").fill("Boliney");
     await expect(page.getByText("1 LGUs", { exact: true })).toBeVisible();
@@ -320,7 +273,7 @@ test("interactive simulator slider, spotlight search, and rapid case triage", as
     expect(filteredCsv).toContain("Boliney");
     expect(filteredCsv.trim().split("\n")).toHaveLength(2);
 
-    // Pilot workflow: refer Iloilo Province sharp decline with structured findings & verify Ozamis/Ozamiz split
+    // Inspect the two source identities and the evidence gaps behind a single-year decline.
     await page.goto(server.url);
     await page.getByRole("tab", { name: /Identity splits/i }).click();
     await expect(
@@ -345,36 +298,16 @@ test("interactive simulator slider, spotlight search, and rapid case triage", as
     await expect(page.locator(".brief-title")).toContainText(
       "Does not meet review rule",
     );
-    await page.getByRole("button", { name: "Refer for council review" }).click();
-    await page.getByLabel("Responsible office").fill("Provincial LDRRMO");
-    await page
-      .getByLabel("Requested record")
-      .fill("Submit procurement timeline");
-    await page.getByLabel("Due date").fill("2027-02-01");
-    await page
-      .getByLabel("What the evidence established")
-      .selectOption("Procurement or bidding delay");
-    await page
-      .getByLabel("Council action chosen")
-      .selectOption("Revise procurement or implementation milestone");
-    await page.getByLabel("Procurement milestones").check();
-    await page.getByRole("button", { name: "Save decision" }).click();
-    await expect(page.locator(".brief-history li").first()).toContainText(
-      "Procurement or bidding delay",
-    );
-    await expect(page.locator(".brief-history li").first()).toContainText(
-      "Revise procurement or implementation milestone",
-    );
-    await expect(page.locator(".brief-history li").first()).toContainText(
-      "Sharp decline (<50% latest year)",
-    );
+    await expect(page.getByRole("heading", { name: "Sharp decline signal" })).toBeVisible();
+    await expect(page.locator(".brief-records")).toContainText("procurement milestones");
+    await expect(page.locator(".case-brief form")).toHaveCount(0);
   } finally {
     await server.stop();
     await rm(dir, { recursive: true, force: true });
   }
 });
 
-test("Budget Flow map, compliance filters, and persistent barangay follow-up", async ({
+test("Budget Flow map and read-only allotment reconciliation", async ({
   page,
 }) => {
   test.setTimeout(75_000);
@@ -409,7 +342,7 @@ test("Budget Flow map, compliance filters, and persistent barangay follow-up", a
       },
     }),
   );
-  let server = await startServer(dir, evidence);
+  const server = await startServer(dir, evidence);
   try {
     await page.goto(server.url);
     await page.getByRole("link", { name: "Budget Flow", exact: true }).click();
@@ -478,45 +411,11 @@ test("Budget Flow map, compliance filters, and persistent barangay follow-up", a
     await expect(
       detail.getByRole("link", { name: /DBM workbook, Barangays row 41/ }),
     ).toBeVisible();
-    await detail.getByLabel("Responsible office").fill("Barangay Treasurer");
-    await detail
-      .getByLabel("Requested record or next action")
-      .fill("Provide bank credit advice");
-    await detail.getByLabel("Due date").fill("2026-12-07");
-    await detail.getByLabel("Illustrative demo entry").check();
-    await detail.getByRole("button", { name: "Save follow-up" }).click();
-    await expect(
-      detail.getByText("Provide bank credit advice", { exact: false }),
-    ).toBeVisible();
-    await expect(
-      detail
-        .locator(".bf-actions-list")
-        .getByText("Illustrative demo entry", { exact: true }),
-    ).toBeVisible();
+    await expect(detail.locator("form")).toHaveCount(0);
+    expect((await page.request.post(server.url + "/api/budget-flow/lgu/Barangays-41/reviews")).status()).toBe(405);
+    await expect(stat(path.join(dir, "reviews.sqlite3"))).rejects.toHaveProperty("code", "ENOENT");
 
     const selection = new URL(page.url()).search;
-    await server.stop();
-    server = await startServer(dir, evidence);
-    await page.goto(`${server.url}/budget-flow${selection}`);
-    await expect(
-      detail.getByText("Provide bank credit advice", { exact: false }),
-    ).toBeVisible();
-    await expect(
-      detail
-        .locator(".bf-actions-list")
-        .getByText("Illustrative demo entry", { exact: true }),
-    ).toBeVisible();
-    await page
-      .getByRole("navigation", { name: "Workspace" })
-      .locator('a[href="/agenda"]')
-      .click();
-    await page
-      .getByRole("link", { name: "View Budget Flow follow-ups" })
-      .click();
-    await expect(
-      page.getByRole("button", { name: "Poblacion", exact: true }),
-    ).toBeVisible();
-
     await page.route("**/api/budget-flow/map?*", (route) => route.abort());
     await page.goto(`${server.url}/budget-flow${selection}`);
     await expect(

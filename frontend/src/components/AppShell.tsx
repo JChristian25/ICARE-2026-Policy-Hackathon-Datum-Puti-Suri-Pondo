@@ -22,7 +22,7 @@ interface AppShellProps {
 
 const disasterRoutes = [
   { path: "/", title: "Overview", icon: ScanSearch },
-  { path: "/agenda", title: "Review queue", icon: ListChecks },
+  { path: "/agenda", title: "LGU screening", icon: ListChecks },
 ];
 
 const referenceRoutes = [
@@ -124,7 +124,7 @@ export function AppShell({ path, onBrief, children }: AppShellProps) {
         </nav>
 
         <div className="sidebar-footer">
-          Read-only BLGF &amp; DBM panels · Local SQLite log
+          Sources · BLGF fiscal filings and DBM allotments
         </div>
       </aside>
 

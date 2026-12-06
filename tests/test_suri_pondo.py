@@ -2,10 +2,7 @@ import csv
 import io
 import json
 import os
-import sqlite3
 import tempfile
-from contextlib import closing
-from datetime import date
 import unittest
 from decimal import Decimal
 from pathlib import Path
@@ -15,7 +12,6 @@ import streamlit as st
 from streamlit.testing.v1 import AppTest
 
 from suri_pondo.panels import AMOUNTS, MEETS, UNABLE, Panels, fiscal_issue
-from suri_pondo.reviews import Reviews
 
 
 class FullPanelTests(unittest.TestCase):
@@ -132,14 +128,10 @@ class WorkflowTests(unittest.TestCase):
             case = json.dumps([2024,"CAR","Abra","Boliney","Municipality"],ensure_ascii=False)
             box("Open LGU brief").set_value(case).run()
             self.assertTrue(any("4,219,197.52" in w.value for w in app.markdown))
-            app.text_input[0].set_value("Budget office")
-            app.text_input[1].set_value("Request closing entries")
-            app.date_input[0].set_value(date(2026,12,15))
-            app.checkbox[0].check()
-            app.button[0].click().run()
             self.assertFalse(app.exception)
-            history = Reviews(f"{tmp}/app.db").history(case)
-            self.assertEqual(history.iloc[0].instruction,"Request closing entries")
+            self.assertFalse(app.text_area)
+            self.assertFalse(app.date_input)
+            self.assertFalse(Path(tmp, "app.db").exists())
             app.sidebar.radio[0].set_value("Source filings").run()
             self.assertEqual(app.dataframe[0].value.shape,(13150,16))
             next(w for w in app.radio if w.label == "Dataset").set_value("ARI").run()
@@ -149,30 +141,6 @@ class WorkflowTests(unittest.TestCase):
             app.sidebar.radio[0].set_value("Panel coverage").run()
             self.assertEqual(len(app.dataframe[1].value),7)
             self.assertFalse(app.exception)
-
-    def test_atomic_review(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            p = Path(tmp)/"review.sqlite"
-            r = Reviews(p)
-            args = ["case", {}, "first", "Evidence requested", "Budget", "Plan", "2026-12-12", "", "", True]
-            with closing(sqlite3.connect(p)) as db, db:
-                db.execute("CREATE TRIGGER fail BEFORE INSERT ON actions BEGIN SELECT RAISE(ABORT,'failed'); END")
-            with self.assertRaises(sqlite3.IntegrityError):
-                r.save(*args)
-            with closing(sqlite3.connect(p)) as db, db:
-                self.assertEqual(db.execute("SELECT count(*) FROM cases").fetchone()[0],0)
-                db.execute("DROP TRIGGER fail")
-            r.save(*args)
-            Reviews(p).save(*args)
-            self.assertEqual(len(r.history("case")),1)
-            closure = ["case", {}, "second", "Closed", "Council", "", None, "Verified", "", True]
-            with self.assertRaises(ValueError):
-                r.save(*closure)
-            closure[-2] = "Redacted ledger 01"
-            r.save(*closure)
-            self.assertEqual(Reviews(p).current().iloc[0]["Review status"],"Closed")
-            self.assertIsNone(r.current().iloc[0]["Due date"])
-
 
 if __name__ == "__main__":
     unittest.main()

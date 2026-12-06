@@ -44,7 +44,7 @@ function App() {
           ) : (
             <div className="surface">
               <p>
-                Page unavailable. <a href="/agenda">Return to review queue</a>
+                Page unavailable. <a href="/agenda">Return to LGU screening</a>
               </p>
             </div>
           )}

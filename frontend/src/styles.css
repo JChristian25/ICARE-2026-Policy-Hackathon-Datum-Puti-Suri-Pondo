@@ -815,25 +815,6 @@ button.summary-cell:hover .summary-arrow {
   line-height: 1.35;
 }
 
-/* Segmented Readiness Progress Track */
-.readiness-track {
-  display: flex;
-  height: 7px;
-  border-radius: var(--radius-pill);
-  overflow: hidden;
-  background: var(--bg-inset);
-  gap: 1px;
-  margin: 4px 0 2px;
-}
-.readiness-seg-closed {
-  background: var(--ok-bar);
-  transition: width 260ms var(--ease-out);
-}
-.readiness-seg-active {
-  background: var(--info-bar);
-  transition: width 260ms var(--ease-out);
-}
-
 /* Micro Utilization Meter */
 .util-meter {
   position: relative;
@@ -1140,27 +1121,6 @@ textarea:hover {
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
-}
-
-.queue-progress {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-.queue-progress-meta {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 12.5px;
-  color: var(--ink-muted);
-}
-.queue-progress-meta b {
-  color: var(--ink-primary);
-}
-.queue-mini-track {
-  width: 92px;
-  margin: 0;
 }
 
 /* ==========================================================================
@@ -1545,8 +1505,6 @@ th small {
   .chip,
   .spotlight-trigger,
   .util-meter-fill,
-  .readiness-seg-closed,
-  .readiness-seg-active,
   .segmented-tab {
     transition: none !important;
   }

@@ -1,15 +1,12 @@
 import csv
 import io
 import json
-import tempfile
 import unittest
-from datetime import date
 from types import SimpleNamespace
 
 from suri_pondo import budget_flow, web
-from suri_pondo.budget_flow import BudgetFlow, BudgetReview
+from suri_pondo.budget_flow import BudgetFlow
 from suri_pondo.panels import Panels
-from suri_pondo.reviews import Reviews
 
 
 class WebApiTests(unittest.TestCase):
@@ -19,15 +16,9 @@ class WebApiTests(unittest.TestCase):
         cls.flow = BudgetFlow()
 
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.reviews = Reviews(f"{self.tmp.name}/reviews.sqlite3")
         web.app.state.panels = self.panels
         web.app.state.budget_flow = self.flow
-        web.app.state.reviews = self.reviews
         self.req = SimpleNamespace(app=web.app)
-
-    def tearDown(self):
-        self.tmp.cleanup()
 
     def test_overview_baseline_and_nir_transfers(self):
         ov24 = web.overview(year=2024, threshold=50)
@@ -50,40 +41,21 @@ class WebApiTests(unittest.TestCase):
         self.assertIn("matched via dictionary lgu_key", mdn["context"])
         self.assertTrue(any("By-LGU-ARI-and-Dependencies-2024.xlsx" in s for s in mdn["income_sources"]))
 
-    def test_agenda_csv_redacts_local_notes_and_evidence(self):
-        boliney_id = json.dumps([2024, "CAR", "Abra", "Boliney", "Municipality"], ensure_ascii=False)
-        web.save_review(web.Decision(
-            id=boliney_id,
-            token="tok-redact-1",
-            status="Closed",
-            office="Municipal Accounting Office",
-            rationale="Secret internal local note",
-            evidence="Confidential voucher 99",
-            demo=True,
-        ))
-        resp = web.export_agenda(web.AgendaQuery(year=2024, region="CAR", province="Abra", lgu_type="Municipality"))
-        text = resp.body.decode("utf-8-sig")
-        self.assertNotIn("Secret internal local note", text)
-        self.assertNotIn("Confidential voucher 99", text)
-        rows = list(csv.DictReader(io.StringIO(text)))
+    def test_agenda_csv_contains_only_screening_data(self):
+        response = web.export_agenda(web.AgendaQuery(year=2024, region="CAR", province="Abra", lgu_type="Municipality"))
+        reader = csv.DictReader(io.StringIO(response.body.decode("utf-8-sig")))
+        rows = list(reader)
         self.assertEqual(len(rows), 1)
-        self.assertEqual(rows[0]["Review status"], "Closed")
+        self.assertEqual(rows[0]["LGU NAME"], "Boliney")
+        self.assertEqual(rows[0]["Program gap (PHP)"], "4219197.52")
         self.assertIn("QRF <30% (RA 10121 §21)", rows[0]["Statutory flags"])
+        self.assertTrue({"Review status", "Office", "Next action", "Due date", "Demo"}.isdisjoint(reader.fieldnames))
 
-    def test_budget_flow_review_persists_demo_flag(self):
-        decision = BudgetReview(
-            token="bf-demo-1",
-            status="Evidence requested",
-            office="Barangay Treasurer",
-            instruction="Submit deposit slip",
-            due=date(2026, 12, 7),
-            demo=True,
-        )
-        res = budget_flow.save_budget_review(self.req, "Barangays-41", decision)
-        self.assertEqual(res, {"status": "saved"})
+    def test_budget_flow_returns_source_data(self):
         detail = budget_flow.get_lgu(self.req, "Barangays-41")
-        self.assertEqual(len(detail["actions"]), 1)
-        self.assertEqual(detail["actions"][0]["demo"], 1)
+        self.assertIsNotNone(detail["allotment"])
+        self.assertEqual(detail["status"], "Insufficient evidence")
+        self.assertNotIn("actions", detail)
 
 
 if __name__ == "__main__":

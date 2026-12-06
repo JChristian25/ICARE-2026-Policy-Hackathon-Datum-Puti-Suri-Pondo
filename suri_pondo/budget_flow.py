@@ -75,18 +75,6 @@ class BudgetQuery(BaseModel):
     status: Status | None = None
     search: str = Field(default="", max_length=120)
     page: int = Field(default=1, ge=1)
-    followup: bool = False
-
-
-class BudgetReview(BaseModel):
-    token: Text
-    status: Literal["Evidence requested", "Follow-up assigned", "Closed"]
-    office: Text
-    instruction: str = ""
-    due: date | None = None
-    rationale: str = ""
-    evidence: str = ""
-    demo: bool = False
 
 
 def reconciliation(allotment, release, receipt):
@@ -167,7 +155,7 @@ class BudgetFlow:
             raise HTTPException(404, "Budget Flow LGU not found.")
         return {**row, "transfers": self.transfers_by_lgu.get(row_id, [])}
 
-    def matching(self, q, reviewed=()):
+    def matching(self, q):
         regions, provinces, localities = set(), set(), set()
         rows = []
         needle = q.search.strip().casefold()
@@ -189,8 +177,6 @@ class BudgetFlow:
                                   for field in ("name", "locality", "province", "psgc")):
                 continue
             if q.status and row["status"] != q.status:
-                continue
-            if q.followup and row["id"] not in reviewed:
                 continue
             rows.append(row)
         rows.sort(key=lambda row: (-row["allotment"], row["name"], row["id"]))
@@ -223,22 +209,9 @@ def get_budget(request):
     return request.app.state.budget_flow
 
 
-def case_id(row_id):
-    return f"nta:{YEAR}:{row_id}"
-
-
-def selected_budget(request, q):
-    reviewed = set()
-    if q.followup:
-        prefix = f"nta:{YEAR}:"
-        reviewed = {key.removeprefix(prefix) for key in request.app.state.reviews.current()["case_id"]
-                    if key.startswith(prefix)}
-    return get_budget(request).matching(q, reviewed)
-
-
 @router.get("")
 def list_budget(request: Request, q: Annotated[BudgetQuery, Query()]):
-    rows, options = selected_budget(request, q)
+    rows, options = get_budget(request).matching(q)
     page = min(q.page, max(1, (len(rows) + PAGE_SIZE - 1) // PAGE_SIZE))
     start = (page - 1) * PAGE_SIZE
     return {
@@ -253,7 +226,7 @@ def list_budget(request: Request, q: Annotated[BudgetQuery, Query()]):
 
 @router.get("/map")
 def map_budget(request: Request, q: Annotated[BudgetQuery, Query()]):
-    rows, _ = selected_budget(request, q)
+    rows, _ = get_budget(request).matching(q)
     # Keep the national barangay search available in the table while scoping polygons.
     needs_locality = q.kind == "Barangay" and not (q.locality and (q.region or q.province))
     needs_kind = q.kind == "All LGU types"
@@ -268,21 +241,7 @@ def map_budget(request: Request, q: Annotated[BudgetQuery, Query()]):
 def get_lgu(request: Request, row_id: str):
     detail = get_budget(request).detail(row_id)
     detail["source"] = SOURCE
-    detail["actions"] = request.app.state.reviews.history(case_id(row_id)).to_dict("records")
     return detail
-
-
-@router.post("/lgu/{row_id}/reviews")
-def save_budget_review(request: Request, row_id: str, decision: BudgetReview):
-    detail = get_budget(request).detail(row_id)
-    try:
-        request.app.state.reviews.save(
-            case_id(row_id), {"year": YEAR, "source": SOURCE, **detail},
-            **decision.model_dump(),
-        )
-    except ValueError as exc:
-        raise HTTPException(422, str(exc)) from exc
-    return {"status": "saved"}
 
 
 def shared_budget_flow():

@@ -11,7 +11,6 @@ import {
 } from "lucide-react";
 import { PageHeader } from "./components/ui/PageHeader";
 import { ErrorState, LoadingState } from "./components/ui/StatePanel";
-import { ReviewStatusBadge } from "./components/ui/StatusBadge";
 import { UtilMeter } from "./components/ui/UtilMeter";
 import { navigate } from "./lib/router";
 import "./overview.css";
@@ -41,15 +40,6 @@ type TrendPoint = {
   meets: number;
   unable: number;
   gap: number;
-};
-
-type ReviewProgress = {
-  total: number;
-  awaiting: number;
-  evidence_requested: number;
-  followup_assigned: number;
-  closed: number;
-  actioned: number;
 };
 
 type SharpDecline = {
@@ -92,7 +82,8 @@ type PriorityCase = {
   "Earlier %": number | null;
   "Latest %": number | null;
   "Program gap (PHP)": number | null;
-  "Review status": string;
+  "Gap / ARI (%)": number | null;
+  "Statutory flags": string | null;
 };
 
 interface Report {
@@ -105,7 +96,6 @@ interface Report {
   unable: number;
   gap: number;
   scenario_gap: number;
-  review_progress: ReviewProgress;
   sharp_declines_count?: number;
   sharp_declines_gap?: number;
   sharp_declines_top?: SharpDecline[];
@@ -226,36 +216,40 @@ function MetricTrend({
   );
 }
 
-function ReadinessChart({ progress }: { progress: ReviewProgress }) {
-  const active = progress.evidence_requested + progress.followup_assigned;
-  const closedThrough = (100 * progress.closed) / (progress.total || 1);
-  const activeThrough = (100 * progress.actioned) / (progress.total || 1);
+function ScreeningBreakdown({
+  assessable,
+  baseline,
+  unable,
+}: Pick<Report, "assessable" | "baseline" | "unable">) {
+  const total = assessable + unable;
+  const flaggedEnd = total ? (100 * baseline) / total : 0;
+  const assessedEnd = total ? (100 * assessable) / total : 0;
   const segments = [
-    `var(--ok-bar) 0 ${closedThrough}%`,
-    `var(--info-bar) ${closedThrough}% ${activeThrough}%`,
-    `var(--readiness-awaiting) ${activeThrough}% 100%`,
+    `var(--screening-flagged) 0 ${flaggedEnd}%`,
+    `var(--screening-clear) ${flaggedEnd}% ${assessedEnd}%`,
+    `var(--screening-unable) ${assessedEnd}% 100%`,
   ];
-  const statuses = [
-    { label: "Awaiting", count: progress.awaiting },
-    { label: "Active", count: active },
-    { label: "Closed", count: progress.closed },
+  const outcomes = [
+    { key: "flagged", label: "Meet rule", count: baseline },
+    { key: "clear", label: "Outside rule", count: assessable - baseline },
+    { key: "unable", label: "Exceptions", count: unable },
   ];
 
   return (
-    <div className="readiness-chart">
+    <div className="screening-chart">
       <div
-        className="readiness-ring"
+        className="screening-ring"
         aria-hidden="true"
         style={{
-          backgroundImage: progress.total
+          backgroundImage: total
             ? `conic-gradient(${segments.join(", ")})`
             : undefined,
         }}
       />
-      <ul className="readiness-legend">
-        {statuses.map(({ label, count }) => (
-          <li key={label}>
-            <span className={`readiness-key readiness-key-${label.toLowerCase()}`} />
+      <ul className="screening-legend">
+        {outcomes.map(({ key, label, count }) => (
+          <li key={key}>
+            <span className={`screening-key screening-key-${key}`} />
             {label} <strong>{digits.format(count)}</strong>
           </li>
         ))}
@@ -321,7 +315,6 @@ export default function Overview() {
   const active = report;
   const displayYear = active?.year ?? year;
   const displayThreshold = active?.threshold ?? threshold;
-  const progress = active?.review_progress;
   const scenarioDelta = active ? active.scenario - active.baseline : 0;
   const flaggedShare =
     active && active.assessable > 0
@@ -397,9 +390,9 @@ export default function Overview() {
             </label>
             <a
               className="btn btn-primary"
-              href={agenda(displayYear, { status: "Awaiting review" })}
+              href={agenda(displayYear)}
             >
-              Start review queue <ArrowRight size={15} aria-hidden="true" />
+              Explore LGU screening <ArrowRight size={15} aria-hidden="true" />
             </a>
           </>
         }
@@ -416,7 +409,7 @@ export default function Overview() {
         <div className={syncing ? "overview-body is-syncing" : "overview-body"}>
           <section
             className="summary-band metric-grid"
-            aria-label="Key screening signals and readiness"
+            aria-label="Screening insights"
           >
             <a className="summary-cell" href={agenda(displayYear)}>
               <div className="summary-cell-top">
@@ -491,25 +484,20 @@ export default function Overview() {
               />
             </a>
 
-            {progress && (
-              <div
-                className="summary-cell"
-                role="region"
-                aria-label="Council hearing readiness"
-              >
-                <div className="summary-cell-top">
-                  <span className="summary-label">Hearing readiness</span>
-                </div>
-                <strong className="summary-value">
-                  {digits.format(progress.actioned)} /{" "}
-                  {digits.format(progress.total)}
-                </strong>
-                <span className="summary-sub">
-                  Flagged LGUs with a recorded action
-                </span>
-                <ReadinessChart progress={progress} />
+            <div className="summary-cell" role="region" aria-label="Screening outcomes">
+              <div className="summary-cell-top">
+                <span className="summary-label">Screening outcomes</span>
               </div>
-            )}
+              <strong className="summary-value">
+                {digits.format(active.assessable + active.unable)} LGUs
+              </strong>
+              <span className="summary-sub">LGU records observed across both years</span>
+              <ScreeningBreakdown
+                assessable={active.assessable}
+                baseline={active.baseline}
+                unable={active.unable}
+              />
+            </div>
           </section>
           <p className="metric-grid-note">* FY2025 filings are preliminary.</p>
 
@@ -522,12 +510,13 @@ export default function Overview() {
                 <div>
                   <h2>Priority flagged LGUs</h2>
                   <p>
-                    Largest FY{displayYear} unexpended gaps (&lt;50% both
-                    years)
+                    Largest FY{displayYear} gaps among recurring cases.
+                    Compare the gap with regular income to judge its size
+                    relative to the local budget.
                   </p>
                 </div>
                 <a className="btn btn-sm" href={agenda(displayYear)}>
-                  All {digits.format(active.baseline)} in queue{" "}
+                  All {digits.format(active.baseline)} flagged LGUs{" "}
                   <ArrowUpRight size={13} aria-hidden="true" />
                 </a>
               </div>
@@ -539,7 +528,7 @@ export default function Overview() {
                       <th className="numeric">FY{displayYear - 1}</th>
                       <th className="numeric">FY{displayYear}</th>
                       <th className="numeric">Program gap</th>
-                      <th>Status</th>
+                      <th>Filing indicators</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -574,9 +563,14 @@ export default function Overview() {
                               ? "N/A"
                               : pesos.format(item["Program gap (PHP)"])}
                           </strong>
+                          <small>
+                            {item["Gap / ARI (%)"] == null
+                              ? "ARI unavailable"
+                              : `${item["Gap / ARI (%)"].toFixed(2)}% of ARI`}
+                          </small>
                         </td>
                         <td>
-                          <ReviewStatusBadge status={item["Review status"]} />
+                          {item["Statutory flags"] || "—"}
                         </td>
                       </tr>
                     ))}
@@ -599,7 +593,7 @@ export default function Overview() {
               <div className="surface-head">
                 <div>
                   <h2>Regional screening rates</h2>
-                  <p>Click any bar to filter the review queue.</p>
+                  <p>Select a bar to explore the region’s filings.</p>
                 </div>
                 <div
                   className="segmented-tabs"
@@ -736,8 +730,7 @@ export default function Overview() {
                     <h2>Rule threshold simulator</h2>
                     <p>
                       Test how adjusting the two-year spending cutoff changes
-                      the review queue without altering official screening
-                      records.
+                      which LGUs meet the review rule.
                     </p>
                     <fieldset className="threshold">
                       <legend>Quick presets</legend>
@@ -916,7 +909,7 @@ export default function Overview() {
                     className="btn"
                     href={agenda(displayYear, { decline: "true" })}
                   >
-                    Open all {digits.format(declinesCount)} in queue{" "}
+                    Open all {digits.format(declinesCount)} LGUs{" "}
                     <ArrowUpRight size={14} aria-hidden="true" />
                   </a>
                 </div>

@@ -12,21 +12,6 @@
   margin-bottom: var(--space-4);
 }
 
-.bf-followup-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13.5px;
-  font-weight: 550;
-  color: var(--ink-body);
-  cursor: pointer;
-}
-.bf-followup-toggle input {
-  width: 15px;
-  height: 15px;
-  accent-color: var(--accent);
-}
-
 /* Map-Led Split Workspace */
 .bf-workspace {
   display: grid;
@@ -247,46 +232,6 @@
   font-size: 13.5px;
   display: grid;
   gap: 4px;
-}
-
-.bf-followup {
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--border-subtle);
-  display: grid;
-  gap: var(--space-3);
-}
-.bf-followup h3 {
-  margin: 0;
-}
-
-.bf-followup-fieldset {
-  border: 0;
-  padding: 0;
-  margin: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
-  gap: var(--space-3);
-  align-items: end;
-}
-
-.bf-actions-list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: grid;
-  gap: 8px;
-}
-.bf-actions-list li {
-  padding: 10px 13px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-subtle);
-  background: var(--bg-subtle);
-  font-size: 13.5px;
-}
-.bf-actions-meta {
-  font-size: 12.5px;
-  color: var(--ink-muted);
-  margin-top: 3px;
 }
 
 @media (max-width: 1120px) {

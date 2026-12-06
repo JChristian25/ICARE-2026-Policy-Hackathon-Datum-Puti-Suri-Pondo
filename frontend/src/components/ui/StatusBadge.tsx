@@ -13,14 +13,6 @@ export function screeningBadgeClass(
   return "badge badge-neutral";
 }
 
-export function reviewStatusBadgeClass(status: BadgeValue): string {
-  if (status === "Closed") return "badge badge-ok";
-  if (status === "Evidence requested" || status === "Follow-up assigned") {
-    return "badge badge-info";
-  }
-  return "badge badge-neutral";
-}
-
 export function complianceBadgeClass(status: BadgeValue): string {
   if (status === "Compliant") return "badge badge-ok";
   if (status === "Confirmed non-compliance") return "badge badge-danger";
@@ -37,14 +29,6 @@ export function ScreeningBadge({
   return (
     <span className={screeningBadgeClass(result, flags)}>
       {result ?? "N/A"}
-    </span>
-  );
-}
-
-export function ReviewStatusBadge({ status }: { status: BadgeValue }) {
-  return (
-    <span className={reviewStatusBadgeClass(status)}>
-      {status ?? "Awaiting review"}
     </span>
   );
 }

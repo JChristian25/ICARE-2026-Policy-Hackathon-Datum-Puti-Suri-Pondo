@@ -1,16 +1,11 @@
 """Local Suri-Pondo workspace. Run: streamlit run suri_pondo_app.py"""
 from html import escape
 import json
-import os
-from pathlib import Path
-import sqlite3
-from uuid import uuid4
 
 import pandas as pd
 import streamlit as st
 
 from suri_pondo.panels import AMOUNTS, CLEAR, FILES, GROUPS, KEY, MEETS, UNABLE, Panels, ratio
-from suri_pondo.reviews import Reviews, TYPES
 
 st.set_page_config(page_title="Suri-Pondo · Disaster fund review", layout="wide",
                    initial_sidebar_state="auto")
@@ -87,7 +82,7 @@ def money(value):
     return "N/A" if value is None or pd.isna(value) else f"₱{value:,.2f}"
 
 
-def brief(panels, reviews, selected):
+def brief(panels, selected):
     key = tuple(selected[c] for c in KEY)
     case_id = selected["case_id"]
     year = json.loads(case_id)[0]
@@ -204,65 +199,14 @@ button {{display:none}} .figures {{overflow:visible}} tr {{break-inside:avoid}}}
 </body></html>"""
     st.download_button("Download printable brief", printable, f"suri-pondo-brief-{year}.html",
                        mime="text/html", on_click="ignore")
-    if result != MEETS:
-        return
-    st.subheader("Council review")
-    actions = reviews.history(case_id)
-    if actions.empty:
-        st.write("**Awaiting review**")
-    else:
-        latest = actions.iloc[0]
-        label = " · Illustrative demo entry" if latest.demo else ""
-        st.write(f"**{latest.status}**{label}")
-        display = actions.rename(columns={
-            "time": "Recorded (UTC)", "status": "Decision", "office": "Responsible office",
-            "instruction": "Requested record or action", "due": "Due date", "rationale": "Notes or rationale",
-            "evidence": "Redacted evidence reference", "demo": "Entry type",
-        })
-        display["Entry type"] = display["Entry type"].map({0: "Reviewer entry", 1: "Illustrative demo"})
-        st.caption("Reviewer-entered history · latest decision first")
-        st.dataframe(display, hide_index=True)
-        if latest.status == "Closed":
-            return
-    token_key = f"submission-{case_id}"
-    if token_key not in st.session_state:
-        st.session_state[token_key] = uuid4().hex
-    action = st.selectbox("Review decision", TYPES, key=f"type-{case_id}")
-    with st.form(f"review-{case_id}-{action}", clear_on_submit=False):
-        office = st.text_input("Responsible office")
-        if action == "Closed":
-            instruction, due = "", None
-            rationale = st.text_area("Closure rationale")
-            evidence = st.text_input("Redacted evidence reference")
-        else:
-            instruction = st.text_input("Requested record or next action")
-            due = st.date_input("Due date", value=None)
-            rationale = st.text_area("Local notes (optional)")
-            evidence = st.text_input("Redacted evidence reference (optional)")
-        demo = st.checkbox("Illustrative demo entry")
-        if st.form_submit_button("Save decision"):
-            try:
-                snapshot = {"rule":"Program spending below 50% in both years",
-                            "figures":figures,"sources":sources + income_sources,"income_context":context}
-                reviews.save(case_id, snapshot, st.session_state[token_key], action, office, instruction,
-                             due, rationale, evidence, demo)
-            except (ValueError, sqlite3.Error) as exc:
-                st.error(str(exc))
-            else:
-                st.session_state[token_key] = uuid4().hex
-                st.session_state["saved_notice"] = True
-                st.rerun()
 
 
-def agenda(panels, reviews):
+def agenda(panels):
     st.sidebar.divider()
     st.sidebar.subheader("Agenda filters")
     year = st.sidebar.selectbox("Review period", panels.periods, index=panels.periods.index(2024),
                                 format_func=lambda y: f"FY{y-1}–FY{y}")
-    frame = panels.agendas[year].merge(reviews.current(), on="case_id", how="left",validate="one_to_one")
-    initial_status = {MEETS: "Awaiting review", CLEAR: "N/A", UNABLE: "N/A"}
-    frame["Review status"] = frame["Review status"].fillna(frame.Result.map(initial_status))
-    frame["Demo"] = frame["Demo"].map({1: "Illustrative demo"}).fillna("")
+    frame = panels.agendas[year]
     for field, label in (("REGION", "Region"), ("PROVINCE", "Province"), ("LGU TYPE", "LGU type")):
         choices = ["All", *sorted(frame[field].unique())]
         widget_key = f"agenda-{field}"
@@ -298,8 +242,8 @@ def agenda(panels, reviews):
 
     st.subheader("Meeting agenda")
     st.caption(f"{len(frame):,} of {population:,} LGUs shown · {result}")
-    leading_columns = ["LGU NAME", "PROVINCE", "Review status", "Program gap (PHP)", "Earlier %",
-                       "Latest %", "Result", "Demo"]
+    leading_columns = ["LGU NAME", "PROVINCE", "Program gap (PHP)", "Earlier %",
+                       "Latest %", "Result"]
     # Column selection disables browser-only header sorting so the grid and CSV share one order.
     st.dataframe(
         exported, hide_index=True, height=310,
@@ -323,7 +267,7 @@ def agenda(panels, reviews):
         st.session_state["agenda-brief"] = labels.index[0]
     selected_id = st.selectbox("Open LGU brief", frame.case_id, format_func=labels.__getitem__,
                                key="agenda-brief")
-    brief(panels, reviews, frame.loc[frame.case_id == selected_id].iloc[0])
+    brief(panels, frame.loc[frame.case_id == selected_id].iloc[0])
 
 
 def run():
@@ -331,15 +275,12 @@ def run():
     view = st.sidebar.radio("Workspace", ["Review agenda","Panel coverage","Source filings"])
     signature = tuple((p.stat().st_size, p.stat().st_mtime_ns) for p in FILES.values())
     panels = load(signature)
-    if st.session_state.pop("saved_notice", False):
-        st.success("Council decision saved.")
     if view == "Source filings":
         source_explorer(panels)
     elif view == "Panel coverage":
         coverage(panels)
     else:
-        path = os.environ.get("SURI_PONDO_DB", str(Path.home()/".suri-pondo"/"reviews.sqlite3"))
-        agenda(panels, Reviews(path))
+        agenda(panels)
 
 
 if __name__ == "__main__":

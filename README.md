@@ -7,15 +7,15 @@
 
 ## 1. Project Title and Overview
 
-**Suri-Pondo** (*suri* — examine; *pondo* — fund) is a local, web-based **Policy Decision Support System (PDSS)** designed to strengthen pre-budget oversight of Philippine Local Government Unit (LGU) disaster funds and track National Tax Allotment (NTA) fund flows.
+**Suri-Pondo** (*suri* — examine; *pondo* — fund) is a local, web-based **Policy Decision Support System (PDSS)** designed to strengthen pre-budget oversight of Philippine Local Government Unit (LGU) disaster funds and explain National Tax Allotment (NTA) distributions through read-only analysis.
 
 Every fiscal year, hundreds of LGUs spend less than half of their mandated 70% pre-disaster mitigation and preparedness allocation (`70% LDRRMF`), while unexpended balances accumulate across fiscal cycles without systematic hearing triage linking annual financial returns to activity status, obligations, and Special Trust Fund (STF) ledgers. At the same time, council reviewers and oversight bodies lack a lightweight, reproducible workflow to distinguish true implementation bottlenecks from unassessable filings, cross-year name/region shifts, or over-expenditure anomalies.
 
-Suri-Pondo operationalizes a disciplined pre-budget hearing workflow for Local Disaster Risk Reduction and Management Councils (LDRRMCs) and regional oversight teams:
+Suri-Pondo gives Local Disaster Risk Reduction and Management Councils (LDRRMCs) and regional oversight teams reproducible screening results, source citations, and recommendations for pre-budget review.
 
-- **Triage & Screening (`Overview` & `Review queue`):** Evaluates every adjacent fiscal-year pair in the BLGF LDRRMF panel (`FY2018–FY2025`), highlights LGUs spending strictly below 50% of their 70% program appropriation across **two consecutive years**, lets policymakers simulate thresholds (`40%`, `50%`, `60%`, or custom `10%–90%`), surfaces single-year sharp declines and cross-year identity splits, and preserves unmatched/invalid records transparently under **Unable to assess**.
-- **Cited 1-Page Hearing Brief (`LGU brief`):** Generates a printable, single-page fiscal dossier per LGU containing exact workbook/sheet provenance, 70%/30%/Total figures, regular income (`ARI`) scaling, multi-year utilization history, statutory reconciliation prompts (RA 10121 §21, COA Circular No. 2012-002, JMC No. 2013-1, RA 7160 §305(a)), and an atomic local SQLite decision log for evidence requests, follow-ups, and redacted-evidence closures.
-- **FY2026 NTA Accountability (`Budget Flow`):** Reconciles DBM's official FY2026 National Tax Allotment across 43,709 LGU entries (provinces, cities, municipalities, and barangays) on an offline-ready Leaflet map and links documented DBM releases, LGU receipts, verified compliance findings, and inter-LGU transfers to the same local review ledger.
+- **Triage & Screening (`Overview` & `LGU screening`):** Evaluates every adjacent fiscal-year pair in the BLGF LDRRMF panel (`FY2018–FY2025`), highlights LGUs spending strictly below 50% of their 70% program appropriation across **two consecutive years**, lets policymakers simulate thresholds (`40%`, `50%`, `60%`, or custom `10%–90%`), surfaces single-year sharp declines and cross-year identity splits, and preserves unmatched/invalid records transparently under **Unable to assess**.
+- **Cited 1-Page Hearing Brief (`LGU brief`):** Generates a printable, single-page fiscal dossier per LGU containing exact workbook/sheet provenance, 70%/30%/Total figures, regular income (`ARI`) scaling, multi-year utilization history, statutory reconciliation prompts (RA 10121 §21, COA Circular No. 2012-002, JMC No. 2013-1, RA 7160 §305(a)), and recommended checks for interpreting the filings.
+- **FY2026 NTA Accountability (`Budget Flow`):** Reconciles DBM's official FY2026 National Tax Allotment across 43,709 LGU entries (provinces, cities, municipalities, and barangays) on an offline-ready Leaflet map and displays documented releases, receipts, findings, and transfers when a supplemental data file is configured at launch.
 
 ---
 
@@ -51,13 +51,13 @@ Suri-Pondo operationalizes a disciplined pre-budget hearing workflow for Local D
 5. **RA 7924 (MMDA), RA 12000 (Negros Island Region), RA 11993 / Local Barangay Restructuring, & RA 10173 (Data Privacy Act):**
    - Metro Manila's entry on DBM's Provinces sheet represents the **MMDA** share under RA 7924, not a provincial LGU.
    - **RA 12000** reclassified Negros Occidental, Negros Oriental, and Siquijor into the **Negros Island Region (NIR)** in FY2025 BLGF LDRRMF filings while FY2024 filings retained Region VI/VII labels.
-   - Under **RA 10173**, Suri-Pondo operates locally without personal identifying information (PII), uses redacted evidence references in council logs, and strips local rationale/evidence notes from exported meeting agendas.
+   - Suri-Pondo uses read-only fiscal datasets and produces exports from source records and computed screening results.
 
 ---
 
 ## 4. Technology Stack
 
-- **Backend & Analytics:** Python 3, FastAPI, Uvicorn, pandas, PyArrow, SQLite (`sqlite3` transactional WAL/locking), Python `decimal.Decimal` for exact peso comparisons.
+- **Backend & Analytics:** Python 3, FastAPI, Uvicorn, pandas, PyArrow, Python `decimal.Decimal` for exact peso comparisons.
 - **Frontend Workspace:** React 19, TypeScript, Vite 8, Tailwind CSS 4, MUI X Charts (`@mui/x-charts`), Radix UI Dialog (`@radix-ui/react-dialog`), Lucide icons, Leaflet (`1.9.4`) with bundled Philippine PSGC GeoJSON polygons (`boundaries.parquet`, no external tile server required).
 - **Reproducible Analysis & QA:** DuckDB / openpyxl (`analysis/suri_pondo_queries.py`), Python `unittest` (`tests/`), Playwright Chromium E2E + Poppler `pdfinfo`/`pdftotext` (`frontend/tests/workspace.spec.ts`), Bun package manager/build runner.
 
@@ -158,13 +158,12 @@ Open [http://127.0.0.1:8000](http://127.0.0.1:8000) in your browser.
 
 ### Workspace Walkthrough & Worked Example
 - **Overview (`/`):** View the FY2023–FY2024 baseline (`213` recurring underspenders, `₱11.07B` reported program gap, `37` filing exceptions), explore **Regional screening rates**, test thresholds in **Rule simulator** (`40%`, `50%`, `60%`, or `10%–90%`), inspect **Sharp declines** (`131`), **Identity splits** (spelling variants and RA 12000 region transfers), and **Multi-year trend** (`FY2018–FY2025`).
-- **Review queue (`/agenda`):** Filter by year pair, region, province, LGU type, screening result, review status, or search text; sort by `Program gap (PHP)`, `Gap / ARI (%)`, or `LGU name`; click **Export filtered agenda** for the filtered meeting docket.
-- **Worked Example (Boliney, Abra):** Keep `FY2023–FY2024`, filter **Region** = `CAR`, **Province** = `Abra`, **LGU type** = `Municipality`, **Screening result** = `Meets review rule`, and open **Boliney**. Inspect its FY2024 program gap (`₱4,219,197.52`, `3.70%` of ARI), source workbooks (`FY2023-LDRRMF-by-LGU.xlsx` / `FY2024-LDRRMF-by-LGU.xlsx`), QRF statutory note, click **Print brief** for the 1-page A4 sheet, and record an evidence request, follow-up, or closure in SQLite.
+- **LGU screening (`/agenda`):** Filter by year pair, region, province, LGU type, screening result, or search text; sort by `Program gap (PHP)`, `Gap / ARI (%)`, or `LGU name`; click **Export filtered agenda** for the filtered meeting docket.
+- **Worked Example (Boliney, Abra):** Keep `FY2023–FY2024`, filter **Region** = `CAR`, **Province** = `Abra`, **LGU type** = `Municipality`, **Screening result** = `Meets review rule`, and open **Boliney**. Inspect its FY2024 program gap (`₱4,219,197.52`, `3.70%` of ARI), source workbooks (`FY2023-LDRRMF-by-LGU.xlsx` / `FY2024-LDRRMF-by-LGU.xlsx`), QRF statutory note, and recommended records to check. Click **Print brief** for the 1-page A4 sheet.
 - **Budget Flow (`/budget-flow`):** Browse FY2026 NTA allotments across provinces, cities, municipalities, and barangays on the offline Leaflet map and table; drill from provinces to municipalities or cities; optionally set `SURI_PONDO_BUDGET_EVIDENCE=/abs/path/to/evidence.json` (see [`data/LGF/NTA/README.md`](data/LGF/NTA/README.md)) to load release, receipt, transfer, and compliance evidence.
 - **Panel coverage (`/coverage`) & Source filings (`/sources`):** Audit annual row counts, incomplete identities, all 7 screening periods, and export raw LDRRMF (`13,150 × 16`) or ARI (`29,107 × 37`) CSVs.
 
 ### Environment Variables & Batch CLI
-- `SURI_PONDO_DB`: Override SQLite database path (default: `~/.suri-pondo/reviews.sqlite3`).
 - `SURI_PONDO_BUDGET_EVIDENCE`: Absolute path to an external FY2026 NTA evidence JSON file.
 
 ```bash
@@ -193,9 +192,9 @@ cd frontend && bunx playwright install chromium && bun run test:e2e
 3. **Full Repository Reference:** Additional curated datasets in `data/LGF/` (`SRE`, `SEF`, `ENR`), `data/PSA/` (`Education`, `Health`, `Poverty`, `Environment`, `Crop`), and `data/BetterGov/` (`DPWH_Projects`, `Flood_Control`, `OpenHalalan`, `Open_Budget_Data`) were inspected during scope auditing (`analysis/suri_pondo_roster_audit.py`, `analysis/flood_contract_review.md`).
 
 ### Supplemental Public Data Sources (Budget Flow Module)
-Per `HACKATHON_GUIDE.md §4.1`, these publicly available government and international sources are cited in both this `README.md` and on the Budget Flow map/interface, and must be disclosed to the ICARE 2026 Organizing Committee:
+Per `HACKATHON_GUIDE.md §4.1`, these publicly available Philippine government portals/APIs and international datasets are cited in both this `README.md` and on the Budget Flow map/interface, and must be disclosed to the ICARE 2026 Organizing Committee:
 
-1. **Department of Budget and Management (DBM) — FY2026 National Tax Allotment (COMPASS FY2027 Export & LBM No. 92-B):** [`data/LGF/NTA/allotments.parquet`](data/LGF/NTA/allotments.parquet). Source API: `https://api.compass.gov.ph/api/v1/public/nta/export?fy=2027` · DBM Issuance: `https://www.dbm.gov.ph/wp-content/uploads/Issuances/2025/Local-Budget-Memorandum/LOCAL-BUDGET-MEMORANDUM-NO-92B.pdf` (reproducible via [`analysis/build_budget_flow.py`](analysis/build_budget_flow.py)).
+1. **Department of Budget and Management (DBM) — *Centralized Open Monitoring Platform for Appropriations and Spending Statistics (COMPASS, EO No. 126)* & FY2026 National Tax Allotment (`LBM No. 92-B`):** [`data/LGF/NTA/allotments.parquet`](data/LGF/NTA/allotments.parquet). Portal: `https://compass.gov.ph` · Public FY2027 NTA Workbook Export API: `https://api.compass.gov.ph/api/v1/public/nta/export?fy=2027` · DBM Issuance (`LBM No. 92-B`): `https://www.dbm.gov.ph/wp-content/uploads/Issuances/2025/Local-Budget-Memorandum/LOCAL-BUDGET-MEMORANDUM-NO-92B.pdf` (reproducible via [`analysis/build_budget_flow.py`](analysis/build_budget_flow.py)). Both are publicly accessible official Philippine government sources permitted under `HACKATHON_GUIDE.md §4.1`.
 2. **Philippine Administrative Boundaries (PSGC 3Q 2026):** [`data/LGF/NTA/boundaries.parquet`](data/LGF/NTA/boundaries.parquet). Simplified GeoJSON release `v1.1.1` by James Faeldon (`https://github.com/faeldon/philippines-json-maps/releases/tag/v1.1.1`, MIT License in [`data/LGF/NTA/BOUNDARY_LICENSE.txt`](data/LGF/NTA/BOUNDARY_LICENSE.txt)), derived from **NAMRIA** and **PSA** boundaries via **OCHA HDX** Common Operational Dataset (`https://data.humdata.org/dataset/cod-ab-phl`, `CC BY 3.0 IGO`).
 
 ### Ethical Use & Legal Compliance

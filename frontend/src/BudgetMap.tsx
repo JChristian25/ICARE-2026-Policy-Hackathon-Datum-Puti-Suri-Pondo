@@ -64,7 +64,7 @@ export default function BudgetMap({ data, metric, selected, onSelect }: {
     const instance = L.map(container.current, { zoomSnap: 0.25, scrollWheelZoom: false })
       .setView([12.4, 122], 5);
     instance.attributionControl.addAttribution(
-      'Allotments: DBM COMPASS / LBM 92-B · Boundaries © NAMRIA & PSA via <a href="https://data.humdata.org/dataset/cod-ab-phl">OCHA HDX</a> (<a href="https://creativecommons.org/licenses/by/3.0/igo/">CC BY 3.0 IGO</a>) &amp; <a href="https://github.com/faeldon/philippines-json-maps/releases/tag/v1.1.1">J. Faeldon (MIT)</a>',
+      'Allotments: <a href="https://compass.gov.ph">DBM COMPASS</a> / <a href="https://www.dbm.gov.ph/wp-content/uploads/Issuances/2025/Local-Budget-Memorandum/LOCAL-BUDGET-MEMORANDUM-NO-92B.pdf">LBM No. 92-B</a> · Boundaries © NAMRIA & PSA via <a href="https://data.humdata.org/dataset/cod-ab-phl">OCHA HDX</a> (<a href="https://creativecommons.org/licenses/by/3.0/igo/">CC BY 3.0 IGO</a>) &amp; <a href="https://github.com/faeldon/philippines-json-maps/releases/tag/v1.1.1">J. Faeldon (MIT)</a>',
     );
     map.current = instance;
     const observer = new ResizeObserver(() => instance.invalidateSize());

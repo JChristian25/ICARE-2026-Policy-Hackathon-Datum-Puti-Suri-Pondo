@@ -309,7 +309,11 @@ function CaseBrief({ id }: { id: string }) {
                 : "Screening finding"}
           </h2>
           <p className="brief-question-text">{brief.question}</p>
-          {brief.records && <p className="brief-records">{brief.records}</p>}
+          {brief.records && (
+            <p className="brief-records">
+              <strong>Recommended checks.</strong> {brief.records}
+            </p>
+          )}
         </section>
 
         {spelling_match && (

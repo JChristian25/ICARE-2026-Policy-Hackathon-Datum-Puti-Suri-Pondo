@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import BudgetMap, {
   amountColors,
@@ -11,7 +11,7 @@ import BudgetMap, {
 } from "./BudgetMap";
 import { PageHeader } from "./components/ui/PageHeader";
 import { ErrorState, LoadingState } from "./components/ui/StatePanel";
-import { ComplianceBadge, ReviewStatusBadge } from "./components/ui/StatusBadge";
+import { ComplianceBadge } from "./components/ui/StatusBadge";
 import { navigate, useLocationState } from "./lib/router";
 import "./budget-flow.css";
 
@@ -51,6 +51,7 @@ type List = {
   allotment: number;
   statuses: Record<string, number>;
   unmapped: number;
+  source: string;
   memo: string;
   boundaries: string;
 };
@@ -67,16 +68,6 @@ type Detail = Row & {
     sender_name: string;
     recipient_name: string;
   })[];
-  actions: {
-    time: string;
-    status: string;
-    office: string;
-    instruction: string;
-    due: string | null;
-    rationale: string;
-    evidence: string;
-    demo?: boolean | number;
-  }[];
 };
 
 async function read<T>(url: string, options?: RequestInit): Promise<T> {
@@ -158,157 +149,12 @@ function MoneyRecord({ record }: { record: FiscalRecord | null }) {
   );
 }
 
-function FollowUp({
-  detail,
-  refresh,
-}: {
-  detail: Detail;
-  refresh: () => void;
-}) {
-  const [status, setStatus] = useState("Evidence requested");
-  const [demo, setDemo] = useState(false);
-  const [message, setMessage] = useState("");
-  const [saving, setSaving] = useState(false);
-  const token = useRef("");
-  const closed = detail.actions[0]?.status === "Closed";
-
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const fields = Object.fromEntries(new FormData(form));
-    token.current ||= crypto.randomUUID();
-    setSaving(true);
-    setMessage("");
-    try {
-      await read(`${endpoint}/lgu/${detail.id}/reviews`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...fields,
-          token: token.current,
-          due: fields.due || null,
-          status,
-          demo,
-        }),
-      });
-      form.reset();
-      token.current = "";
-      setStatus("Evidence requested");
-      setDemo(false);
-      setMessage("Review saved.");
-      refresh();
-    } catch (error) {
-      setMessage((error as Error).message);
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  return (
-    <section className="bf-followup" aria-label="Budget Flow follow-up">
-      <h3>Review follow-up</h3>
-      {!closed && (
-        <form onSubmit={submit}>
-          <fieldset className="bf-followup-fieldset" disabled={saving}>
-            <label className="field">
-              Action
-              <select
-                value={status}
-                onChange={(event) => setStatus(event.target.value)}
-              >
-                <option>Evidence requested</option>
-                <option>Follow-up assigned</option>
-                <option>Closed</option>
-              </select>
-            </label>
-            <label className="field">
-              Responsible office
-              <input name="office" required />
-            </label>
-            {status === "Closed" ? (
-              <>
-                <label className="field">
-                  Closure rationale
-                  <input name="rationale" required />
-                </label>
-                <label className="field">
-                  Redacted evidence reference
-                  <input name="evidence" required />
-                </label>
-              </>
-            ) : (
-              <>
-                <label className="field">
-                  Requested record or next action
-                  <input name="instruction" required />
-                </label>
-                <label className="field">
-                  Due date
-                  <input name="due" type="date" required />
-                </label>
-              </>
-            )}
-            <label className="bf-followup-toggle">
-              <input
-                type="checkbox"
-                name="demo"
-                checked={demo}
-                onChange={(event) => setDemo(event.target.checked)}
-              />
-              Illustrative demo entry
-            </label>
-            <button type="submit" className="btn btn-primary">
-              {saving ? "Saving…" : "Save follow-up"}
-            </button>
-          </fieldset>
-        </form>
-      )}
-      {message && (
-        <p role="status" className="muted">
-          {message}
-        </p>
-      )}
-      {detail.actions.length > 0 && (
-        <ul className="bf-actions-list">
-          {detail.actions.map((action, index) => (
-            <li key={index}>
-              <div className="title-row">
-                <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                  <ReviewStatusBadge status={action.status} />
-                  <strong>{action.office}</strong>
-                  {action.demo ? (
-                    <span className="badge badge-neutral">
-                      Illustrative demo entry
-                    </span>
-                  ) : null}
-                </div>
-                <span className="muted" style={{ fontSize: 12 }}>
-                  {action.time}
-                </span>
-              </div>
-              <div className="bf-actions-meta">
-                {action.instruction || action.rationale}
-                {action.due && ` · Due ${action.due}`}
-              </div>
-              {action.evidence && (
-                <div className="bf-actions-meta">{action.evidence}</div>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  );
-}
-
 function LGUDetail({
   detail,
   drill,
-  refresh,
 }: {
   detail: Detail;
   drill: (row: Row, targetKind?: string) => void;
-  refresh: () => void;
 }) {
   const findingClass =
     detail.status === "Confirmed non-compliance"
@@ -471,7 +317,6 @@ function LGUDetail({
         </div>
       )}
 
-      <FollowUp detail={detail} refresh={refresh} />
     </section>
   );
 }
@@ -489,7 +334,6 @@ export default function BudgetFlow() {
     "locality",
     "status",
     "search",
-    "followup",
   ]) {
     if (get(field)) filters.set(field, get(field));
   }
@@ -497,7 +341,6 @@ export default function BudgetFlow() {
   if (get("page")) filters.set("page", get("page"));
 
   const [attempt, setAttempt] = useState(0);
-  const [revision, setRevision] = useState(0);
   const list = useData<List>(
     `${endpoint}?${filters}`,
     `${endpoint}?${filters}`,
@@ -513,7 +356,7 @@ export default function BudgetFlow() {
   const detail = useData<Detail>(
     selected ? `${endpoint}/lgu/${encodeURIComponent(selected)}` : "",
     selected,
-    revision,
+    attempt,
   );
   const selectedMetric = get("metric");
   const metric: Metric =
@@ -530,6 +373,7 @@ export default function BudgetFlow() {
     reset = true,
     replace = false,
   ) {
+    url.delete("followup");
     if (reset) {
       url.delete("page");
       url.delete("lgu");
@@ -629,23 +473,13 @@ export default function BudgetFlow() {
         </label>
       </div>
 
-      <div className="bf-view-bar">
-        <label className="bf-followup-toggle">
-          <input
-            type="checkbox"
-            checked={get("followup") === "true"}
-            onChange={(event) =>
-              change({ followup: event.target.checked ? "true" : "" })
-            }
-          />
-          With review follow-up
-        </label>
-        {selectedDetail && (
+      {selectedDetail && (
+        <div className="bf-view-bar">
           <a href="#budget-detail" className="btn btn-sm">
             Open {selectedDetail.name} details
           </a>
-        )}
-      </div>
+        </div>
+      )}
 
       {list?.error && (
         <div style={{ marginBottom: 16 }}>
@@ -772,8 +606,9 @@ export default function BudgetFlow() {
           {data && (
             <p className="bf-map-foot">
               {data.unmapped.toLocaleString()} records without a matched
-              boundary · Allotments: DBM COMPASS FY2027 &amp;{" "}
-              <a href={data.memo}>LBM No. 92-B</a> · Boundaries:{" "}
+              boundary · Allotments:{" "}
+              <a href={data.source}>DBM COMPASS FY2027 public export</a> &amp;{" "}
+              <a href={data.memo}>DBM LBM No. 92-B</a> · Boundaries:{" "}
               <a href={data.boundaries}>J. Faeldon (MIT)</a> / NAMRIA &amp; PSA
               via OCHA HDX (CC BY 3.0 IGO)
             </p>
@@ -907,7 +742,7 @@ export default function BudgetFlow() {
         <div style={{ marginTop: 16 }}>
           <ErrorState
             message={detail.error}
-            onRetry={() => setRevision((v) => v + 1)}
+            onRetry={() => setAttempt((v) => v + 1)}
           />
         </div>
       )}
@@ -921,7 +756,6 @@ export default function BudgetFlow() {
           key={selected}
           detail={selectedDetail}
           drill={drill}
-          refresh={() => setRevision((value) => value + 1)}
         />
       )}
     </div>

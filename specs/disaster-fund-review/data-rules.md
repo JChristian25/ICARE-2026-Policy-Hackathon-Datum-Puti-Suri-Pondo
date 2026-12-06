@@ -14,7 +14,7 @@ These rules define FR-01 through FR-05 in the [system specification](spec.md). T
 2. For appropriation and expenditure separately, require the absolute difference between the two component amounts summed and the reported total to be at most ₱0.02. Use decimal comparisons for currency boundaries. An invalid filing makes the pair **Unable to assess**. Display the year and failed check.
 3. For each valid filing and each component or total, compute utilization as expenditure divided by appropriation, expressed as a percentage. Display **N/A** when a QRF appropriation is zero. Compute the signed peso gap as appropriation minus expenditure. Preserve a negative gap and a rate above 100% if reported figures yield them.
 4. For the operational rule use a strict 50% cutoff. A pair **Meets review rule** only when each year’s 70% program expenditure is strictly below half that year’s program appropriation. All other assessable pairs **Do not meet** the rule (UI label **Does not meet review rule**). Compare before display rounding. Use one decimal place for rates and two for peso amounts on the brief.
-5. Treat the 40% and 60% cutoffs as sensitivity checks on the same assessable population. The default agenda and saved review cases use the 50% rule. An empty geography filter result has zero counts and an empty list.
+5. Treat the 40% and 60% cutoffs as sensitivity checks on the same assessable population. The default screening results use the 50% rule. An empty geography filter result has zero counts and an empty list.
 
 ## Published baseline for FY2023–FY2024
 
