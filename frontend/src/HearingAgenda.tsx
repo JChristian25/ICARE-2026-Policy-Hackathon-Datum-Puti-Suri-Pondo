@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, useEffect, useRef, useState } from "react";
 import type { FormEvent, Ref } from "react";
 import { flushSync } from "react-dom";
 import * as Tabs from "@radix-ui/react-tabs";
@@ -779,7 +779,15 @@ function runViewTransition(update: () => void): void {
   update();
 }
 
+const ReplayAgenda = lazy(() => import("./budget-replay/ReplayAgenda"));
+
 export default function HearingAgenda() {
+  const { search } = useLocationState();
+  if (new URLSearchParams(search).get("packet") === "replay") return <ReplayAgenda />;
+  return <HearingAgendaWorkspace />;
+}
+
+function HearingAgendaWorkspace() {
   const state = useHearingAgenda();
   const saveStatus = useAgendaSaveStatus();
   const { search: locationSearch } = useLocationState();
@@ -1070,6 +1078,9 @@ export default function HearingAgenda() {
                 ? <Button ref={reviewButton} onClick={showReview}>Review packet <ArrowRight aria-hidden="true" /></Button>
                 : undefined}
           />
+          <Button asChild variant="outline" className="brief-no-print">
+            <a href="/hearing-agenda?packet=replay">Budget comparisons</a>
+          </Button>
           <Tabs.List
             ref={authoritiesListRef}
             className="hearing-authorities has-sliding-indicator"

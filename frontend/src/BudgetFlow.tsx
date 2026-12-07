@@ -25,6 +25,7 @@ import "./budget-flow.css";
 import "./explore.css";
 import "./flood-contracts.css";
 
+const BudgetReplay = lazy(() => import("./budget-replay/BudgetReplay"));
 const ExploreMap = lazy(() => import("./ExploreMap"));
 const FloodRegionMap = lazy(() => import("./FloodRegionMap"));
 
@@ -415,6 +416,11 @@ function LGUDetail({
 }
 
 export default function BudgetFlow() {
+  const { search } = useLocationState();
+  return new URLSearchParams(search).get("view") === "replay" ? <BudgetReplay /> : <FiscalMapWorkspace />;
+}
+
+function FiscalMapWorkspace() {
   const { pathname, search } = useLocationState();
   const url = new URLSearchParams(search);
   const get = (key: string) => url.get(key) || "";
@@ -568,6 +574,7 @@ export default function BudgetFlow() {
             </button>
           </Tooltip>
         </div>
+        <a className="btn" href="/fiscal-context?view=replay">Budget Replay <ArrowUpRight size={14} aria-hidden="true" /></a>
       </div>
 
       {layer === "dpwh" ? (
