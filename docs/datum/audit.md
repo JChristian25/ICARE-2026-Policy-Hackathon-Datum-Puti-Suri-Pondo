@@ -37,3 +37,13 @@
 | Playwright and printing | Browser and print behavior remain unverified on a supported fresh build because the documented build is blocked by TypeScript. |
 
 The earlier [pipeline audit](../../analysis/pipeline_audit.md) records independent NTA input verification, byte-for-byte snapshot regeneration, and fixes for eight defects. The current Python suite exercises those regression cases. This review did not download the original BLGF or BetterGov deliveries or repeat the pinned NTA download and rebuild.
+
+## Remediation status (Scalability & Policy Audit)
+
+| Finding / Extension | Resolution & Verification | Reference |
+| --- | --- | --- |
+| Documented frozen Bun install mismatch | Aligned `data/external/registry.json` and `scripts/acquire_supplemental_data.py` build command to `pnpm`; verified `(cd frontend && pnpm run build)` (`tsc --noEmit && vite build`) passes cleanly. | [Registry generator](../../scripts/acquire_supplemental_data.py) |
+| TypeScript build error on Hearing Agenda navigation | Resolved on `main`; production `tsc --noEmit && vite build` compiles with zero errors. | [Frontend build](../../frontend/package.json) |
+| Regional map ignoring queue filters | Implemented `FloodRegionMapQuery` in `suri_pondo/flood_contracts.py` applying `region`, `office`, `reason`, and `q` consistently; verified `q=22GP0062` narrows to 1 contract and `region=Region VI&reason=schedule` filters match queue counts. | [Flood contracts API](../../suri_pondo/flood_contracts.py) |
+| Supplemental crosswalk reading flat NTA layout & non-atomic switchover | Fixed NTA `CURRENT` resolution in `acquire_supplemental_data.py` and added atomic `snapshot-<sha256>` + `CURRENT` resolution in `Supplemental.snapshot_root`. | [Supplemental loader](../../suri_pondo/supplemental.py) |
+| Cold-start, RSS, payload, and policy implementability gaps | Implemented Phases 1–3 across backend performance, DuckDB active/terminated flood portfolio querying, population deduplication, NIR continuity screening, quarterly LIFT ingestion, opt-in SQLite WAL docket RBAC, and decoupled Cloud Run staging. Verified with 56 Python unit tests (`46` baseline + `10` new), baseline query scripts (`1723 / 1686 / 213 / 37 / 140 / 321`, `9646 / 508 / 92 / 599`), and targeted Playwright checks (14 E2E specs pass incl. microinteractions and two-authority hearing workspace; 9 pre-existing `origin/main` selector-drift tests noted separately). | [Scalability & policy architecture](scalability-and-policy-architecture.md) |
