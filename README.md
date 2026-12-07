@@ -100,7 +100,7 @@ The national pilot returned **599 of 9,646** contracts for document review (`508
 | Regional DRRMC, Sanggunian and BLGF pilot partners | Use the multi-tier convening workflow, JSON packet import/export, and opt-in audited SQLite WAL docket persistence (`TATAG_PONDO_DOCKET_DB`) within an existing budget cycle. Track completeness, timely responses and reconciled items. [Docket store](suri_pondo/docket_store.py) |
 | Project Monitoring Committees and DPWH District Engineering Offices | Assign a separate docket for national contract checks across both the FY2021–FY2024 pilot and Active & Terminated pipeline, verifying extensions, variation orders and `>100%` ABC awards against dated source records. |
 
-**Policy Recommendations Document (PDF)** · To be uploaded.
+**Policy Recommendations Document (PDF)** · [ICARE 2026 Policy Hackathon — Team Datum Puti (PDF)](docs/ICARE-2026-Policy-Hackathon-Team-Datum-Puti.pdf)
 
 ## 7. Setup and Installation Guide
 
