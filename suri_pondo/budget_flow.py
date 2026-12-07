@@ -12,7 +12,8 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_vali
 import pyarrow.parquet as pq
 
 YEAR = 2026
-BASE = Path(__file__).resolve().parents[1] / "data/LGF/NTA"
+DATA_ROOT = Path(os.environ.get("TATAG_PONDO_DATA_DIR", Path(__file__).resolve().parents[1] / "data"))
+BASE = DATA_ROOT / "LGF/NTA"
 SOURCE = "https://api.compass.gov.ph/api/v1/public/nta/export?fy=2027"
 MEMO = "https://www.dbm.gov.ph/wp-content/uploads/Issuances/2025/Local-Budget-Memorandum/LOCAL-BUDGET-MEMORANDUM-NO-92B.pdf"
 BOUNDARIES = "https://github.com/faeldon/philippines-json-maps/releases/tag/v1.1.1"
@@ -63,6 +64,7 @@ class Transfer(FiscalRecord):
 class Evidence(EvidenceModel):
     year: Literal[2026]
     lgu: dict[str, LGUEvidence] = Field(default_factory=dict)
+    psgc_lgu: dict[str, LGUEvidence] = Field(default_factory=dict)
     transfers: list[Transfer] = Field(default_factory=list)
 
 
@@ -74,6 +76,7 @@ class BudgetQuery(BaseModel):
     locality: str = ""
     status: Status | None = None
     search: str = Field(default="", max_length=120)
+    bbox: str = ""
     page: int = Field(default=1, ge=1)
 
 
@@ -130,7 +133,32 @@ class BudgetFlow:
             seen.add(key)
         if ids - self.rows.keys():
             raise ValueError("Budget Flow evidence references unknown LGU IDs.")
+        if data.psgc_lgu:
+            psgc_counts = Counter(row["psgc"] for row in self.rows.values() if row.get("psgc"))
+            psgc_to_id = {
+                row["psgc"]: row["id"]
+                for row in self.rows.values()
+                if row.get("psgc") and psgc_counts[row["psgc"]] == 1
+            }
+            unknown_psgcs = set(data.psgc_lgu) - psgc_to_id.keys()
+            if unknown_psgcs:
+                raise ValueError("Budget Flow evidence references unknown or ambiguous PSGCs.")
+            resolved_ids = {psgc_to_id[psgc] for psgc in data.psgc_lgu}
+            if resolved_ids & set(data.lgu):
+                raise ValueError("Duplicate Budget Flow evidence for row ID and PSGC.")
         return data
+
+    @cached_property
+    def _psgc_evidence_by_id(self):
+        if not self.evidence.psgc_lgu:
+            return {}
+        psgc_counts = Counter(row["psgc"] for row in self.rows.values() if row.get("psgc"))
+        psgc_to_id = {
+            row["psgc"]: row["id"]
+            for row in self.rows.values()
+            if row.get("psgc") and psgc_counts[row["psgc"]] == 1
+        }
+        return {psgc_to_id[psgc]: ev for psgc, ev in self.evidence.psgc_lgu.items()}
 
     @cached_property
     def transfers_by_lgu(self):
@@ -148,8 +176,9 @@ class BudgetFlow:
     @cached_property
     def data(self):
         result = {}
+        psgc_ev = self._psgc_evidence_by_id
         for row in self.rows.values():
-            item = self.evidence.lgu.get(row["id"])
+            item = self.evidence.lgu.get(row["id"]) or psgc_ev.get(row["id"])
             release = item.release if item else None
             receipt = item.receipt if item else None
             finding = item.finding if item else None
@@ -163,6 +192,45 @@ class BudgetFlow:
             }
         return result
 
+    @cached_property
+    def _indexes(self):
+        sorted_all = sorted(self.data.values(), key=lambda row: (-row["allotment"], row["name"], row["id"]))
+        by_kind = defaultdict(list)
+        by_kind_region = defaultdict(list)
+        by_kind_province = defaultdict(list)
+        regions = set()
+        provinces_all = set()
+        provinces_by_region = defaultdict(set)
+        parents_by_scope = defaultdict(set)
+        for row in sorted_all:
+            kind = row["kind"]
+            region = row["region"]
+            geo_prov = row["geographic_province"]
+            by_kind[kind].append(row)
+            by_kind_region[(kind, region)].append(row)
+            if geo_prov:
+                by_kind_province[(kind, geo_prov)].append(row)
+                provinces_all.add(geo_prov)
+                provinces_by_region[region].add(geo_prov)
+            regions.add(region)
+            if row["locality"]:
+                parent = (row["locality"], row["province"], region)
+                parents_by_scope[("", "")].add(parent)
+                parents_by_scope[(region, "")].add(parent)
+                if geo_prov:
+                    parents_by_scope[("", geo_prov)].add(parent)
+                    parents_by_scope[(region, geo_prov)].add(parent)
+        return {
+            "sorted_all": sorted_all,
+            "by_kind": dict(by_kind),
+            "by_kind_region": dict(by_kind_region),
+            "by_kind_province": dict(by_kind_province),
+            "regions": sorted(regions),
+            "provinces_all": sorted(provinces_all),
+            "provinces_by_region": {r: sorted(p) for r, p in provinces_by_region.items()},
+            "parents_by_scope": parents_by_scope,
+        }
+
     def detail(self, row_id):
         row = self.data.get(row_id)
         if row is None:
@@ -170,20 +238,22 @@ class BudgetFlow:
         return {**row, "transfers": self.transfers_by_lgu.get(row_id, [])}
 
     def matching(self, q):
-        regions, provinces, parents = set(), set(), set()
-        rows = []
+        idx = self._indexes
+        if q.kind == "All LGU types":
+            pool = idx["sorted_all"]
+        elif q.province and not q.region:
+            pool = idx["by_kind_province"].get((q.kind, q.province), [])
+        elif q.region:
+            pool = idx["by_kind_region"].get((q.kind, q.region), [])
+        else:
+            pool = idx["by_kind"].get(q.kind, [])
+
         needle = q.search.strip().casefold()
-        for row in self.data.values():
-            regions.add(row["region"])
+        rows = []
+        for row in pool:
             if q.region and row["region"] != q.region:
                 continue
-            if row["geographic_province"]:
-                provinces.add(row["geographic_province"])
             if q.province and row["geographic_province"] != q.province:
-                continue
-            if row["locality"]:
-                parents.add((row["locality"], row["province"], row["region"]))
-            if q.kind != "All LGU types" and row["kind"] != q.kind:
                 continue
             if needle and not any(needle in (row[field] or "").casefold()
                                   for field in ("name", "locality", "province", "psgc")):
@@ -191,6 +261,8 @@ class BudgetFlow:
             if q.status and row["status"] != q.status:
                 continue
             rows.append(row)
+
+        parents = idx["parents_by_scope"].get((q.region, q.province), set()) if (q.region or q.province or q.locality) else set()
         name_counts = Counter(name for name, _, _ in parents)
         province_counts = Counter((name, province) for name, province, _ in parents)
         localities = []
@@ -207,28 +279,90 @@ class BudgetFlow:
             if len(selected) > 1:
                 raise HTTPException(422, f"Choose a province or a qualified locality for {q.locality}.")
             rows = [row for row in rows if (row["locality"], row["province"], row["region"]) in selected]
-        rows.sort(key=lambda row: (-row["allotment"], row["name"], row["id"]))
-        options = {"regions": sorted(regions), "provinces": sorted(provinces),
-                   "localities": sorted(localities) if q.region or q.province else []}
+        provinces = idx["provinces_by_region"].get(q.region, []) if q.region else idx["provinces_all"]
+        options = {
+            "regions": idx["regions"],
+            "provinces": provinces,
+            "localities": sorted(localities) if q.region or q.province else [],
+        }
         return rows, options
 
-    def geometry(self, rows):
-        ids = {row["id"] for row in rows if row["mapped"]}
-        if not ids:
-            return []
-        shapes = pq.read_table(self.snapshot / "boundaries.parquet",
-                               filters=[("id", "in", sorted(ids))]).to_pylist()
-        selected = {row["id"]: (row, idx // PAGE_SIZE + 1) for idx, row in enumerate(rows)}
-        return [{
-            "type": "Feature", "id": shape["id"],
-            "geometry": json.loads(shape["geometry"]),
-            "properties": {
-                **{field: selected[shape["id"]][0][field] for field in (
-                    "name", "kind", "allotment", "release", "receipt", "status", "reconciliation"
-                )},
-                "page": selected[shape["id"]][1],
-            },
-        } for shape in shapes]
+    @cached_property
+    def _boundary_raw(self):
+        path = self.snapshot / "boundaries.parquet"
+        if not path.is_file():
+            return {}
+        return {row["id"]: row["geometry"] for row in pq.read_table(path).to_pylist()}
+
+    @cached_property
+    def _geometry_cache(self):
+        return {}
+
+    def _parsed_geometry(self, row_id):
+        cached = self._geometry_cache.get(row_id)
+        if cached is not None:
+            return cached
+        raw = self._boundary_raw.get(row_id)
+        if raw is None:
+            return None
+        geom = json.loads(raw)
+        minx = miny = float("inf")
+        maxx = maxy = float("-inf")
+        rings = (
+            geom["coordinates"]
+            if geom["type"] == "Polygon"
+            else [ring for poly in geom["coordinates"] for ring in poly]
+        )
+        for ring in rings:
+            for x, y in ring:
+                if x < minx:
+                    minx = x
+                if x > maxx:
+                    maxx = x
+                if y < miny:
+                    miny = y
+                if y > maxy:
+                    maxy = y
+        entry = (geom, (minx, miny, maxx, maxy))
+        self._geometry_cache[row_id] = entry
+        return entry
+
+    def geometry(self, rows, bbox=""):
+        bounds = None
+        if bbox:
+            try:
+                parts = [float(p) for p in bbox.split(",")]
+                if len(parts) != 4:
+                    raise ValueError
+                bminx, bminy, bmaxx, bmaxy = parts
+                if bminx > bmaxx or bminy > bmaxy:
+                    raise ValueError
+                bounds = (bminx, bminy, bmaxx, bmaxy)
+            except ValueError:
+                raise HTTPException(422, "Invalid bbox parameter; expected minLon,minLat,maxLon,maxLat.") from None
+
+        features = []
+        for idx, row in enumerate(rows):
+            if not row["mapped"]:
+                continue
+            parsed = self._parsed_geometry(row["id"])
+            if parsed is None:
+                continue
+            geom, (minx, miny, maxx, maxy) = parsed
+            if bounds and (maxx < bounds[0] or minx > bounds[2] or maxy < bounds[1] or miny > bounds[3]):
+                continue
+            features.append({
+                "type": "Feature",
+                "id": row["id"],
+                "geometry": geom,
+                "properties": {
+                    **{field: row[field] for field in (
+                        "name", "kind", "allotment", "release", "receipt", "status", "reconciliation"
+                    )},
+                    "page": idx // PAGE_SIZE + 1,
+                },
+            })
+        return features
 
 
 router = APIRouter(prefix="/api/budget-flow")
@@ -279,7 +413,7 @@ def map_budget(request: Request, q: Annotated[BudgetQuery, Query()]):
         map_rows.sort(key=lambda row: tier_order.get(row["kind"], 3))
     return {
         "type": "FeatureCollection",
-        "features": [] if needs_locality else get_budget(request).geometry(map_rows),
+        "features": [] if needs_locality else get_budget(request).geometry(map_rows, bbox=q.bbox),
         "needs_locality": needs_locality, "needs_kind": False,
     }
 

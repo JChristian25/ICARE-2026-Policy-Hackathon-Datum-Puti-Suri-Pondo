@@ -1,17 +1,18 @@
 """Offline data contexts. The API reads local snapshots and performs no acquisition."""
-from collections import Counter, defaultdict
+from collections import Counter, OrderedDict, defaultdict
 from decimal import Decimal
 from functools import cached_property, lru_cache
 import json
+import os
 from pathlib import Path
 
 import pandas as pd
 import pyarrow.parquet as pq
 
 from .budget_flow import shared_budget_flow
-from .panels import AMOUNTS, KEY
+from .panels import AMOUNTS, DATA_ROOT, KEY, MEETS, UNABLE, program_below, ratio
 
-EXTERNAL = Path(__file__).resolve().parents[1] / "data/external"
+EXTERNAL = DATA_ROOT / "external"
 POPULATION_YEAR = 2024
 POPULATION_SNAPSHOT = "2026-11-02"
 PER_RESIDENT = ("Program gap per resident (PHP)", "Appropriation per resident (PHP)",
@@ -44,17 +45,41 @@ def prompts(prefix, category, texts):
 
 
 class Supplemental:
-    def __init__(self, root=EXTERNAL, boundaries=None):
-        self.root = root
+    def __init__(self, root=None, boundaries=None):
+        self.root = Path(root) if root is not None else EXTERNAL
         self.boundary_path = boundaries
+        self._parsed_boundaries: dict[str, tuple[str, dict]] = {}
+
+    @cached_property
+    def snapshot_root(self):
+        current = self.root / "CURRENT"
+        try:
+            generation = current.read_text(encoding="ascii").strip()
+        except FileNotFoundError:
+            return self.root
+        if not generation.startswith("snapshot-") or Path(generation).name != generation:
+            raise ValueError("Invalid Supplemental snapshot reference.")
+        candidate = self.root / generation
+        return candidate if candidate.is_dir() else self.root
+
+    def _resolve_file(self, relative_path):
+        candidates = (
+            self.snapshot_root / relative_path,
+            self.snapshot_root / Path(relative_path).name,
+            self.root / relative_path,
+        )
+        for path in candidates:
+            if path.is_file():
+                return path
+        return None
 
     def _parquet(self, name):
-        path = self.root / "derived" / f"{name}.parquet"
-        return pq.read_table(path).to_pylist() if path.is_file() else []
+        path = self._resolve_file(f"derived/{name}.parquet")
+        return pq.read_table(path).to_pylist() if path is not None else []
 
     def _json(self, path):
-        file = self.root / path
-        return json.loads(file.read_text(encoding="utf-8")) if file.is_file() else {}
+        file = self._resolve_file(path)
+        return json.loads(file.read_text(encoding="utf-8")) if file is not None else {}
 
     @cached_property
     def populations(self):
@@ -84,6 +109,19 @@ class Supplemental:
             return {}
         return {row["id"]: row["geometry"] for row in pq.read_table(path).to_pylist()}
 
+    def parsed_boundary(self, boundary_id):
+        if not boundary_id:
+            return None
+        raw = self.boundaries.get(boundary_id)
+        if raw is None:
+            return None
+        cached = self._parsed_boundaries.get(boundary_id)
+        if cached is not None and cached[0] == raw:
+            return cached[1]
+        parsed = json.loads(raw)
+        self._parsed_boundaries[boundary_id] = (raw, parsed)
+        return parsed
+
     def lgu_fields(self, panels, year, key):
         population_row = self.populations.get(key, {})
         psgc = population_row.get("psgc")
@@ -101,6 +139,7 @@ class Supplemental:
             "population_vintage": ("same_year" if population_year == year else "cross_vintage")
             if population_year else "unavailable",
             "income_class": population_row.get("income_class"),
+            "city_class": population_row.get("city_class"),
             **dict(zip(PER_RESIDENT, metrics)),
             "has_procurement_pilot": procurement is not None,
             "procurement_related_count": procurement["related_count"] if procurement else None,
@@ -148,6 +187,113 @@ class Supplemental:
                        "url": row["source_url"], "retrieved_date": row["retrieved_date"]},
         }
 
+    def hazard_context(self, psgc=None):
+        hazard_path = os.environ.get("TATAG_PONDO_HAZARD_PATH", "").strip()
+        if hazard_path and psgc:
+            from .connectors import load_hazard_table
+
+            records = load_hazard_table(hazard_path)
+            entry = records.get(psgc)
+            if entry:
+                return {
+                    "status": "available",
+                    "indicator_label": entry["indicator_label"],
+                    "value": entry["value"],
+                    "unit": entry["unit"],
+                    "note": entry.get("note") or f"PSGC {psgc} hazard exposure record.",
+                    "source": {
+                        "label": entry["source_label"],
+                        "url": entry["source_url"],
+                    },
+                }
+        return {"status": "unavailable", "note": HAZARD_NOTE}
+
+    def continuity_screen(self, panels, year, threshold=50):
+        """Link exact-key split filings across adjacent years via unambiguous 10-digit PSGCs."""
+        frame = panels.agendas[year]
+        exact_assessable = int(frame.Result.ne(UNABLE).sum())
+        exact_unable = int(frame.Result.eq(UNABLE).sum())
+        if threshold == 50:
+            exact_meets = int(frame.Result.eq(MEETS).sum())
+        else:
+            exact_meets = sum(
+                1 for key in frame.loc[frame.Result.ne(UNABLE), KEY].itertuples(index=False, name=None)
+                if panels.scenario_meets(year, key, threshold) is True
+            )
+
+        exact_assessable_keys = set(
+            frame.loc[frame.Result.ne(UNABLE), KEY].itertuples(index=False, name=None)
+        )
+        by_year_psgc = {}
+        for fy in (year - 1, year):
+            buckets = defaultdict(list)
+            for key, rows in panels.index["LDRRMF"].get(fy, {}).items():
+                if len(rows) != 1 or rows[0]["issue"]:
+                    continue
+                psgc = self.populations.get(key, {}).get("psgc")
+                if psgc:
+                    buckets[psgc].append((key, rows[0]))
+            by_year_psgc[fy] = {
+                psgc: entries[0] for psgc, entries in buckets.items() if len(entries) == 1
+            }
+
+        recovered_items = []
+        for psgc in sorted(set(by_year_psgc[year - 1]) & set(by_year_psgc[year])):
+            earlier_key, earlier_row = by_year_psgc[year - 1][psgc]
+            latest_key, latest_row = by_year_psgc[year][psgc]
+            if earlier_key == latest_key:
+                continue
+            if earlier_key in exact_assessable_keys or latest_key in exact_assessable_keys:
+                continue
+            # Also require each side to have no filing under the other's exact key in its year.
+            if panels.lookup("LDRRMF", year, earlier_key) or panels.lookup("LDRRMF", year - 1, latest_key):
+                continue
+            earlier_pct = ratio(earlier_row[AMOUNTS[1]], earlier_row[AMOUNTS[0]])
+            latest_pct = ratio(latest_row[AMOUNTS[1]], latest_row[AMOUNTS[0]])
+            latest_gap = float(latest_row[AMOUNTS[0]] - latest_row[AMOUNTS[1]])
+            meets_rule = bool(
+                program_below(earlier_row, threshold) and program_below(latest_row, threshold)
+            )
+            kind = "region_transfer" if earlier_key[0] != latest_key[0] else "spelling_variant"
+            recovered_items.append({
+                "psgc": psgc,
+                "kind": kind,
+                "earlier_region": earlier_key[0],
+                "latest_region": latest_key[0],
+                "province": latest_key[1],
+                "earlier_name": earlier_key[2],
+                "latest_name": latest_key[2],
+                "lgu_type": latest_key[3],
+                "earlier_case_id": json.dumps([year, *earlier_key], ensure_ascii=False),
+                "latest_case_id": json.dumps([year, *latest_key], ensure_ascii=False),
+                "earlier_pct": earlier_pct,
+                "latest_pct": latest_pct,
+                "latest_gap_php": round(latest_gap, 2),
+                "meets_rule": meets_rule,
+            })
+
+        recovered_items.sort(
+            key=lambda item: (not item["meets_rule"], -(item["latest_gap_php"] or 0.0), item["latest_name"])
+        )
+        recovered_meets = sum(1 for item in recovered_items if item["meets_rule"])
+        return {
+            "year": year,
+            "period": f"FY{year - 1}–FY{year}",
+            "threshold": threshold,
+            "exact_assessable": exact_assessable,
+            "exact_meets": exact_meets,
+            "exact_unable": exact_unable,
+            "recovered_pairs_count": len(recovered_items),
+            "recovered_meets_count": recovered_meets,
+            "continuity_assessable": exact_assessable + len(recovered_items),
+            "continuity_meets": exact_meets + recovered_meets,
+            "note": (
+                "Links cross-year region reclassifications (e.g., RA 12000 Negros Island Region) and "
+                "spelling changes via unambiguous 10-digit PSGCs without mutating the exact-filing baseline."
+            ),
+            "recovered_items": recovered_items,
+        }
+
     def coverage(self, frame):
         return {
             "population_matched_in_scope": int(frame.population.notna().sum()),
@@ -189,9 +335,10 @@ class Supplemental:
             boundary_matched=sum(row["boundary_id"] in self.boundaries for row in self.populations.values()),
             by_year={str(year): self.coverage(explore_frame(panels, year, self)) for year in panels.periods},
         )
+        derived_awards = self._resolve_file("derived/philgeps_pilot_awards.parquet")
         registry["reproducibility"]["offline_ready"] = bool(
             self.populations and self.procurement and self.dpwh and self.boundaries
-            and (self.root / "derived/philgeps_pilot_awards.parquet").is_file())
+            and derived_awards is not None)
         return registry
 
 
@@ -200,10 +347,22 @@ def shared_supplemental():
     return Supplemental()
 
 
+_EXPLORE_CACHE: OrderedDict[tuple[int, int, int, int], pd.DataFrame] = OrderedDict()
+
+
 def explore_frame(panels, year, supplemental):
-    frame = panels.agendas[year]
+    agenda = panels.agendas[year]
+    cache_key = (id(agenda), id(panels.index["LDRRMF"].get(year)), id(supplemental), year)
+    cached = _EXPLORE_CACHE.get(cache_key)
+    if cached is not None:
+        _EXPLORE_CACHE.move_to_end(cache_key)
+        return cached
     fields = pd.DataFrame(
-        [supplemental.lgu_fields(panels, year, key) for key in frame[KEY].itertuples(index=False, name=None)],
-        index=frame.index, dtype=object,
+        [supplemental.lgu_fields(panels, year, key) for key in agenda[KEY].itertuples(index=False, name=None)],
+        index=agenda.index, dtype=object,
     )
-    return frame.join(fields)
+    enriched = agenda.join(fields)
+    _EXPLORE_CACHE[cache_key] = enriched
+    if len(_EXPLORE_CACHE) > 32:
+        _EXPLORE_CACHE.popitem(last=False)
+    return enriched

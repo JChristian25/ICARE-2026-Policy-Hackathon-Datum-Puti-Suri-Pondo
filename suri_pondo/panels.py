@@ -1,14 +1,16 @@
 """Read both complete BLGF panels and compute documented, exact-key review rules."""
 import json
+import os
 import re
-from collections import Counter
+from collections import Counter, defaultdict
 from difflib import SequenceMatcher
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 import pandas as pd
 
-BASE = Path(__file__).resolve().parents[1] / "data/LGF"
+DATA_ROOT = Path(os.environ.get("TATAG_PONDO_DATA_DIR", Path(__file__).resolve().parents[1] / "data"))
+BASE = DATA_ROOT / "LGF"
 FILES = {"LDRRMF": BASE / "LDRRMF/lgu_ldrrmf_2018_2025.parquet",
          "ARI": BASE / "ARI/lgu_ari_2009_2025.parquet"}
 KEY = ["REGION", "PROVINCE", "LGU NAME", "LGU TYPE"]
@@ -106,10 +108,10 @@ class Panels:
         gap = None if pd.isna(r2["Program gap (PHP)"]) else float(r2["Program gap (PHP)"])
         return {
             "kind": kind,
-            "region": r2.REGION if r1.REGION == r2.REGION else f"{r1.REGION} → {r2.REGION}",
-            "earlier_region": r1.REGION,
-            "latest_region": r2.REGION,
-            "province": r2.PROVINCE,
+            "region": r2["REGION"] if r1["REGION"] == r2["REGION"] else f"{r1['REGION']} → {r2['REGION']}",
+            "earlier_region": r1["REGION"],
+            "latest_region": r2["REGION"],
+            "province": r2["PROVINCE"],
             "lgu_type": r2["LGU TYPE"],
             "earlier_name": r1["LGU NAME"],
             "latest_name": r2["LGU NAME"],
@@ -128,39 +130,52 @@ class Panels:
         unable = frame[frame.Result == UNABLE]
         e_tag = f"FY{year - 1} · No exact filing"
         l_tag = f"FY{year} · No exact filing"
-        only_earlier = unable[unable.Reason.str.contains(l_tag, na=False) & ~unable.Reason.str.contains(f"FY{year - 1}", na=False)]
-        only_latest = unable[unable.Reason.str.contains(e_tag, na=False) & ~unable.Reason.str.contains(f"FY{year}", na=False)]
+        only_earlier_df = unable[unable.Reason.str.contains(l_tag, na=False) & ~unable.Reason.str.contains(f"FY{year - 1}", na=False)]
+        only_latest_df = unable[unable.Reason.str.contains(e_tag, na=False) & ~unable.Reason.str.contains(f"FY{year}", na=False)]
+        only_earlier = only_earlier_df.to_dict("records")
+        only_latest = only_latest_df.to_dict("records")
+
+        transfer_buckets = defaultdict(list)
+        for r2 in only_latest:
+            tk = (norm_name(r2["PROVINCE"]), r2["LGU TYPE"], norm_name(r2["LGU NAME"]))
+            transfer_buckets[tk].append(r2)
+
         pairs = []
         used_earlier, used_latest = set(), set()
-        for _, r1 in only_earlier.iterrows():
-            for _, r2 in only_latest.iterrows():
-                if r1["case_id"] in used_earlier or r2["case_id"] in used_latest:
+        for r1 in only_earlier:
+            if r1["case_id"] in used_earlier:
+                continue
+            tk = (norm_name(r1["PROVINCE"]), r1["LGU TYPE"], norm_name(r1["LGU NAME"]))
+            for r2 in transfer_buckets.get(tk, ()):
+                if r2["case_id"] in used_latest:
                     continue
-                if (r1.REGION != r2.REGION
-                        and norm_name(r1.PROVINCE) == norm_name(r2.PROVINCE)
-                        and r1["LGU TYPE"] == r2["LGU TYPE"]
-                        and norm_name(r1["LGU NAME"]) == norm_name(r2["LGU NAME"])):
+                if r1["REGION"] != r2["REGION"]:
                     used_earlier.add(r1["case_id"])
                     used_latest.add(r2["case_id"])
                     pairs.append(self._split_pair(r1, r2, "region_transfer", 1.0))
+                    break
+
+        variant_buckets = defaultdict(list)
+        for r2 in only_latest:
+            if r2["case_id"] not in used_latest:
+                variant_buckets[(r2["REGION"], r2["PROVINCE"], r2["LGU TYPE"])].append(r2)
+
+        all_year_dicts = [keys for years in self.index.values() for keys in years.values()]
         candidates = []
-        for _, r1 in only_earlier.iterrows():
+        for r1 in only_earlier:
             if r1["case_id"] in used_earlier:
                 continue
             earlier_key = tuple(r1[c] for c in KEY)
-            for _, r2 in only_latest.iterrows():
-                if r2["case_id"] in used_latest:
-                    continue
-                if (r1.REGION == r2.REGION and r1.PROVINCE == r2.PROVINCE
-                        and r1["LGU TYPE"] == r2["LGU TYPE"]):
-                    sim = SequenceMatcher(None, r1["LGU NAME"].lower(), r2["LGU NAME"].lower()).ratio()
-                    if sim >= 0.75:
-                        latest_key = tuple(r2[c] for c in KEY)
-                        # Coexisting filings in either source contradict a spelling-only change.
-                        if any(earlier_key in keys and latest_key in keys
-                               for years in self.index.values() for keys in years.values()):
-                            continue
-                        candidates.append(self._split_pair(r1, r2, "spelling_variant", sim))
+            vk = (r1["REGION"], r1["PROVINCE"], r1["LGU TYPE"])
+            r1_lower = r1["LGU NAME"].lower()
+            for r2 in variant_buckets.get(vk, ()):
+                sim = SequenceMatcher(None, r1_lower, r2["LGU NAME"].lower()).ratio()
+                if sim >= 0.75:
+                    latest_key = tuple(r2[c] for c in KEY)
+                    # Coexisting filings in either source contradict a spelling-only change.
+                    if any(earlier_key in keys and latest_key in keys for keys in all_year_dicts):
+                        continue
+                    candidates.append(self._split_pair(r1, r2, "spelling_variant", sim))
         earlier_counts = Counter(pair["earlier_case_id"] for pair in candidates)
         latest_counts = Counter(pair["latest_case_id"] for pair in candidates)
         pairs.extend(pair for pair in candidates
@@ -288,6 +303,80 @@ class Panels:
         if not latest_issue and latest_row[AMOUNTS[2]] < latest_row[AMOUNTS[4]] * Decimal("0.30") - Decimal("0.02"):
             flags.append("QRF <30% (RA 10121 §21)")
         return flags
+
+    def data_quality_signals(self, year, key):
+        """Return non-screening accounting anomalies and indicative 5% ARI proxy checks."""
+        row, issue = self.filing(year, key)
+        if issue or not row:
+            return {
+                "exact_100_expenditure": False,
+                "below_5pct_ari_proxy": None,
+                "ldrrmf_ari_pct": None,
+            }
+        app_70, exp_70, _, _, app_total, _ = (row[c] for c in AMOUNTS)
+        exact_100 = bool(app_70 > 0 and abs(app_70 - exp_70) <= Decimal("0.02"))
+        inc, _ = self.income(year, key)
+        if inc and inc > 0:
+            ldrrmf_ari_pct = ratio(app_total, inc)
+            below_5pct = bool(app_total < inc * Decimal("0.05"))
+        else:
+            ldrrmf_ari_pct = None
+            below_5pct = None
+        return {
+            "exact_100_expenditure": exact_100,
+            "below_5pct_ari_proxy": below_5pct,
+            "ldrrmf_ari_pct": ldrrmf_ari_pct,
+        }
+
+    def data_quality_summary(self, year):
+        """Aggregate exact-100% reporting and indicative 5% ARI allocation checks by region."""
+        rows_by_key = self.index["LDRRMF"].get(year, {})
+        region_counts = Counter()
+        region_exact = Counter()
+        valid_count = 0
+        exact_100_count = 0
+        below_5pct_ari_count = 0
+        below_5pct_ari_assessable = 0
+        for key, rows in rows_by_key.items():
+            if len(rows) != 1 or rows[0]["issue"]:
+                continue
+            row = rows[0]
+            valid_count += 1
+            region = key[0]
+            region_counts[region] += 1
+            app_70, exp_70, _, _, app_total, _ = (row[c] for c in AMOUNTS)
+            if app_70 > 0 and abs(app_70 - exp_70) <= Decimal("0.02"):
+                exact_100_count += 1
+                region_exact[region] += 1
+            inc, _ = self.income(year, key)
+            if inc and inc > 0:
+                below_5pct_ari_assessable += 1
+                if app_total < inc * Decimal("0.05"):
+                    below_5pct_ari_count += 1
+        by_region = [
+            {
+                "region": reg,
+                "exact_100_count": region_exact[reg],
+                "valid_count": total,
+                "share_pct": round(100.0 * region_exact[reg] / total, 1) if total else 0.0,
+            }
+            for reg, total in region_counts.items()
+            if region_exact[reg] > 0
+        ]
+        by_region.sort(key=lambda r: (-r["share_pct"], -r["exact_100_count"], r["region"]))
+        return {
+            "fiscal_year": year,
+            "valid_count": valid_count,
+            "exact_100_count": exact_100_count,
+            "exact_100_share_pct": round(100.0 * exact_100_count / valid_count, 1) if valid_count else 0.0,
+            "exact_100_by_region": by_region,
+            "below_5pct_ari_count": below_5pct_ari_count,
+            "below_5pct_ari_assessable": below_5pct_ari_assessable,
+            "below_5pct_ari_note": (
+                "RA 10121 §21 mandates at least 5% of estimated regular revenue; "
+                "comparison against actual BLGF ARI is an indicative proxy requiring budget-ordinance verification."
+            ),
+        }
 
     def stf_reversion_note(self, year, key):
         base_year = year - 5

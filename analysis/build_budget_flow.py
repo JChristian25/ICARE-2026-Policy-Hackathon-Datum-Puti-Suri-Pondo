@@ -81,14 +81,15 @@ def name_key(value):
     return re.sub(r"[^a-z0-9]", "", value)
 
 
-def workbook_rows(path):
+def workbook_rows(path, fiscal_year=2026):
     book = load_workbook(path, read_only=True, data_only=True)
+    col_name = f"FY {fiscal_year}"
     for sheet, kind in KINDS.items():
         values = book[sheet].values
         headers = next(values)
         for row_number, values_row in enumerate(values, start=2):
             raw = dict(zip(headers, values_row))
-            amount = raw["FY 2026"]
+            amount = raw[col_name]
             if type(amount) is not int:
                 continue
             region = raw["Region"]
@@ -100,6 +101,7 @@ def workbook_rows(path):
                 "id": f"{sheet}-{row_number}", "name": name, "kind": kind,
                 "region": region, "province": province, "locality": locality if kind != "Province" else "",
                 "psgc": code, "allotment": amount, "sheet": sheet, "source_row": row_number,
+                "fiscal_year": fiscal_year,
             }
     book.close()
 
@@ -128,15 +130,16 @@ def boundary_index(path):
     return by_code, by_name
 
 
-def build(workbook, boundaries, output):
-    for path, digest in ((workbook, WORKBOOK_SHA256), (boundaries, BOUNDARIES_SHA256)):
-        if sha256(Path(path).read_bytes()).hexdigest() != digest:
-            raise ValueError(f"{path}: SHA-256 differs from the documented FY2026 input.")
-    rows = list(workbook_rows(workbook))
+def build(workbook, boundaries, output, *, fiscal_year=2026, allow_unpinned=False):
+    if not allow_unpinned:
+        for path, digest in ((workbook, WORKBOOK_SHA256), (boundaries, BOUNDARIES_SHA256)):
+            if sha256(Path(path).read_bytes()).hexdigest() != digest:
+                raise ValueError(f"{path}: SHA-256 differs from the documented FY{fiscal_year} input.")
+    rows = list(workbook_rows(workbook, fiscal_year=fiscal_year))
     totals = Counter()
     for row in rows:
         totals[row["kind"]] += row["allotment"]
-    if totals != TOTALS:
+    if not allow_unpinned and fiscal_year == 2026 and totals != TOTALS:
         raise ValueError(f"Allotments do not reconcile to final FY2026 DBM level totals: {totals}")
 
     by_code, by_name = boundary_index(boundaries)
@@ -177,11 +180,12 @@ def build(workbook, boundaries, output):
     print("Unmapped", Counter(row["kind"] for row in rows if not row["mapped"]))
     print("Unmapped upper-level rows", [(r["name"], r["province"]) for r in rows if not r["mapped"] and r["kind"] != "Barangay"])
     mapped_ids = {r["id"] for r in rows if r["mapped"]}
-    if (len(rows) != len({r["id"] for r in rows})
-            or Counter(r["kind"] for r in rows) != ROW_COUNTS
-            or Counter(r["kind"] for r in rows if r["mapped"]) != MAPPED
-            or len(mapped_ids) != len(geometry_rows)
-            or mapped_ids != {r["id"] for r in geometry_rows}):
+    if len(rows) != len({r["id"] for r in rows}) or len(mapped_ids) != len(geometry_rows) or mapped_ids != {r["id"] for r in geometry_rows}:
+        raise ValueError("Boundary coverage or allotment IDs failed uniqueness/geometry parity.")
+    if not allow_unpinned and fiscal_year == 2026 and (
+        Counter(r["kind"] for r in rows) != ROW_COUNTS
+        or Counter(r["kind"] for r in rows if r["mapped"]) != MAPPED
+    ):
         raise ValueError("FY2026 boundary coverage or allotment IDs failed reconciliation.")
     publish_snapshot(output, rows, geometry_rows)
 
@@ -191,5 +195,7 @@ if __name__ == "__main__":
     parser.add_argument("workbook", type=Path)
     parser.add_argument("boundaries", type=Path)
     parser.add_argument("--output", type=Path, default=Path("data/LGF/NTA"))
+    parser.add_argument("--fiscal-year", type=int, default=2026)
+    parser.add_argument("--allow-unpinned", action="store_true", help="Skip FY2026 pinned hash and level total checks")
     args = parser.parse_args()
-    build(args.workbook, args.boundaries, args.output)
+    build(args.workbook, args.boundaries, args.output, fiscal_year=args.fiscal_year, allow_unpinned=args.allow_unpinned)

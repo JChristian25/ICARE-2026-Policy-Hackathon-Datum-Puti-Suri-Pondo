@@ -401,7 +401,7 @@
   ],
   "reproducibility": {
     "acquisition_command": "PYTHONDONTWRITEBYTECODE=1 .venv/bin/python scripts/acquire_supplemental_data.py",
-    "build_command": "cd frontend && bun install --frozen-lockfile && bun run build",
+    "build_command": "cd frontend && pnpm install --frozen-lockfile && pnpm run build",
     "offline_ready": true
   },
   "organizer_disclosures": {

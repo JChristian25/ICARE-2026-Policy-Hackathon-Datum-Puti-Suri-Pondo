@@ -1,10 +1,13 @@
 """Historical FY2021-2024 flood-control contract verification module (read-only)."""
+from collections import OrderedDict
 import json
+import os
 from datetime import date
 from functools import cached_property, lru_cache
 from pathlib import Path
 from typing import Annotated, Literal
 
+import duckdb
 import numpy as np
 import pandas as pd
 import pyarrow.parquet as pq
@@ -13,6 +16,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from .budget_flow import shared_budget_flow
+from .duckdb_store import query_active_dpwh_flood_portfolio
 from .supplemental import prompts, shared_supplemental
 
 BF_TO_FC_REGION = {
@@ -67,8 +71,9 @@ REGION_LABELS = {
 }
 
 BASE = Path(__file__).resolve().parents[1]
-FLOOD_FILE = BASE / "data/BetterGov/Flood_Control/bettergov_flood_control_projects.parquet"
-DPWH_FILE = BASE / "data/BetterGov/DPWH_Projects/dpwh_contracts_2016_2026.parquet"
+DATA_ROOT = Path(os.environ.get("TATAG_PONDO_DATA_DIR", BASE / "data"))
+FLOOD_FILE = DATA_ROOT / "BetterGov/Flood_Control/bettergov_flood_control_projects.parquet"
+DPWH_FILE = DATA_ROOT / "BetterGov/DPWH_Projects/dpwh_contracts_2016_2026.parquet"
 DPWH_SNAPSHOT_DATE = "2025-11-29"
 DEFAULT_THRESHOLD_DAYS = 90
 MIN_PRICE_PEERS = 30
@@ -115,6 +120,27 @@ class FloodQuery(BaseModel):
     q: str = Field(default="", max_length=120)
     sort: Literal["variance_days", "award_ratio", "contract_cost", "contract_id"] = "variance_days"
     page: int = Field(default=1, ge=1)
+
+
+class FloodRegionMapQuery(BaseModel):
+    threshold_days: int = Field(default=DEFAULT_THRESHOLD_DAYS, ge=15, le=365)
+    region: str = ""
+    office: str = ""
+    year: int | None = None
+    typeof_work: str = ""
+    reason: Literal["all", "flagged", "both", "schedule", "price", "unassessable"] = "all"
+    q: str = Field(default="", max_length=120)
+
+
+class ActivePortfolioQuery(BaseModel):
+    year: int | None = None
+    status: str = ""
+    region: str = ""
+    office: str = ""
+    q: str = Field(default="", max_length=120)
+    negative_progress_only: bool = False
+    page: int = Field(default=1, ge=1)
+    page_size: int = Field(default=25, ge=10, le=100)
 
 
 def _py(value):
@@ -223,6 +249,7 @@ class FloodContracts:
     def __init__(self, flood_file: Path = FLOOD_FILE, dpwh_file: Path = DPWH_FILE):
         self.flood_file = flood_file
         self.dpwh_file = dpwh_file
+        self._region_map_cache: OrderedDict[tuple, dict] = OrderedDict()
 
     @cached_property
     def _dataset(self) -> dict:
@@ -231,31 +258,51 @@ class FloodContracts:
         read_cols = [c for c in DPWH_COLUMNS if c in dpwh_schema_cols]
         if "infra_sector" in dpwh_schema_cols:
             read_cols.append("infra_sector")
-        dpwh = pd.read_parquet(self.dpwh_file, columns=read_cols)
 
-        # Build regional DPWH sector mix & completion panel across FY2021-2024
-        dpwh_sector_panel = pd.DataFrame()
-        if {"region", "fiscal_year", "budget_php", "status", "infra_sector"}.issubset(dpwh.columns):
-            dp = dpwh[dpwh["fiscal_year"].between(PILOT_YEARS[0], PILOT_YEARS[1])].copy()
-            # Map NIR provinces to match the 16 flood-control DPWH regions
-            nir_occ = dp["province_norm"].isin(["Negros Occidental", "Bacolod City"])
-            nir_ori = dp["province_norm"].isin(["Negros Oriental", "Siquijor"])
-            dp.loc[dp["region"].eq("NIR") & nir_occ, "region"] = "Region VI"
-            dp.loc[dp["region"].eq("NIR") & nir_ori, "region"] = "Region VII"
-            dp["is_completed"] = dp["status"].eq("Completed").astype("int64")
-            dp["is_ongoing"] = dp["status"].eq("On-Going").astype("int64")
-            dp["is_terminated"] = dp["status"].eq("Terminated").astype("int64")
-            dp["sector"] = dp["infra_sector"].fillna("Other Infrastructure")
-            dpwh_sector_panel = (
-                dp.groupby(["region", "fiscal_year", "sector"], as_index=False)
-                .agg(
-                    contracts=("contract_id", "count"),
-                    budget_php=("budget_php", "sum"),
-                    completed=("is_completed", "sum"),
-                    ongoing=("is_ongoing", "sum"),
-                    terminated=("is_terminated", "sum"),
-                )
-            )
+        dpwh_path = str(self.dpwh_file)
+        paid_expr = "amount_paid_php" if "amount_paid_php" in dpwh_schema_cols else "0"
+        with duckdb.connect() as db:
+            dpwh_total_rows, dpwh_nonzero_paid = db.execute(
+                f"SELECT COUNT(*)::BIGINT, COUNT(*) FILTER (WHERE COALESCE({paid_expr}, 0) <> 0)::BIGINT "
+                "FROM read_parquet(?)",
+                [dpwh_path],
+            ).fetchone()
+
+            if {"region", "fiscal_year", "budget_php", "status", "infra_sector", "province_norm"}.issubset(dpwh_schema_cols):
+                dpwh_sector_panel = db.execute(
+                    """
+                    SELECT
+                        CASE
+                            WHEN region = 'NIR' AND province_norm IN ('Negros Occidental', 'Bacolod City') THEN 'Region VI'
+                            WHEN region = 'NIR' AND province_norm IN ('Negros Oriental', 'Siquijor') THEN 'Region VII'
+                            ELSE region
+                        END AS region,
+                        fiscal_year,
+                        COALESCE(infra_sector, 'Other Infrastructure') AS sector,
+                        COUNT(*)::BIGINT AS contracts,
+                        SUM(budget_php) AS budget_php,
+                        SUM(CASE WHEN status = 'Completed' THEN 1 ELSE 0 END)::BIGINT AS completed,
+                        SUM(CASE WHEN status = 'On-Going' THEN 1 ELSE 0 END)::BIGINT AS ongoing,
+                        SUM(CASE WHEN status = 'Terminated' THEN 1 ELSE 0 END)::BIGINT AS terminated
+                    FROM read_parquet(?)
+                    WHERE fiscal_year BETWEEN ? AND ?
+                    GROUP BY 1, 2, 3
+                    """,
+                    [dpwh_path, PILOT_YEARS[0], PILOT_YEARS[1]],
+                ).fetchdf()
+            else:
+                dpwh_sector_panel = pd.DataFrame()
+
+            select_cols = ", ".join(f'd."{c}"' for c in read_cols)
+            db.register("fc_ids", fc[["contract_id"]].dropna().drop_duplicates())
+            candidates = db.execute(
+                f"""
+                SELECT {select_cols}
+                FROM read_parquet(?) AS d
+                JOIN fc_ids AS f ON d.contract_id = f.contract_id
+                """,
+                [dpwh_path],
+            ).fetchdf()
 
         # Count flood rows per contract across the FULL extract before pilot filtering,
         # matching analysis/flood_contract_review.sql exactly.
@@ -270,7 +317,6 @@ class FloodContracts:
             all_snap.max().strftime("%Y-%m-%d") if pd.notna(all_snap.max()) else "2025-08-04"
         )
 
-        candidates = dpwh[dpwh["contract_id"].notna() & dpwh["contract_id"].isin(fc["contract_id"])]
         duplicate = candidates["contract_id"].duplicated(keep=False)
         ambiguous_ids = set(candidates.loc[duplicate, "contract_id"])
         dpwh_sub = candidates.loc[~duplicate]
@@ -314,6 +360,7 @@ class FloodContracts:
             .agg(
                 peer_contracts="count",
                 peer_q1=lambda s: s.quantile(0.25),
+                peer_median=lambda s: s.quantile(0.50),
                 peer_q3=lambda s: s.quantile(0.75),
             )
             .reset_index()
@@ -324,7 +371,7 @@ class FloodContracts:
             np.nan,
         )
         pilot = pilot.merge(peers, on="typeof_work", how="left")
-        pilot.loc[pilot["award_ratio"].isna(), ["peer_contracts", "peer_q1", "peer_q3", "upper_fence"]] = np.nan
+        pilot.loc[pilot["award_ratio"].isna(), ["peer_contracts", "peer_q1", "peer_median", "peer_q3", "upper_fence"]] = np.nan
         pilot["price_flag_row"] = (
             pilot["award_ratio"].notna()
             & pilot["upper_fence"].notna()
@@ -352,6 +399,7 @@ class FloodContracts:
                 "award_to_abc": grouped["award_ratio"].max(),
                 "peer_fence": grouped["upper_fence"].max(),
                 "peer_q1": grouped["peer_q1"].max(),
+                "peer_median": grouped["peer_median"].max(),
                 "peer_q3": grouped["peer_q3"].max(),
                 "price_peer_count": grouped["peer_contracts"].max(),
                 "price_review": grouped["price_flag_row"].any(),
@@ -492,8 +540,8 @@ class FloodContracts:
             "pilot_rows": int(len(pilot)),
             "pilot_contracts": int(len(contracts)),
             "pilot_years": f"FY{PILOT_YEARS[0]}–FY{PILOT_YEARS[1]}",
-            "dpwh_total_rows": int(len(dpwh)),
-            "dpwh_nonzero_paid": int((dpwh["amount_paid_php"].fillna(0) != 0).sum()),
+            "dpwh_total_rows": int(dpwh_total_rows),
+            "dpwh_nonzero_paid": int(dpwh_nonzero_paid),
             "dpwh_matched_contracts": int(dpwh_sub["contract_id"].nunique()),
             "dpwh_ambiguous_ids": sorted(ambiguous_ids),
             "flood_valid_coords": int(fc["has_valid_coords"].fillna(0).sum()),
@@ -536,6 +584,7 @@ class FloodContracts:
         out["schedule_review"] = sched_flag
         out["flagged_any"] = sched_flag | price_flag
         out["flagged_both"] = sched_flag & price_flag
+        out["above_abc"] = out["award_to_abc"].notna() & (out["award_to_abc"] > 1.0)
         return out
 
     def _summary(self, scoped: pd.DataFrame, threshold_days: int) -> dict:
@@ -546,6 +595,7 @@ class FloodContracts:
         sched_elig = scoped["schedule_eligible"]
         price_elig = scoped["price_eligible"]
         both_assessed = sched_elig & price_elig
+        above_abc = scoped["award_to_abc"].notna() & (scoped["award_to_abc"] > 1.0)
         cohort = {
             "schedule_only": int((sched_flag & ~price_flag).sum()),
             "price_only": int((~sched_flag & price_flag).sum()),
@@ -563,6 +613,7 @@ class FloodContracts:
             "price_eligible": int(price_elig.sum()),
             "price_flagged": int(price_flag.sum()),
             "price_unassessable": int((~price_elig).sum()),
+            "above_abc_count": int(above_abc.sum()),
             "flagged_any": int(flagged_any.sum()),
             "flagged_both": cohort["both"],
             "flagged_schedule_only": cohort["schedule_only"],
@@ -721,9 +772,28 @@ class FloodContracts:
             for region, coords in grouped.items()
         }
 
-    def region_map_payload(self, q: FloodQuery) -> dict:
+    def region_map_payload(self, q: FloodRegionMapQuery) -> dict:
         ds = self._dataset
+        cache_key = (
+            id(ds["contracts"]),
+            q.threshold_days,
+            q.region,
+            q.office,
+            q.year,
+            q.typeof_work,
+            q.reason,
+            q.q.strip(),
+        )
+        cached = self._region_map_cache.get(cache_key)
+        if cached is not None:
+            self._region_map_cache.move_to_end(cache_key)
+            return cached
+
         scoped = ds["contracts"]
+        if q.region:
+            scoped = scoped[scoped["region"] == q.region]
+        if q.office:
+            scoped = scoped[scoped["implementing_office"] == q.office]
         if q.year is not None:
             scoped = scoped[scoped["fiscal_year"] == q.year]
         memberships = ds["work_types"]
@@ -734,13 +804,38 @@ class FloodContracts:
             scoped = scoped[scoped["contract_id"].isin(matching_ids)]
 
         scoped = self._with_flags(scoped, q.threshold_days)
+        if q.reason == "flagged":
+            scoped = scoped[scoped["flagged_any"]]
+        elif q.reason == "both":
+            scoped = scoped[scoped["flagged_both"]]
+        elif q.reason == "schedule":
+            scoped = scoped[scoped["schedule_review"]]
+        elif q.reason == "price":
+            scoped = scoped[scoped["price_review"]]
+        elif q.reason == "unassessable":
+            scoped = scoped[~scoped["schedule_eligible"] | ~scoped["price_eligible"]]
+
+        needle = q.q.strip()
+        if needle:
+            mask = pd.Series(False, index=scoped.index)
+            for col in (
+                "contract_id",
+                "project_description",
+                "municipality",
+                "province",
+                "implementing_office",
+                "contractor",
+            ):
+                mask = mask | scoped[col].fillna("").str.contains(needle, case=False, regex=False)
+            scoped = scoped[mask]
+
         total_national_cost = float(scoped["contract_cost"].fillna(0).sum())
         total_national_abc = float(scoped["abc"].fillna(0).sum())
         total_national_contracts = int(len(scoped))
         total_flagged = int(scoped["flagged_any"].sum())
         total_flagged_cost = float(scoped.loc[scoped["flagged_any"], "contract_cost"].fillna(0).sum())
 
-        wt_scoped = memberships if not q.typeof_work else memberships[memberships["contract_id"].isin(scoped["contract_id"])]
+        wt_scoped = memberships[memberships["contract_id"].isin(scoped["contract_id"])]
         wt_joined = wt_scoped.merge(
             scoped[["contract_id", "region", "contract_cost", "flagged_any"]],
             on="contract_id",
@@ -793,7 +888,8 @@ class FloodContracts:
         regions_summary = []
         features = []
         geoms = self._region_geometries
-        for region in ds["all_regions"]:
+        active_regions = [q.region] if q.region and q.region in ds["all_regions"] else ds["all_regions"]
+        for region in active_regions:
             reg_df = scoped[scoped["region"] == region]
             reg_cost = float(reg_df["contract_cost"].fillna(0).sum())
             reg_abc = float(reg_df["abc"].fillna(0).sum())
@@ -857,9 +953,10 @@ class FloodContracts:
                 })
 
         regions_summary.sort(key=lambda r: (-r["total_cost"], -r["total_contracts"], r["region"]))
-        nat_dpwh = _dpwh_context(dp_panel[dp_panel["region"].isin(ds["all_regions"])]) if not dp_panel.empty else None
-        return {
+        nat_dpwh = _dpwh_context(dp_panel[dp_panel["region"].isin(active_regions)]) if not dp_panel.empty else None
+        payload = {
             "threshold_days": q.threshold_days,
+            "applied_filters": q.model_dump(),
             "national_summary": {
                 "total_contracts": total_national_contracts,
                 "total_cost": round(total_national_cost, 2),
@@ -878,6 +975,10 @@ class FloodContracts:
             "options": {"years": ds["all_years"], "work_types": work_types},
             "geojson": {"type": "FeatureCollection", "features": features},
         }
+        self._region_map_cache[cache_key] = payload
+        if len(self._region_map_cache) > 32:
+            self._region_map_cache.popitem(last=False)
+        return payload
 
     def list_payload(self, q: FloodQuery) -> dict:
         filtered, meta = self.matching(q)
@@ -909,6 +1010,7 @@ class FloodContracts:
             "price_ineligible_reason",
             "flagged_any",
             "flagged_both",
+            "above_abc",
             "signal",
         ]
         rows = _df_records(filtered.iloc[start : start + PAGE_SIZE][cols])
@@ -987,12 +1089,14 @@ class FloodContracts:
             both_flag = s_flag & p_flag
             flagged_cost = float(scoped.loc[any_flag, "contract_cost"].sum(skipna=True))
             total_cost = float(scoped["contract_cost"].sum(skipna=True))
+            above_abc_cnt = int((scoped["award_to_abc"].notna() & (scoped["award_to_abc"] > 1.0)).sum())
             return {
                 "total_contracts": int(len(scoped)),
                 "flagged_any": int(any_flag.sum()),
                 "schedule_flagged": int(s_flag.sum()),
                 "price_flagged": int(p_flag.sum()),
                 "flagged_both": int(both_flag.sum()),
+                "above_abc_count": above_abc_cnt,
                 "total_flagged_cost": round(flagged_cost, 2),
                 "total_portfolio_cost": round(total_cost, 2),
                 "flagged_cost_share_pct": round(100.0 * flagged_cost / total_cost, 2) if total_cost > 0 else 0.0,
@@ -1160,9 +1264,17 @@ class FloodContracts:
                 "award_ratio_pct": None if row["award_to_abc"] is None else row["award_to_abc"] * 100,
                 "peer_fence_pct": None if row["peer_fence"] is None else row["peer_fence"] * 100,
                 "peer_q1_pct": None if row["peer_q1"] is None else row["peer_q1"] * 100,
+                "peer_median_pct": None if row.get("peer_median") is None else row["peer_median"] * 100,
                 "peer_q3_pct": None if row["peer_q3"] is None else row["peer_q3"] * 100,
                 "peer_count": row["price_peer_count"],
                 "typeof_work": row["typeof_work"],
+                "above_abc": bool(row["award_to_abc"] is not None and row["award_to_abc"] > 1.0),
+                "above_abc_note": (
+                    "Recorded contract cost exceeds posted ABC (>100%). Under RA 9184 §31 / RA 12009, "
+                    "awards cannot exceed ABC at bidding; verify approved variation orders or component-cost attribution."
+                    if row["award_to_abc"] is not None and row["award_to_abc"] > 1.0
+                    else None
+                ),
                 "ineligible_reason": row["price_ineligible_reason"],
             },
             "components": components,
@@ -1217,8 +1329,24 @@ def export_flood_contracts(request: Request, q: Annotated[FloodQuery, Query()]):
 
 
 @router.get("/regions-map")
-def get_flood_regions_map(request: Request, q: Annotated[FloodQuery, Query()]):
+def get_flood_regions_map(request: Request, q: Annotated[FloodRegionMapQuery, Query()]):
     return get_flood_contracts(request).region_map_payload(q)
+
+
+@router.get("/active-portfolio")
+def get_active_dpwh_portfolio(request: Request, q: Annotated[ActivePortfolioQuery, Query()]):
+    fc = get_flood_contracts(request)
+    return query_active_dpwh_flood_portfolio(
+        fc.dpwh_file,
+        year=q.year,
+        status=q.status,
+        region=q.region,
+        office=q.office,
+        q=q.q,
+        negative_progress_only=q.negative_progress_only,
+        page=q.page,
+        page_size=q.page_size,
+    )
 
 
 @router.get("/{contract_id}")

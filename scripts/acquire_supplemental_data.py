@@ -178,7 +178,16 @@ def population_snapshot(panels, parquet, csv):
     by_code = lgu.set_index("psgc").to_dict("index")
     for code, expected in {"0702200000": 3400522, "0730600000": 965332, "0102800000": 618850}.items():
         assert by_code[code]["population_2024"] == expected
-    nta = pd.read_parquet(BASE / "NTA/allotments.parquet", columns=["id", "psgc", "mapped", "kind"])
+    nta_base = BASE / "NTA"
+    current_marker = nta_base / "CURRENT"
+    if current_marker.is_file():
+        generation = current_marker.read_text(encoding="ascii").strip()
+        if not generation.startswith("snapshot-") or Path(generation).name != generation:
+            raise ValueError("Invalid Budget Flow snapshot reference.")
+        nta_dir = nta_base / generation
+    else:
+        nta_dir = nta_base
+    nta = pd.read_parquet(nta_dir / "allotments.parquet", columns=["id", "psgc", "mapped", "kind"])
     nta = nta[nta.mapped & nta.psgc.notna() & nta.kind.isin(TYPES)]
     assert nta.psgc.is_unique and nta.id.is_unique
     boundaries = nta.set_index("psgc").id.to_dict()
@@ -539,7 +548,7 @@ def registry_snapshot(panels, population, awards, procurement, dpwh, ambiguous, 
         ],
         "reproducibility": {
             "acquisition_command": "PYTHONDONTWRITEBYTECODE=1 .venv/bin/python scripts/acquire_supplemental_data.py",
-            "build_command": "cd frontend && bun install --frozen-lockfile && bun run build",
+            "build_command": "cd frontend && pnpm install --frozen-lockfile && pnpm run build",
             "offline_ready": True,
         },
         "organizer_disclosures": {
@@ -576,18 +585,42 @@ def main():
     derived.mkdir(exist_ok=True)
     with TemporaryDirectory(dir=EXTERNAL) as staging:
         staging = Path(staging)
+        staging_derived = staging / "derived"
+        staging_derived.mkdir()
         tables = {
             "lgu_population.parquet": pa.Table.from_pandas(population, preserve_index=False),
             "philgeps_pilot_awards.parquet": awards,
             "dpwh_cross_source.parquet": pa.Table.from_pandas(dpwh, preserve_index=False),
         }
         for name, table in tables.items():
-            pq.write_table(table, staging / name, compression="zstd")
-        (staging / "philgeps_pilot_summary.json").write_text(
+            pq.write_table(table, staging_derived / name, compression="zstd")
+        (staging_derived / "philgeps_pilot_summary.json").write_text(
             json.dumps(procurement, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         (staging / "registry.json").write_text(json.dumps(registry, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-        for file in sorted(staging.iterdir()):
-            file.replace((EXTERNAL if file.name == "registry.json" else derived) / file.name)
+
+        import hashlib
+        hasher = hashlib.sha256()
+        for rel in (
+            "derived/lgu_population.parquet",
+            "derived/philgeps_pilot_awards.parquet",
+            "derived/dpwh_cross_source.parquet",
+            "derived/philgeps_pilot_summary.json",
+            "registry.json",
+        ):
+            hasher.update((staging / rel).read_bytes())
+        generation = "snapshot-" + hasher.hexdigest()
+        snapshot_dir = EXTERNAL / generation
+        if not snapshot_dir.exists():
+            import shutil
+            shutil.copytree(staging, snapshot_dir)
+        marker = EXTERNAL / "CURRENT.part"
+        marker.write_text(generation, encoding="ascii")
+        marker.replace(EXTERNAL / "CURRENT")
+
+        # Keep flat files synchronized for scripts/tests reading data/external/derived directly.
+        for file in sorted(staging_derived.iterdir()):
+            file.replace(derived / file.name)
+        (staging / "registry.json").replace(EXTERNAL / "registry.json")
     print(json.dumps(registry["join_summary"], indent=2))
 
 
