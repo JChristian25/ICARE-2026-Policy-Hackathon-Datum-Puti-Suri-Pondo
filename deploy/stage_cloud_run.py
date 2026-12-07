@@ -27,13 +27,21 @@ SNAPSHOTS = (
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("destination", type=Path, help="A new directory for the upload")
-    destination = parser.parse_args().destination.resolve()
+    parser.add_argument(
+        "--data-mode",
+        choices=("bundled", "external"),
+        default="bundled",
+        help="Include Parquet/JSON data snapshots in image (bundled) or mount externally via TATAG_PONDO_DATA_DIR (external)",
+    )
+    args = parser.parse_args()
+    destination = args.destination.resolve()
     if destination.exists():
         parser.error("the destination must be a new directory")
 
-    for snapshot in SNAPSHOTS:
-        if not (ROOT / snapshot).is_file():
-            parser.error(f"missing runtime file: {snapshot}")
+    if args.data_mode == "bundled":
+        for snapshot in SNAPSHOTS:
+            if not (ROOT / snapshot).is_file():
+                parser.error(f"missing runtime file: {snapshot}")
 
     frontend = ROOT / "frontend"
     subprocess.run(["pnpm", "install", "--frozen-lockfile", "--prod=false"], cwd=frontend, check=True)
@@ -45,10 +53,11 @@ def main():
     for source in (ROOT / "suri_pondo").glob("*.py"):
         shutil.copy2(source, destination / "suri_pondo" / source.name)
 
-    for relative_path in SNAPSHOTS:
-        target = destination / relative_path
-        target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(ROOT / relative_path, target)
+    if args.data_mode == "bundled":
+        for relative_path in SNAPSHOTS:
+            target = destination / relative_path
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(ROOT / relative_path, target)
 
     requirements = (ROOT / "requirements.txt").read_bytes()
     encoding = "utf-16" if requirements.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)) else "utf-8-sig"

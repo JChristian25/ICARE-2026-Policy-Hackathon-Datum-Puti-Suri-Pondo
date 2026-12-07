@@ -1,7 +1,9 @@
 
-# Ignore data consolidation scripts except reproducible PDSS acquisition CLI
-scripts/
+# Ignore data consolidation scripts except reproducible PDSS acquisition CLIs
+scripts/*
 !scripts/acquire_supplemental_data.py
+!scripts/ingest_quarterly_ldrrmf.py
+!scripts/sync_agency_feeds.py
 
 # Ignore raw source archives (reproducible via scripts/)
 data/**/raw/

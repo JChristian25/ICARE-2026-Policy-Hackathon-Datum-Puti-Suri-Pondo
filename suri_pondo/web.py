@@ -1,19 +1,25 @@
 """Locally served Suri-Pondo policy review workspace."""
+from collections import Counter
 from contextlib import asynccontextmanager
 from decimal import Decimal
 import json
+import os
 from pathlib import Path
 from typing import Annotated, Literal
 
 import pandas as pd
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
+from starlette.middleware.gzip import GZipMiddleware
 
 from .budget_flow import router as budget_flow_router, shared_budget_flow
+from .connectors import load_aip_registry
+from .docket_store import configured_docket_db, router as docket_router
 from .flood_contracts import router as flood_contracts_router, shared_flood_contracts
-from .panels import AMOUNTS, CLEAR, GROUPS, KEY, MEETS, UNABLE, Panels, ratio
+from .panels import AMOUNTS, CLEAR, GROUPS, KEY, MEETS, UNABLE, Panels, program_below, ratio
+from .quarterly import configured_quarterly_path, quarterly_status, screen_quarterly
 from .supplemental import (
     HAZARD_NOTE, MAP_SOURCE, PER_RESIDENT, RANK_BASES, explore_frame, prompts, shared_supplemental,
 )
@@ -32,8 +38,39 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="TATAG-PONDO", lifespan=lifespan)
+app.add_middleware(GZipMiddleware, minimum_size=1024)
+
+
+@app.middleware("http")
+async def cache_headers(request: Request, call_next):
+    response = await call_next(request)
+    path = request.url.path
+    if "cache-control" not in response.headers:
+        if path.startswith("/assets/"):
+            response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        elif path.startswith("/api/dockets") or path == "/api/health":
+            response.headers["Cache-Control"] = "no-store"
+        elif request.method == "GET" and path.startswith("/api/") and response.status_code == 200:
+            response.headers["Cache-Control"] = "public, max-age=300"
+    return response
+
+
 app.include_router(budget_flow_router)
 app.include_router(flood_contracts_router)
+app.include_router(docket_router)
+
+
+@app.get("/api/health")
+def health():
+    panels = getattr(app.state, "panels", None)
+    return {
+        "status": "ok",
+        "periods": len(panels.periods) if panels is not None else 0,
+        "dockets_enabled": configured_docket_db() is not None,
+        "quarterly_configured": configured_quarterly_path() is not None,
+        "hazards_configured": bool(os.environ.get("TATAG_PONDO_HAZARD_PATH", "").strip()),
+        "aip_configured": bool(os.environ.get("TATAG_PONDO_AIP_PATH", "").strip()),
+    }
 
 
 def records(frame):
@@ -50,6 +87,52 @@ def page_of(frame, page, page_size=PAGE_SIZE):
     page = min(page, max(1, (len(frame) + page_size - 1) // page_size))
     start = (page - 1) * page_size
     return {"page": page, "page_size": page_size, "rows": records(frame.iloc[start:start + page_size])}
+
+
+def triage_tier(row) -> str:
+    result = row.get("Result")
+    if result == UNABLE:
+        return "Tier 3 · Data/Identity Verification"
+    flagged = (
+        bool(row.get("scenario_meets"))
+        if "scenario_meets" in row and row.get("scenario_meets") is not None
+        else (result == MEETS)
+    )
+    if not flagged:
+        return "Routine Monitoring"
+    gap_php = row.get("Program gap (PHP)") or 0.0
+    gap_ari = row.get("Gap / ARI (%)") or 0.0
+    gap_res = row.get(PER_RESIDENT[0]) or 0.0
+    if gap_php >= 50_000_000 or gap_ari >= 5.0 or gap_res >= 500:
+        return "Tier 1 · Formal Hearing"
+    return "Tier 2 · Desk Reconciliation"
+
+
+def _deduped_population(df: pd.DataFrame) -> tuple[int, int, int]:
+    """Deduplicate provincial population against component cities and municipalities (excluding HUCs/ICCs)."""
+    if df.empty or "population" not in df.columns:
+        return 0, 0, 0
+    pops = df["population"].fillna(0)
+    raw_total = int(pops.sum())
+    if "psgc" not in df.columns:
+        return raw_total, raw_total, 0
+    prov_prefixes = {
+        str(p)[:5]
+        for p in df.loc[df["LGU TYPE"].eq("Province"), "psgc"].dropna()
+        if len(str(p)) == 10
+    }
+    if not prov_prefixes:
+        return raw_total, raw_total, 0
+    city_classes = df["city_class"] if "city_class" in df.columns else pd.Series(None, index=df.index)
+    overlap = (
+        df["LGU TYPE"].isin(["Municipality", "City"])
+        & ~city_classes.isin(["HUC", "ICC"]).fillna(False)
+        & df["psgc"].notna()
+        & df["psgc"].astype(str).str.len().eq(10)
+        & df["psgc"].astype(str).str[:5].isin(prov_prefixes)
+    )
+    overlap_pop = int(pops.loc[overlap].sum())
+    return raw_total - overlap_pop, raw_total, overlap_pop
 
 
 def csv_download(frame, name):
@@ -89,6 +172,10 @@ class AgendaQuery(ExploreScope):
 
 class MapQuery(ExploreScope):
     layer: str = "screening"
+    result: str = ""
+    decline: bool = False
+    q: str = ""
+    bbox: str = ""
 
 
 def scoped_explore(q):
@@ -218,6 +305,7 @@ def overview(year: int = 2024, threshold: int = 50):
             "top_cases_by_basis": top_cases,
             "population_coverage": shared_supplemental().coverage(enriched),
             "spelling_splits": panels.splits[year],
+            "data_quality_summary": panels.data_quality_summary(year),
             "trend": trend,
             "changes": records(changes.sort_values(["LGU NAME", "PROVINCE", "REGION", "LGU TYPE"]))}
 
@@ -257,7 +345,10 @@ def search_lgus(q: str = "", year: int = 2024):
 @app.get("/api/agenda")
 def agenda(q: Annotated[AgendaQuery, Query()]):
     frame, meta = agenda_data(q)
-    return {**meta, **page_of(frame, q.page, q.page_size), "total": len(frame), "matched_rows": len(frame)}
+    paged = page_of(frame, q.page, q.page_size)
+    for row in paged["rows"]:
+        row["triage_tier"] = triage_tier(row)
+    return {**meta, **paged, "total": len(frame), "matched_rows": len(frame)}
 
 
 @app.get("/api/agenda.csv")
@@ -397,7 +488,8 @@ def fiscal_brief(year, key, selected):
     return {"year": year, "key": key, "row": selected, "result": result, "reason": selected["Reason"],
             "population_context": supplemental.population_context(key, selected),
             "procurement_context": procurement,
-            "hazard_context": {"status": "unavailable", "note": HAZARD_NOTE},
+            "hazard_context": supplemental.hazard_context(selected["psgc"]),
+            "data_quality_signals": panels.data_quality_signals(year, key),
             "structured_questions": prompts("fiscal-question", "Fiscal screening", [short_question])
             + prompts("procurement-question", "Procurement", procurement["documentary_questions"]),
             "structured_requests": prompts("fiscal-record", "Fiscal records", [request or
@@ -443,27 +535,88 @@ def brief(id: str):
     }
 
 
+def _geom_intersects_bbox(geometry: dict, bounds: tuple[float, float, float, float]) -> bool:
+    rings = (
+        geometry["coordinates"]
+        if geometry["type"] == "Polygon"
+        else [ring for poly in geometry["coordinates"] for ring in poly]
+    )
+    bminx, bminy, bmaxx, bmaxy = bounds
+    minx = miny = float("inf")
+    maxx = maxy = float("-inf")
+    for ring in rings:
+        for x, y in ring:
+            if x < minx:
+                minx = x
+            if x > maxx:
+                maxx = x
+            if y < miny:
+                miny = y
+            if y > maxy:
+                maxy = y
+    return not (maxx < bminx or minx > bmaxx or maxy < bminy or miny > bmaxy)
+
+
 @app.get("/api/explore/map")
 def explore_map(q: Annotated[MapQuery, Query()]):
+    panels = app.state.panels
     frame, _ = scoped_explore(q)
-    boundaries = shared_supplemental().boundaries
+    declines = decline_mask(panels, q.year, frame)
+    frame = frame.assign(decline=declines)
+    if q.decline:
+        frame = frame[frame["decline"]]
+    elif q.result and q.result not in ("All results", "All", ""):
+        if q.result not in (MEETS, CLEAR, UNABLE, "Assessable"):
+            raise HTTPException(422, "Unknown screening result.")
+        if q.result == MEETS:
+            frame = frame[frame.scenario_meets.eq(True)]
+        elif q.result == CLEAR:
+            frame = frame[frame.scenario_meets.eq(False)]
+        elif q.result == UNABLE:
+            frame = frame[frame.Result.eq(UNABLE)]
+        elif q.result == "Assessable":
+            frame = frame[frame.Result.ne(UNABLE)]
+    needle = q.q.strip()
+    if needle:
+        mask = (
+            frame["LGU NAME"].str.contains(needle, case=False, regex=False, na=False)
+            | frame["PROVINCE"].str.contains(needle, case=False, regex=False, na=False)
+        )
+        frame = frame[mask]
+
+    bounds = None
+    if q.bbox:
+        try:
+            parts = [float(p) for p in q.bbox.split(",")]
+            if len(parts) != 4 or parts[0] > parts[2] or parts[1] > parts[3]:
+                raise ValueError
+            bounds = (parts[0], parts[1], parts[2], parts[3])
+        except ValueError:
+            raise HTTPException(422, "Invalid bbox parameter; expected minLon,minLat,maxLon,maxLat.") from None
+
+    supplemental = shared_supplemental()
     features, unmapped = [], []
     props = {
         "case_id": "case_id", "boundary_id": "boundary_id", "psgc": "psgc",
         "name": "LGU NAME", "province": "PROVINCE", "region": "REGION", "lgu_type": "LGU TYPE", "result": "Result",
-        "scenario_meets": "scenario_meets", "earlier_pct": "Earlier %", "latest_pct": "Latest %",
+        "scenario_meets": "scenario_meets", "decline": "decline", "earlier_pct": "Earlier %", "latest_pct": "Latest %",
         "program_gap_php": "Program gap (PHP)", "gap_ari_pct": "Gap / ARI (%)", "gap_per_resident_php": PER_RESIDENT[0],
         "population": "population", "population_year": "population_year", "population_vintage": "population_vintage",
         "has_procurement_pilot": "has_procurement_pilot",
     }
-    unmapped_fields = ("case_id", "name", "province", "region", "lgu_type", "result", "program_gap_php")
+    unmapped_fields = (
+        "case_id", "name", "province", "region", "lgu_type", "result",
+        "scenario_meets", "decline", "program_gap_php",
+    )
     for row in records(frame):
         properties = {field: row[column] for field, column in props.items()}
-        geometry = boundaries.get(row["boundary_id"])
-        if geometry is None:
+        parsed = supplemental.parsed_boundary(row["boundary_id"])
+        if parsed is None:
             unmapped.append({field: properties[field] for field in unmapped_fields})
         else:
-            features.append({"type": "Feature", "id": row["case_id"], "geometry": json.loads(geometry),
+            if bounds and not _geom_intersects_bbox(parsed, bounds):
+                continue
+            features.append({"type": "Feature", "id": row["case_id"], "geometry": parsed,
                              "properties": properties})
     return {
         "type": "FeatureCollection", "features": features, "year": q.year, "threshold": q.threshold,
@@ -629,20 +782,32 @@ def simulator(q: Annotated[SimulatorQuery, Query()]):
     if q.region and q.region != "All":
         enriched = enriched[enriched["REGION"] == q.region]
 
-    valid = enriched.loc[enriched.Result.ne(UNABLE)].copy()
+    single_year_recovered_count = 0
     if q.years_required == 2:
+        valid = enriched.loc[enriched.Result.ne(UNABLE)].copy()
         sim_mask = scenario_mask(panels, q.year, valid, q.threshold).astype(bool)
     else:
-        sim_mask = (
-            valid["Program expenditure (PHP)"].notna()
-            & valid["Program appropriation (PHP)"].notna()
-            & (valid["Program expenditure (PHP)"] * 100 < valid["Program appropriation (PHP)"] * q.threshold)
-        )
+        valid_latest_flags = []
+        below_flags = []
+        for row_result, key in zip(enriched["Result"], enriched[KEY].itertuples(index=False, name=None)):
+            filing, issue = panels.filing(q.year, key)
+            is_valid = not issue and filing is not None
+            valid_latest_flags.append(is_valid)
+            if is_valid:
+                below_flags.append(bool(program_below(filing, q.threshold)))
+                if row_result == UNABLE:
+                    single_year_recovered_count += 1
+            else:
+                below_flags.append(False)
+        valid_mask = pd.Series(valid_latest_flags, index=enriched.index, dtype=bool)
+        valid = enriched.loc[valid_mask].copy()
+        sim_mask = pd.Series(below_flags, index=enriched.index, dtype=bool).loc[valid.index]
 
     baseline_mask = valid.Result.eq(MEETS)
     flagged = valid.loc[sim_mask].copy()
+    flagged["scenario_meets"] = True
     total_flagged_gap = float(flagged["Program gap (PHP)"].fillna(0).sum())
-    total_flagged_pop = int(flagged["population"].fillna(0).sum())
+    total_flagged_pop, total_flagged_pop_raw, double_counted_pop = _deduped_population(flagged)
 
     basis_meta = [
         ("gap_php", "Largest reported gap (PHP)", "Program gap (PHP)"),
@@ -658,7 +823,7 @@ def simulator(q: Annotated[SimulatorQuery, Query()]):
     for bid, label, _ in basis_meta:
         top_df = ordered_by_basis[bid].head(q.capacity)
         gap_cov = float(top_df["Program gap (PHP)"].fillna(0).sum())
-        pop_cov = int(top_df["population"].fillna(0).sum())
+        pop_cov, pop_cov_raw, pop_cov_overlap = _deduped_population(top_df)
         basis_comparison.append({
             "basis": bid,
             "label": label,
@@ -666,6 +831,8 @@ def simulator(q: Annotated[SimulatorQuery, Query()]):
             "gap_covered_php": round(gap_cov, 2),
             "gap_coverage_pct": round(100.0 * gap_cov / total_flagged_gap, 2) if total_flagged_gap > 0 else 0.0,
             "population_covered": pop_cov,
+            "population_covered_raw": pop_cov_raw,
+            "population_overlap_removed": pop_cov_overlap,
             "population_coverage_pct": round(100.0 * pop_cov / total_flagged_pop, 2) if total_flagged_pop > 0 else 0.0,
         })
 
@@ -706,32 +873,33 @@ def simulator(q: Annotated[SimulatorQuery, Query()]):
     p_app = top_preview["Program appropriation (PHP)"].fillna(0.0)
     p_spent = top_preview["Program expenditure (PHP)"].fillna(0.0)
     top_preview["unlocked_php"] = (p_app * (q.target_utilization / 100.0) - p_spent).clip(lower=0.0)
+    top_queue_rows = records(
+        top_preview[
+            [
+                "case_id",
+                "REGION",
+                "PROVINCE",
+                "LGU NAME",
+                "LGU TYPE",
+                "Result",
+                "scenario_meets",
+                "Earlier %",
+                "Latest %",
+                "Program gap (PHP)",
+                "Gap / ARI (%)",
+                PER_RESIDENT[0],
+                "population",
+                "Program appropriation (PHP)",
+                "Program expenditure (PHP)",
+                "unlocked_php",
+            ]
+        ]
+    )
     top_queue = [
-        {"rank": idx, **row}
-        for idx, row in enumerate(
-            records(
-                top_preview[
-                    [
-                        "case_id",
-                        "REGION",
-                        "PROVINCE",
-                        "LGU NAME",
-                        "LGU TYPE",
-                        "Earlier %",
-                        "Latest %",
-                        "Program gap (PHP)",
-                        "Gap / ARI (%)",
-                        PER_RESIDENT[0],
-                        "population",
-                        "Program appropriation (PHP)",
-                        "Program expenditure (PHP)",
-                        "unlocked_php",
-                    ]
-                ]
-            ),
-            1,
-        )
+        {"rank": idx, "triage_tier": triage_tier(row), **row}
+        for idx, row in enumerate(top_queue_rows, 1)
     ]
+    triage_counts = Counter(triage_tier(row) for row in records(flagged))
 
     dpwh_sim = app.state.flood_contracts.simulate_cutoffs(
         threshold_days=q.threshold_days,
@@ -750,8 +918,12 @@ def simulator(q: Annotated[SimulatorQuery, Query()]):
             "assessable_count": int(len(valid)),
             "baseline_count": int(baseline_mask.sum()),
             "flagged_count": int(len(flagged)),
+            "single_year_recovered_count": single_year_recovered_count,
             "flagged_gap_php": round(total_flagged_gap, 2),
             "flagged_population": total_flagged_pop,
+            "flagged_population_raw": total_flagged_pop_raw,
+            "double_counted_population": double_counted_pop,
+            "triage_summary": dict(triage_counts),
             "basis_comparison": basis_comparison,
             "coverage_curve": coverage_curve,
             "top_queue": top_queue,
@@ -780,6 +952,71 @@ def simulator(q: Annotated[SimulatorQuery, Query()]):
             ],
         },
         "dpwh_simulation": dpwh_sim,
+    }
+
+
+@app.get("/api/continuity")
+def continuity(year: int = 2025, threshold: int = Query(default=50, ge=10, le=90)):
+    panels = app.state.panels
+    if year not in panels.periods:
+        raise HTTPException(422, "Choose a published review period.")
+    return shared_supplemental().continuity_screen(panels, year, threshold)
+
+
+@app.get("/api/quarterly/status")
+def api_quarterly_status():
+    return quarterly_status()
+
+
+@app.get("/api/quarterly/screen")
+def api_quarterly_screen(
+    year: int | None = None,
+    quarter: int | None = Query(default=None, ge=1, le=4),
+    region: str = "",
+    benchmark_pct: int | None = Query(default=None, ge=5, le=100),
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=25, ge=10, le=100),
+):
+    path = configured_quarterly_path()
+    if path is None:
+        return {
+            **quarterly_status(),
+            "total": 0,
+            "page": 1,
+            "page_size": page_size,
+            "summary": {
+                "total_lgus": 0,
+                "below_obligation_pace": 0,
+                "below_disbursement_pace": 0,
+                "cash_lag_cases": 0,
+            },
+            "rows": [],
+        }
+    return screen_quarterly(
+        path,
+        fiscal_year=year,
+        quarter=quarter,
+        region=region,
+        benchmark_pct=benchmark_pct,
+        page=page,
+        page_size=page_size,
+    )
+
+
+@app.get("/api/aip")
+def api_aip(year: int | None = None, lgu: str = "", region: str = ""):
+    programs = load_aip_registry()
+    if year is not None:
+        programs = [p for p in programs if p["year"] == year]
+    if region:
+        programs = [p for p in programs if p["region"].casefold() == region.strip().casefold()]
+    if lgu:
+        needle = lgu.strip().casefold()
+        programs = [p for p in programs if needle in p["lgu"].casefold()]
+    return {
+        "configured": bool(os.environ.get("TATAG_PONDO_AIP_PATH", "").strip()),
+        "count": len(programs),
+        "programs": programs,
     }
 
 
