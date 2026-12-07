@@ -115,8 +115,12 @@ interface SimulatorResponse {
     assessable_count: number;
     baseline_count: number;
     flagged_count: number;
+    single_year_recovered_count?: number;
     flagged_gap_php: number;
     flagged_population: number;
+    flagged_population_raw?: number;
+    double_counted_population?: number;
+    triage_summary?: Record<string, number>;
     basis_comparison: {
       basis: BasisId;
       label: string;
@@ -124,6 +128,8 @@ interface SimulatorResponse {
       gap_covered_php: number;
       gap_coverage_pct: number;
       population_covered: number;
+      population_covered_raw?: number;
+      population_overlap_removed?: number;
       population_coverage_pct: number;
     }[];
     coverage_curve: {
@@ -179,6 +185,7 @@ interface SimulatorResponse {
       schedule_flagged: number;
       price_flagged: number;
       flagged_both: number;
+      above_abc_count?: number;
       total_flagged_cost: number;
       total_portfolio_cost: number;
       flagged_cost_share_pct: number;
@@ -407,16 +414,24 @@ export default function Simulator() {
                       formatter={formatPct}
                     />
                   ),
-                  detail: `${formatPopulation(
-                    data.audit_capacity.basis_comparison.find((b) => b.basis === draft.basis)
-                      ?.population_covered,
-                    2024,
-                  )}`,
+                  detail: (() => {
+                    const activeBasis = data.audit_capacity.basis_comparison.find(
+                      (b) => b.basis === draft.basis,
+                    );
+                    const baseText = formatPopulation(activeBasis?.population_covered, 2024);
+                    const overlap = activeBasis?.population_overlap_removed ?? 0;
+                    return overlap > 0
+                      ? `${baseText} (deduped −${formatInt(overlap)})`
+                      : baseText;
+                  })(),
                 },
                 {
                   label: "Total flagged gap",
                   value: <AnimatedNumber value={data.audit_capacity.flagged_gap_php} formatter={formatCompactPhp} />,
-                  detail: `${draft.years_required}-year rule · <${draft.threshold}% spent`,
+                  detail:
+                    draft.years_required === 1 && (data.audit_capacity.single_year_recovered_count ?? 0) > 0
+                      ? `1-yr rule · <${draft.threshold}% (+${formatInt(data.audit_capacity.single_year_recovered_count)} single-yr filings)`
+                      : `${draft.years_required}-year rule · <${draft.threshold}% spent`,
                 },
               ]}
             />
@@ -555,6 +570,7 @@ export default function Simulator() {
                       <span className="sim-basis-sub">
                         <AnimatedNumber value={item.gap_covered_php} formatter={formatCompactPhp} /> ·{" "}
                         <AnimatedNumber value={item.population_coverage_pct} formatter={formatPct} /> residents
+                        {(item.population_overlap_removed ?? 0) > 0 ? " (deduped)" : ""}
                       </span>
                     </button>
                   ))}
@@ -770,7 +786,7 @@ export default function Simulator() {
                 <p className="sim-chart-note">
                   Each LGU below {draft.target_utilization}% contributes{" "}
                   <code>max(0, appropriation × {draft.target_utilization}% − expenditure)</code>{" "}
-                  in mobilized disaster-mitigation funds.
+                  in modeled paper-appropriation lift. Cash availability and obligated trust-fund balances require ledger reconciliation.
                 </p>
               </aside>
 
@@ -881,7 +897,10 @@ export default function Simulator() {
                 {
                   label: "Price outlier flags",
                   value: <AnimatedNumber value={data.dpwh_simulation.summary.price_flagged} formatter={formatInt} />,
-                  detail: `Award/ABC ≥ Q3 + ${draft.price_iqr_mult}×IQR`,
+                  detail:
+                    data.dpwh_simulation.summary.above_abc_count != null
+                      ? `≥ Q3 + ${draft.price_iqr_mult}×IQR (${formatInt(data.dpwh_simulation.summary.above_abc_count)} >100% ABC)`
+                      : `Award/ABC ≥ Q3 + ${draft.price_iqr_mult}×IQR`,
                 },
                 {
                   label: "Flagged contract exposure",

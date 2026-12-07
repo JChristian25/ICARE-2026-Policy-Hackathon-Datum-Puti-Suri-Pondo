@@ -67,6 +67,11 @@ export interface LguCaseBrief {
   population_context?: PopulationContext;
   procurement_context?: ProcurementContext;
   hazard_context?: HazardContext;
+  data_quality_signals?: {
+    exact_100_expenditure: boolean;
+    below_5pct_ari_proxy: boolean | null;
+    ldrrmf_ari_pct: number | null;
+  };
   structured_questions?: StructuredPrompt[];
   structured_requests?: StructuredPrompt[];
 }
@@ -755,6 +760,20 @@ function CaseBrief({ id }: { id: string }) {
       </section>
 
       {spelling_match && <IdentityNotice match={spelling_match} year={year} />}
+
+      {(brief.data_quality_signals?.exact_100_expenditure || brief.data_quality_signals?.below_5pct_ari_proxy) && (
+        <aside className="brief-split-callout brief-no-print" aria-label="Data-quality and statutory allocation checks">
+          <strong>Data-Quality &amp; Statutory Allocation Context</strong>
+          <p>
+            {brief.data_quality_signals.exact_100_expenditure && (
+              <>Reported 70% program expenditure matches appropriation within ₱0.02 (exact 100.0%). Verify whether full execution reflects actual disbursements or lump-sum trust transfers. </>
+            )}
+            {brief.data_quality_signals.below_5pct_ari_proxy && (
+              <>Reported FY{year} total LDRRMF appropriation is {formatPct(brief.data_quality_signals.ldrrmf_ari_pct, 2)} of actual ARI (indicative proxy below the 5% RA 10121 §21 floor; confirm against the approved estimated-revenue budget ordinance).</>
+            )}
+          </p>
+        </aside>
+      )}
 
       {(() => {
         const parseMoneyM = (val: Cell | undefined) => {

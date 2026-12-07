@@ -111,6 +111,8 @@ export interface ExploreRow {
   population_year?: number | null;
   population_vintage?: "same_year" | "cross_vintage" | "unavailable" | null;
   income_class?: string | null;
+  city_class?: string | null;
+  triage_tier?: string;
   "Program gap per resident (PHP)"?: number | null;
   "Appropriation per resident (PHP)"?: number | null;
   "Expenditure per resident (PHP)"?: number | null;
@@ -184,6 +186,7 @@ export interface ExploreMapProperties {
   lgu_type: string;
   result: string;
   scenario_meets?: boolean | null;
+  decline?: boolean;
   earlier_pct: number | null;
   latest_pct: number | null;
   program_gap_php: number | null;
@@ -216,6 +219,8 @@ export interface ExploreMapResponse {
     region: string;
     lgu_type: string;
     result: string;
+    scenario_meets?: boolean | null;
+    decline?: boolean;
     program_gap_php: number | null;
   }[];
   layer_meta: {

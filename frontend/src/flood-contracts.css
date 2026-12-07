@@ -671,6 +671,20 @@
   font-size: var(--text-meta);
 }
 
+.flood-queue-toolbar > input[type="search"] {
+  flex: 1 1 220px;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 36px;
+  padding: 5px 9px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  font: inherit;
+  font-size: var(--text-meta);
+}
+
 .flood-search,
 .flood-threshold {
   display: flex;

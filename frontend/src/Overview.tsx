@@ -76,6 +76,35 @@ interface Report {
   changes: Pick<ExploreRow, "case_id" | "LGU NAME" | "PROVINCE" | "Earlier %" | "Latest %">[];
 }
 
+interface ContinuityResponse {
+  year: number;
+  period: string;
+  exact_assessable: number;
+  exact_meets: number;
+  exact_unable: number;
+  recovered_pairs_count: number;
+  recovered_meets_count: number;
+  continuity_assessable: number;
+  continuity_meets: number;
+  note: string;
+  recovered_items: {
+    psgc: string;
+    kind: string;
+    earlier_region: string;
+    latest_region: string;
+    province: string;
+    earlier_name: string;
+    latest_name: string;
+    lgu_type: string;
+    earlier_case_id: string;
+    latest_case_id: string;
+    earlier_pct: number | null;
+    latest_pct: number | null;
+    latest_gap_php: number;
+    meets_rule: boolean;
+  }[];
+}
+
 const years = [2019, 2020, 2021, 2022, 2023, 2024, 2025];
 const cutoffs = [40, 50, 60];
 const period = (year: number) => `FY${year - 1}–FY${year}`;
@@ -330,11 +359,31 @@ function EvidenceSignals({ data }: { data: Report }) {
                 ))}
               </ul>
             ) : <EmptyState message="No name or region changes reported for this period." />}
+            <ContinuityPreview year={data.year} />
           </TabsPanel>
           <TabsPanel value="trend"><MultiYearTrend trend={data.trend} /></TabsPanel>
         </Tabs>
       </div>
     </section>
+  );
+}
+
+function ContinuityPreview({ year }: { year: number }) {
+  const { data } = useQuery({
+    queryKey: ["continuity", year, 50],
+    queryFn: ({ signal }) => fetchJson<ContinuityResponse>(`/api/continuity?year=${year}&threshold=50`, signal),
+  }, queryClient);
+
+  if (!data || data.recovered_pairs_count === 0) return null;
+  return (
+    <div className="overview-continuity-box" style={{ marginTop: 12, paddingTop: 10, borderTop: "1px solid var(--border-subtle)" }}>
+      <p className="overview-note" style={{ marginBottom: 4 }}>
+        <strong>Temporal PSGC Continuity Preview:</strong> Linking unambiguous 10-digit PSGCs recovers{" "}
+        <strong>{formatInt(data.recovered_pairs_count)}</strong> split LGU{data.recovered_pairs_count === 1 ? "" : "s"}{" "}
+        ({formatInt(data.recovered_meets_count)} below 50% in both years; continuity cohort{" "}
+        {formatInt(data.continuity_assessable)} assessable / {formatInt(data.continuity_meets)} flagged).
+      </p>
+    </div>
   );
 }
 

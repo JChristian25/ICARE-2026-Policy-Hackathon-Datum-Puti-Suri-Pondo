@@ -80,9 +80,12 @@ export interface ContractDossierData extends ContractAvailability {
     award_ratio_pct: number | null;
     peer_fence_pct: number | null;
     peer_q1_pct: number | null;
+    peer_median_pct?: number | null;
     peer_q3_pct: number | null;
     peer_count: number | null;
     typeof_work: string | null;
+    above_abc?: boolean;
+    above_abc_note?: string | null;
   };
   components: {
     global_id: string;
@@ -186,13 +189,13 @@ async function readPeerMedian(workType: string, peerCount: number, signal: Abort
 }
 
 function PeerComparison({ price }: { price: ContractDossierData["price"] }) {
-  const { typeof_work, peer_count, peer_q1_pct, peer_q3_pct, peer_fence_pct, award_ratio_pct } = price;
+  const { typeof_work, peer_count, peer_q1_pct, peer_median_pct, peer_q3_pct, peer_fence_pct, award_ratio_pct } = price;
   const medianQuery = useQuery({
     queryKey: ["flood-peer-median", typeof_work, peer_count],
     queryFn: ({ signal }) => readPeerMedian(typeof_work!, peer_count!, signal),
-    enabled: Boolean(typeof_work && peer_count),
+    enabled: Boolean(typeof_work && peer_count && peer_median_pct == null),
   }, queryClient);
-  const median = medianQuery.data ?? (medianQuery.isLoading ? undefined : null);
+  const median = peer_median_pct ?? medianQuery.data ?? (medianQuery.isLoading ? undefined : null);
 
   const points = [
     {
@@ -516,6 +519,7 @@ function ContractDossier({
           <strong className="flood-glance-value">{formatPhp(price.contract_cost)}</strong>
           <span className="flood-glance-sub">
             {pct(price.award_ratio_pct)} of {formatPhp(price.abc)} ABC
+            {price.above_abc && !priceFlagged ? " · >100% ABC statutory check" : ""}
           </span>
         </div>
 
@@ -716,6 +720,13 @@ function ContractDossier({
 
         {dossier.cross_source_context && (
           <SnapshotComparison contract={contract} context={dossier.cross_source_context} />
+        )}
+
+        {price.above_abc_note && (
+          <aside className="brief-split-callout brief-no-print" aria-label="Statutory award-to-ABC note">
+            <strong>Statutory Award vs. ABC Check (RA 9184 §31 / RA 12009)</strong>
+            <p>{price.above_abc_note}</p>
+          </aside>
         )}
 
         <section className="brief-figures-body">

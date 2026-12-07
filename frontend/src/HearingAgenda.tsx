@@ -648,11 +648,16 @@ function SessionDetails({ state, local }: { state: HearingAgendaState; local: bo
     ["meetingDate", "Target date", "date"],
     ["preparedBy", "Prepared by", "text"],
   ] as const;
+  const conveningPresets = [
+    { label: "RDRRMC / BLGF", value: "Regional DRRMC & BLGF Regional Office" },
+    { label: "Sanggunian Finance", value: "Sanggunian Committee on Appropriations & Finance" },
+    { label: "LDRRMC Secretariat", value: "Local Disaster Risk Reduction and Management Council (LDRRMC) Secretariat" },
+  ];
 
   return (
-    <details className="hearing-session">
+    <details className="hearing-session" style={{ minWidth: 0 }}>
       <summary>Session details <ChevronDown size={16} aria-hidden="true" /></summary>
-      <div className="hearing-session-fields">
+      <div className="hearing-session-fields" style={{ minWidth: 0 }}>
         {fields.map(([key, label, type]) => (
           <label className="field" key={key}>
             {label}
@@ -660,10 +665,29 @@ function SessionDetails({ state, local }: { state: HearingAgendaState; local: bo
           </label>
         ))}
         {local && (
-          <label className="field hearing-session-note">
-            Opening scope note
-            <textarea rows={3} value={state.openingNote} onChange={(event) => agendaStore.updateMetadata({ openingNote: event.target.value })} />
-          </label>
+          <>
+            <div className="hearing-session-note" role="group" aria-label="Convening authority presets" style={{ minWidth: 0 }}>
+              <span className="hearing-muted" style={{ display: "block", marginBottom: 4 }}>Convening authority presets</span>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                {conveningPresets.map((preset) => (
+                  <Button
+                    key={preset.value}
+                    type="button"
+                    size="sm"
+                    style={{ whiteSpace: "normal", height: "auto", textAlign: "left" }}
+                    variant={state.chairOffice === preset.value ? "secondary" : "outline"}
+                    onClick={() => agendaStore.updateMetadata({ chairOffice: preset.value })}
+                  >
+                    {preset.label}
+                  </Button>
+                ))}
+              </div>
+            </div>
+            <label className="field hearing-session-note">
+              Opening scope note
+              <textarea rows={3} value={state.openingNote} onChange={(event) => agendaStore.updateMetadata({ openingNote: event.target.value })} />
+            </label>
+          </>
         )}
         <p className="hearing-session-note hearing-muted">Target date and preparer are shared by both packets.</p>
       </div>
@@ -772,6 +796,13 @@ export default function HearingAgenda() {
   const [failedAdd, setFailedAdd] = useState<{ row: ExploreRow; message: string }>();
   const [confirmClear, setConfirmClear] = useState(false);
   const [removal, setRemoval] = useState<{ title: string; restore: () => void }>();
+  const [syncingDocket, setSyncingDocket] = useState(false);
+  const [syncedDocketId, setSyncedDocketId] = useState<string | null>(null);
+  const importInputRef = useRef<HTMLInputElement>(null);
+  const docketStatusQuery = useQuery({
+    queryKey: ["dockets-status"],
+    queryFn: ({ signal }) => fetchJson<{ enabled: boolean; auth_required: boolean; storage: string }>("/api/dockets/status", signal),
+  }, queryClient);
   const caseTitle = useRef<HTMLHeadingElement>(null);
   const shortlistTitle = useRef<HTMLHeadingElement>(null);
   const reviewTitle = useRef<HTMLHeadingElement>(null);
@@ -974,6 +1005,53 @@ export default function HearingAgenda() {
   const packet = mode === "review" || printing ? createDocument(state, authority) : null;
   const basename = local ? "local-ldrrmf-hearing-agenda" : "national-dpwh-review-packet";
 
+  async function syncServerDocket() {
+    setSyncingDocket(true);
+    try {
+      const response = await fetch("/api/dockets", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          docket_id: syncedDocketId || undefined,
+          authority,
+          title: local ? state.meetingTitle : nationalAuthority,
+          chair_office: state.chairOffice,
+          meeting_date: state.meetingDate,
+          prepared_by: state.preparedBy,
+          opening_note: state.openingNote,
+          payload: {
+            localCases: state.localCases,
+            nationalContracts: state.nationalContracts,
+          },
+        }),
+      });
+      if (!response.ok) throw new Error(`Server returned ${response.status}`);
+      const saved = (await response.json()) as { docket_id: string; version: number };
+      setSyncedDocketId(saved.docket_id);
+      actionToast.show({ message: `Synced docket ${saved.docket_id} (v${saved.version})`, tone: "ok" });
+    } catch (err) {
+      actionToast.show({
+        message: err instanceof Error ? err.message : "Could not sync docket to server.",
+      });
+    } finally {
+      setSyncingDocket(false);
+    }
+  }
+
+  async function handleImportJson(file: File | undefined) {
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const { localAdded, nationalAdded } = agendaStore.importPacket(text);
+      actionToast.show({
+        message: `Imported ${formatCount(localAdded)} local & ${formatCount(nationalAdded)} national items`,
+        tone: "ok",
+      });
+    } catch {
+      actionToast.show({ message: "Could not import JSON packet. Check file structure." });
+    }
+  }
+
   return (
     <div className="hearing-agenda">
       <Tabs.Root value={authority} onValueChange={switchAuthority}>
@@ -1076,12 +1154,51 @@ export default function HearingAgenda() {
                                 <p>Remove all included and deferred cases from this packet? This also removes their questions and notes.</p>
                                 <Button size="sm" variant="destructive" disabled={local && pending} onClick={clearPacket}>Clear shortlist</Button>
                                 <Button size="sm" variant="outline" onClick={() => setConfirmClear(false)}>Cancel</Button>
-                              </> : <Button size="sm" variant="ghost" className="hearing-danger" onClick={() => setConfirmClear(true)}>Clear shortlist…</Button>}
+                              </> : (
+                                <>
+                                  <Button size="sm" variant="ghost" className="hearing-danger" onClick={() => setConfirmClear(true)}>Clear shortlist…</Button>
+                                  <input
+                                    ref={importInputRef}
+                                    type="file"
+                                    accept="application/json,.json"
+                                    hidden
+                                    aria-label="Import hearing packet JSON"
+                                    onChange={(e) => {
+                                      void handleImportJson(e.target.files?.[0]);
+                                      e.currentTarget.value = "";
+                                    }}
+                                  />
+                                  <Button size="sm" type="button" variant="outline" onClick={() => importInputRef.current?.click()}>
+                                    Import JSON
+                                  </Button>
+                                </>
+                              )}
                             </div>
                           </>
                         ) : <p className="hearing-list-message">{local ? "Add an LGU to prepare its hearing questions and document requests." : "Shortlist contracts from Infrastructure Review to prepare their questions and document requests."}</p>}
                       </section>
                       <SessionDetails state={state} local={local} />
+                      {docketStatusQuery.data?.enabled && (
+                        <section className="surface hearing-session" aria-label="Server docket persistence" style={{ padding: 12 }}>
+                          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
+                            <div>
+                              <strong style={{ fontSize: 13 }}>Server Docket Store (SQLite WAL)</strong>
+                              <p className="hearing-muted" style={{ fontSize: 12 }}>
+                                {syncedDocketId ? `Synced ID: ${syncedDocketId}` : "Persist draft & disposition audit trail to server"}
+                              </p>
+                            </div>
+                            <Button
+                              size="sm"
+                              type="button"
+                              variant="outline"
+                              disabled={syncingDocket}
+                              onClick={() => void syncServerDocket()}
+                            >
+                              {syncingDocket ? "Syncing…" : "Sync to server"}
+                            </Button>
+                          </div>
+                        </section>
+                      )}
                     </div>
                     {selected && (
                       <section className="hearing-editor" aria-label="Case editor">

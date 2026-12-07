@@ -11,7 +11,7 @@ import { SourceCitationPill } from "./components/ui/SourceCitationPill";
 import { UtilMeter } from "./components/ui/UtilMeter";
 import { fetchJson, queryClient, queryKeys } from "./lib/api";
 import { formatCompactPhp, formatInt, formatPct, formatPerResident, formatPhp, formatPopulation } from "./lib/format";
-import type { ExploreMapProperties, ExploreMapResponse, ExploreResponse } from "./lib/types";
+import type { ExploreMapProperties, ExploreMapResponse } from "./lib/types";
 import { createFiscalMap, mapAmountColors, mapBoundaryAttribution, mapBoundaryStyle } from "./lib/mapPresentation";
 
 const mapLayers = {
@@ -83,14 +83,6 @@ function makeLegend(features: ExploreMapResponse["features"], layer: MapLayer, t
   };
 }
 
-async function cohortIds(params: string, signal: AbortSignal) {
-  const first = await fetchJson<ExploreResponse>("/api/agenda?" + params, signal);
-  const count = Math.ceil((first.matched_rows ?? first.total) / first.page_size);
-  const rest = await Promise.all(Array.from({ length: Math.max(0, count - 1) }, (_, index) =>
-    fetchJson<ExploreResponse>(`/api/agenda?${params}&page=${index + 2}`, signal)));
-  return new Set([first, ...rest].flatMap((page) => page.rows.map((row) => row.case_id)));
-}
-
 export default function ExploreMap({ year, threshold, scope, cohort, search, onList, onTier, restoreId, clearRestore }: {
   year: number;
   threshold: number;
@@ -133,27 +125,14 @@ export default function ExploreMap({ year, threshold, scope, cohort, search, onL
       return data;
     },
   }, queryClient);
-  const filteredCohort = cohort === "Fell below 50%" ||
-    (threshold !== 50 && (cohort === "Meets review rule" || cohort === "Does not meet review rule") &&
-      Boolean(query.data?.unmapped_lgus.length));
-  const cohortParams = new URLSearchParams(params);
-  if (cohort === "Fell below 50%") cohortParams.set("decline", "1");
-  else cohortParams.set("result", cohort);
-  if (needle) cohortParams.set("q", search.trim());
-  cohortParams.set("page_size", "100");
-  const membership = useQuery({
-    queryKey: ["explore-map-cohort", cohortParams.toString()],
-    queryFn: ({ signal }) => cohortIds(cohortParams.toString(), signal),
-    enabled: filteredCohort,
-  }, queryClient);
   const { features, unmapped } = useMemo(() => {
-    if (!query.data || (filteredCohort && !membership.data)) {
+    if (!query.data) {
       return { features: noFeatures, unmapped: [] };
     }
-    const matches = (item: Pick<ExploreMapProperties, "case_id" | "region" | "province" | "name" | "result" | "scenario_meets">) => {
+    const matches = (item: Pick<ExploreMapProperties, "case_id" | "region" | "province" | "name" | "result" | "scenario_meets" | "decline">) => {
       if ((region && item.region !== region) || (province && item.province !== province)) return false;
       if (needle && ![item.name, item.province].some((value) => value.toLowerCase().includes(needle))) return false;
-      if (filteredCohort) return Boolean(membership.data?.has(item.case_id));
+      if (cohort === "Fell below 50%") return Boolean(item.decline);
       const result = status(item, threshold);
       if (cohort === "Assessable") return result !== "Unable to assess";
       return cohort === "All results" || result === cohort;
@@ -162,7 +141,7 @@ export default function ExploreMap({ year, threshold, scope, cohort, search, onL
       features: query.data.features.filter(({ properties }) => matches(properties)),
       unmapped: query.data.unmapped_lgus.filter(matches),
     };
-  }, [query.data, region, province, needle, cohort, filteredCohort, membership.data, threshold]);
+  }, [query.data, region, province, needle, cohort, threshold]);
 
   const legend = useMemo(() => makeLegend(features, layer, threshold), [features, layer, threshold]);
   const selected = features.find(({ properties }) => properties.case_id === (selectedId ?? restoreId))?.properties;
@@ -245,8 +224,8 @@ export default function ExploreMap({ year, threshold, scope, cohort, search, onL
     link.focus({ preventScroll: true });
   }, [restoreId, selected?.case_id, restoreUnmapped, clearRestore]);
 
-  const waiting = query.isPending || (filteredCohort && membership.isPending);
-  const error = query.error ?? (filteredCohort ? membership.error : null);
+  const waiting = query.isPending;
+  const error = query.error ?? null;
   return (
     <section className="explore-map-section" aria-labelledby="explore-map-title">
       <div className="explore-results-heading">
@@ -274,7 +253,7 @@ export default function ExploreMap({ year, threshold, scope, cohort, search, onL
         </label>
       </div>
       {waiting && <LoadingState compact label="Loading jurisdiction boundaries…" />}
-      {error && <ErrorState message={error.message} onRetry={() => { if (query.isError) void query.refetch(); else void membership.refetch(); }} />}
+      {error && <ErrorState message={error.message} onRetry={() => { void query.refetch(); }} />}
       {!waiting && !error && features.length === 0 && <EmptyState message="This cohort has no mapped jurisdictions at the current LGU tier." />}
       <div className="explore-map-grid" hidden={waiting || Boolean(error) || features.length === 0}>
         <div className="surface explore-map-panel">

@@ -404,4 +404,55 @@ export const agendaStore = {
     state = { ...state, compareIds: [] };
     persistCompareAndNotify();
   },
+
+  importPacket(rawJson: string): { localAdded: number; nationalAdded: number } {
+    const parsed = JSON.parse(rawJson) as Record<string, unknown>;
+    const existingLocalIds = new Set(state.localCases.map((c) => c.caseId));
+    const existingNationalIds = new Set(state.nationalContracts.map((c) => c.contractId));
+    const newLocal: AgendaCaseItem[] = [];
+    const newNational: InfrastructureAgendaItem[] = [];
+
+    if (Array.isArray(parsed.localCases)) {
+      for (const item of parsed.localCases as AgendaCaseItem[]) {
+        if (item && typeof item.caseId === "string" && !existingLocalIds.has(item.caseId)) {
+          existingLocalIds.add(item.caseId);
+          newLocal.push(item);
+        }
+      }
+    }
+    if (Array.isArray(parsed.nationalContracts)) {
+      for (const item of parsed.nationalContracts as InfrastructureAgendaItem[]) {
+        if (item && typeof item.contractId === "string" && !existingNationalIds.has(item.contractId)) {
+          existingNationalIds.add(item.contractId);
+          newNational.push(item);
+        }
+      }
+    }
+
+    const patch: Partial<HearingAgendaState> = {};
+    if (typeof parsed.meetingTitle === "string" && parsed.meetingTitle.trim()) {
+      patch.meetingTitle = parsed.meetingTitle;
+    }
+    if (typeof parsed.chairOffice === "string" && parsed.chairOffice.trim()) {
+      patch.chairOffice = parsed.chairOffice;
+    }
+    if (typeof parsed.meetingDate === "string") {
+      patch.meetingDate = parsed.meetingDate;
+    }
+    if (typeof parsed.preparedBy === "string") {
+      patch.preparedBy = parsed.preparedBy;
+    }
+    if (typeof parsed.openingNote === "string") {
+      patch.openingNote = parsed.openingNote;
+    }
+
+    state = {
+      ...state,
+      ...patch,
+      localCases: [...state.localCases, ...newLocal],
+      nationalContracts: [...state.nationalContracts, ...newNational],
+    };
+    persistAndNotify();
+    return { localAdded: newLocal.length, nationalAdded: newNational.length };
+  },
 };

@@ -16,6 +16,43 @@ import { formatCompactPhp, formatCountLabel, formatInt, formatPct, formatPhp } f
 import { consumeFloodSelection, infrastructureHref, navigate, rememberFloodDocket, rememberFloodSelection, useLocationState } from "./lib/router";
 import "./flood-contracts.css";
 
+interface ActiveContractRow {
+  contract_id: string;
+  fiscal_year: number;
+  status: string;
+  region: string | null;
+  deo_name: string | null;
+  province_norm: string | null;
+  contractor_name: string | null;
+  description: string | null;
+  budget_php: number | null;
+  progress_pct: number | null;
+  is_negative_progress_anomaly: boolean | null;
+}
+
+interface ActivePortfolioResponse {
+  summary: {
+    total_all_contracts: number;
+    active_pipeline_contracts: number;
+    active_pipeline_budget_php: number;
+    status_counts: Record<string, number>;
+    negative_progress_count: number;
+    matched_contracts: number;
+    matched_budget_php: number;
+  };
+  options: {
+    regions: string[];
+    years: number[];
+    offices: string[];
+    statuses: string[];
+  };
+  page: number;
+  page_size: number;
+  total: number;
+  rows: ActiveContractRow[];
+  payment_note: string;
+}
+
 interface ContractRow extends ContractAvailability {
   contract_id: string;
   fiscal_year: number;
@@ -172,7 +209,9 @@ function ContractQueue({ rows, threshold }: { rows: ContractRow[]; threshold: st
 export default function FloodContracts() {
   const { search } = useLocationState();
   const params = new URLSearchParams(search);
+  const viewMode = params.get("view") === "active" ? "active" : "pilot";
   params.delete("contract");
+  params.delete("view");
   const query = params.toString();
   const threshold = params.get("threshold_days") ?? "90";
   const submittedSearch = params.get("q") ?? "";
@@ -181,6 +220,25 @@ export default function FloodContracts() {
   const { data, error, isPending, refetch } = useQuery({
     queryKey: queryKeys.floodList(query),
     queryFn: ({ signal }) => fetchJson<FloodResponse>(`/api/flood-contracts?${query}`, signal),
+    enabled: viewMode === "pilot",
+  }, queryClient);
+
+  const [activeRegion, setActiveRegion] = useState("");
+  const [activeStatus, setActiveStatus] = useState("");
+  const [activeYear, setActiveYear] = useState("");
+  const [activeQuery, setActiveQuery] = useState("");
+  const [activePage, setActivePage] = useState(1);
+  const activeParams = new URLSearchParams();
+  if (activeRegion) activeParams.set("region", activeRegion);
+  if (activeStatus) activeParams.set("status", activeStatus);
+  if (activeYear) activeParams.set("year", activeYear);
+  if (activeQuery.trim()) activeParams.set("q", activeQuery.trim());
+  activeParams.set("page", String(activePage));
+  const activePortfolio = useQuery({
+    queryKey: ["flood-active-portfolio", activeParams.toString()],
+    queryFn: ({ signal }) =>
+      fetchJson<ActivePortfolioResponse>(`/api/flood-contracts/active-portfolio?${activeParams}`, signal),
+    enabled: viewMode === "active",
   }, queryClient);
 
   useEffect(() => {
@@ -232,24 +290,175 @@ export default function FloodContracts() {
       <PageHeader
         title="Infrastructure Review"
         authority={<AuthorityTag>National DPWH</AuthorityTag>}
-        period="FY2021–FY2024 Pilot"
+        period={viewMode === "pilot" ? "FY2021–FY2024 Pilot" : "All Years · Active & Terminated"}
         actions={<>
-          <Popover.Root>
-            <Popover.Trigger asChild><Button variant="ghost" size="sm"><Info aria-hidden="true" /> Methodology &amp; caveats</Button></Popover.Trigger>
-            <Popover.Portal>
-              <Popover.Content className="flood-popover" align="end" sideOffset={8} aria-label="Methodology and caveats">
-                <h2>Methodology &amp; caveats</h2>
-                <p>Schedule variance measures recorded completion against the original target for completed contracts. Consult approved extensions, suspensions and resume orders.</p>
-                <p>The price screen compares Award / ABC with the upper Tukey fence (Q3 + 1.5 × IQR) for eligible contracts in the same work type across FY2021–FY2024.</p>
-                <p>Totals describe the selected region, office, fiscal year and work type. Schedule and price counts can overlap. Recorded amounts are contract values. Payment data unavailable.</p>
-                {data && <p>BetterGov flood-control extract edited {data.portfolio_audit.flood_snapshot_date} · DPWH contract snapshot {data.portfolio_audit.dpwh_snapshot_date}.</p>}
-                <p>Use screening results to prioritize documentary verification. Current site conditions and any findings of fault require primary records.</p>
-              </Popover.Content>
-            </Popover.Portal>
-          </Popover.Root>
-          <Button asChild variant="outline" size="sm"><a download href={`/api/flood-contracts.csv?${exportParams}`}><ArrowDownToLine aria-hidden="true" /> Export CSV</a></Button>
+          <div className="flood-view-switch" role="group" aria-label="Infrastructure scope">
+            <button
+              type="button"
+              aria-pressed={viewMode === "pilot"}
+              onClick={() => navigate("/infrastructure")}
+            >
+              Pilot Queue
+            </button>
+            <button
+              type="button"
+              aria-pressed={viewMode === "active"}
+              onClick={() => navigate("/infrastructure?view=active")}
+            >
+              Active &amp; Terminated
+            </button>
+          </div>
+          {viewMode === "pilot" && (
+            <>
+              <Popover.Root>
+                <Popover.Trigger asChild><Button variant="ghost" size="sm"><Info aria-hidden="true" /> Methodology &amp; caveats</Button></Popover.Trigger>
+                <Popover.Portal>
+                  <Popover.Content className="flood-popover" align="end" sideOffset={8} aria-label="Methodology and caveats">
+                    <h2>Methodology &amp; caveats</h2>
+                    <p>Schedule variance measures recorded completion against the original target for completed contracts. Consult approved extensions, suspensions and resume orders.</p>
+                    <p>The price screen compares Award / ABC with the upper Tukey fence (Q3 + 1.5 × IQR) for eligible contracts in the same work type across FY2021–FY2024.</p>
+                    <p>Totals describe the selected region, office, fiscal year and work type. Schedule and price counts can overlap. Recorded amounts are contract values. Payment data unavailable.</p>
+                    {data && <p>BetterGov flood-control extract edited {data.portfolio_audit.flood_snapshot_date} · DPWH contract snapshot {data.portfolio_audit.dpwh_snapshot_date}.</p>}
+                    <p>Use screening results to prioritize documentary verification. Current site conditions and any findings of fault require primary records.</p>
+                  </Popover.Content>
+                </Popover.Portal>
+              </Popover.Root>
+              <Button asChild variant="outline" size="sm"><a download href={`/api/flood-contracts.csv?${exportParams}`}><ArrowDownToLine aria-hidden="true" /> Export CSV</a></Button>
+            </>
+          )}
         </>}
       />
+
+      {viewMode === "active" ? (
+        <div className="flood-active-workspace">
+          {activePortfolio.isPending && <LoadingState label="Querying full DPWH flood portfolio via DuckDB…" />}
+          {activePortfolio.error && (
+            <ErrorState message={activePortfolio.error.message} onRetry={() => void activePortfolio.refetch()} />
+          )}
+          {activePortfolio.data && (() => {
+            const ap = activePortfolio.data;
+            const activePages = Math.max(1, Math.ceil(ap.total / ap.page_size));
+            return (
+              <>
+                <dl className="flood-queue-metrics" aria-label="Active and terminated DPWH totals">
+                  <div>
+                    <dt>Active &amp; terminated pipeline<small>Non-completed statuses</small></dt>
+                    <dd>{formatInt(ap.summary.active_pipeline_contracts)}</dd>
+                  </div>
+                  <div>
+                    <dt>Pipeline budget<small>DPWH reported budget</small></dt>
+                    <dd>{formatCompactPhp(ap.summary.active_pipeline_budget_php)}</dd>
+                  </div>
+                  <div>
+                    <dt>On-Going<small>Active implementation</small></dt>
+                    <dd>{formatInt(ap.summary.status_counts["On-Going"] ?? 0)}</dd>
+                  </div>
+                  <div>
+                    <dt>Terminated / Not Started<small>{formatInt(ap.summary.status_counts["Terminated"] ?? 0)} terminated · {formatInt(ap.summary.status_counts["Not Yet Started"] ?? 0)} not started</small></dt>
+                    <dd>{formatInt((ap.summary.status_counts["Terminated"] ?? 0) + (ap.summary.status_counts["Not Yet Started"] ?? 0))}</dd>
+                  </div>
+                </dl>
+
+                <div className="flood-queue-toolbar">
+                  <input
+                    type="search"
+                    aria-label="Search active DPWH contracts"
+                    placeholder="Search ID, description, DEO, contractor…"
+                    value={activeQuery}
+                    onChange={(e) => {
+                      setActiveQuery(e.target.value);
+                      setActivePage(1);
+                    }}
+                  />
+                  <select
+                    aria-label="Filter active pipeline status"
+                    value={activeStatus}
+                    onChange={(e) => {
+                      setActiveStatus(e.target.value);
+                      setActivePage(1);
+                    }}
+                  >
+                    <option value="">Active &amp; Terminated (default)</option>
+                    <option value="all">All statuses (incl. Completed)</option>
+                    <option value="On-Going">On-Going</option>
+                    <option value="Terminated">Terminated</option>
+                    <option value="Not Yet Started">Not Yet Started</option>
+                    <option value="For Procurement">For Procurement</option>
+                    <option value="Completed">Completed</option>
+                  </select>
+                  <select
+                    aria-label="Filter active pipeline region"
+                    value={activeRegion}
+                    onChange={(e) => {
+                      setActiveRegion(e.target.value);
+                      setActivePage(1);
+                    }}
+                  >
+                    <option value="">All regions</option>
+                    {ap.options.regions.map((r) => <option key={r} value={r}>{r}</option>)}
+                  </select>
+                  <select
+                    aria-label="Filter active pipeline fiscal year"
+                    value={activeYear}
+                    onChange={(e) => {
+                      setActiveYear(e.target.value);
+                      setActivePage(1);
+                    }}
+                  >
+                    <option value="">All years</option>
+                    {ap.options.years.map((y) => <option key={y} value={String(y)}>FY{y}</option>)}
+                  </select>
+                </div>
+
+                <div className="flood-queue-caption">
+                  <span>{formatCountLabel(ap.total, "matching contract")} · Full DPWH extract ({formatInt(ap.summary.total_all_contracts)} total)</span>
+                  <UnavailableTag>Payment data unavailable</UnavailableTag>
+                </div>
+
+                {ap.rows.length ? (
+                  <div className="flood-table-scroll" role="region" aria-label="Active and terminated DPWH flood contracts" tabIndex={0}>
+                    <table className="flood-queue-table" aria-label="Active and terminated DPWH flood contracts">
+                      <thead>
+                        <tr>
+                          <th scope="col">Project</th>
+                          <th scope="col">Status</th>
+                          <th scope="col">Progress</th>
+                          <th scope="col">Budget</th>
+                          <th scope="col">Implementing office</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {ap.rows.map((row) => (
+                          <tr key={row.contract_id}>
+                            <td className="flood-project">
+                              <strong>{row.description ?? "Description unavailable"}</strong>
+                              <span>{[row.province_norm, row.region].filter(Boolean).join(", ")}</span>
+                              <span><code>{row.contract_id}</code> <span className="flood-year-chip">FY{row.fiscal_year}</span></span>
+                            </td>
+                            <td><span className={row.status === "Terminated" ? "badge badge-danger" : "badge badge-neutral"}>{row.status}</span></td>
+                            <td>{row.progress_pct != null ? formatPct(row.progress_pct, 1) : "—"}</td>
+                            <td>{formatPhp(row.budget_php)}</td>
+                            <td>{row.deo_name ?? "Unavailable"}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : <EmptyState message="No DPWH flood contracts match these filters." />}
+
+                {activePages > 1 && (
+                  <nav className="flood-queue-pagination" aria-label="Active pipeline pages">
+                    <Button variant="outline" size="sm" disabled={ap.page <= 1} onClick={() => setActivePage(ap.page - 1)}>Previous</Button>
+                    <span>Page {ap.page} of {activePages}</span>
+                    <Button variant="outline" size="sm" disabled={ap.page >= activePages} onClick={() => setActivePage(ap.page + 1)}>Next</Button>
+                  </nav>
+                )}
+              </>
+            );
+          })()}
+        </div>
+      ) : (
+        <>
 
       <dl className="flood-queue-metrics" aria-label="Screening totals">
         {metrics.map(({ label, value, rule }) => (
@@ -344,6 +553,8 @@ export default function FloodContracts() {
           <span>Page {data.page} of {pageCount}</span>
           <Button variant="outline" size="sm" disabled={data.page >= pageCount} onClick={() => update("page", String(data.page + 1))}>Next</Button>
         </nav>
+      )}
+        </>
       )}
     </section>
   );
