@@ -17,11 +17,15 @@ from starlette.middleware.gzip import GZipMiddleware
 from .budget_flow import router as budget_flow_router, shared_budget_flow
 from .connectors import load_aip_registry
 from .docket_store import configured_docket_db, router as docket_router
+from .early_warnings import router as early_warnings_router
 from .flood_contracts import router as flood_contracts_router, shared_flood_contracts
-from .panels import AMOUNTS, CLEAR, GROUPS, KEY, MEETS, UNABLE, Panels, program_below, ratio
+from .infrastructure import router as infrastructure_router
+from .national_budget import data_root as national_budget_data_root
+from .national_budget import discovery_available, router as national_budget_router, shared_register
+from .panels import AMOUNTS, CLEAR, GROUPS, KEY, MEETS, UNABLE, Panels, ratio
 from .quarterly import configured_quarterly_path, quarterly_status, screen_quarterly
 from .supplemental import (
-    HAZARD_NOTE, MAP_SOURCE, PER_RESIDENT, RANK_BASES, explore_frame, prompts, shared_supplemental,
+    HAZARD_NOTE, MAP_SOURCE, NOAH_SOURCE, PER_RESIDENT, RANK_BASES, explore_frame, prompts, shared_supplemental,
 )
 
 DIST = Path(__file__).resolve().parents[1] / "frontend" / "dist"
@@ -34,6 +38,8 @@ async def lifespan(app: FastAPI):
     app.state.panels = Panels()
     app.state.budget_flow = shared_budget_flow()
     app.state.flood_contracts = shared_flood_contracts()
+    app.state.national_budget_root = national_budget_data_root()
+    app.state.national_budget = shared_register(app.state.national_budget_root)
     yield
 
 
@@ -57,7 +63,10 @@ async def cache_headers(request: Request, call_next):
 
 app.include_router(budget_flow_router)
 app.include_router(flood_contracts_router)
+app.include_router(infrastructure_router)
 app.include_router(docket_router)
+app.include_router(national_budget_router)
+app.include_router(early_warnings_router)
 
 
 @app.get("/api/health")
@@ -68,8 +77,10 @@ def health():
         "periods": len(panels.periods) if panels is not None else 0,
         "dockets_enabled": configured_docket_db() is not None,
         "quarterly_configured": configured_quarterly_path() is not None,
-        "hazards_configured": bool(os.environ.get("TATAG_PONDO_HAZARD_PATH", "").strip()),
+        "hazards_configured": bool(os.environ.get("TATAG_PONDO_HAZARD_PATH", "").strip() or shared_supplemental().bundled_hazards),
         "aip_configured": bool(os.environ.get("TATAG_PONDO_AIP_PATH", "").strip()),
+        "national_budget_cases": len(shared_register(national_budget_data_root()).curated_keys),
+        "discovery_available": discovery_available(),
     }
 
 
@@ -91,13 +102,10 @@ def page_of(frame, page, page_size=PAGE_SIZE):
 
 def triage_tier(row) -> str:
     result = row.get("Result")
-    if result == UNABLE:
+    scenario = row.get("scenario_meets")
+    if result == UNABLE and scenario is None:
         return "Tier 3 · Data/Identity Verification"
-    flagged = (
-        bool(row.get("scenario_meets"))
-        if "scenario_meets" in row and row.get("scenario_meets") is not None
-        else (result == MEETS)
-    )
+    flagged = bool(scenario) if scenario is not None else result == MEETS
     if not flagged:
         return "Routine Monitoring"
     gap_php = row.get("Program gap (PHP)") or 0.0
@@ -158,6 +166,7 @@ class ExploreScope(BaseModel):
     province: str = ""
     lgu_type: str = ""
     threshold: int = Field(default=50, ge=10, le=90)
+    years_required: int = Field(default=2, ge=1, le=2)
 
 
 class AgendaQuery(ExploreScope):
@@ -189,14 +198,14 @@ def scoped_explore(q):
         options[label] = sorted(frame[field].unique().tolist())
         if value and value != "All":
             frame = frame[frame[field] == value]
-    frame = frame.assign(scenario_meets=scenario_mask(panels, q.year, frame, q.threshold))
+    frame = frame.assign(scenario_meets=scenario_mask(panels, q.year, frame, q.threshold, q.years_required))
     return frame, options
 
 
-def scenario_mask(panels, year, frame, threshold):
-    if threshold == 50:
+def scenario_mask(panels, year, frame, threshold, years_required=2):
+    if threshold == 50 and years_required == 2:
         return frame.Result.eq(MEETS).astype(object).where(frame.Result.ne(UNABLE), None)
-    return pd.Series([panels.scenario_meets(year, key, threshold)
+    return pd.Series([panels.scenario_meets(year, key, threshold, years_required)
                       for key in frame[KEY].itertuples(index=False, name=None)], index=frame.index, dtype=object)
 
 
@@ -214,9 +223,10 @@ def agenda_data(q):
     panels = app.state.panels
     frame, options = scoped_explore(q)
     population = len(frame)
-    unable = int(frame.Result.eq(UNABLE).sum())
+    baseline_unable = int(frame.Result.eq(UNABLE).sum())
+    baseline = review_counts(population - baseline_unable, int(frame.Result.eq(MEETS).sum()), baseline_unable)
+    unable = int(frame.scenario_meets.isna().sum())
     assessable = population - unable
-    baseline = review_counts(assessable, int(frame.Result.eq(MEETS).sum()), unable)
     active = review_counts(assessable, int(frame.scenario_meets.eq(True).sum()), unable)
     coverage = shared_supplemental().coverage(frame)
     declines = decline_mask(panels, q.year, frame)
@@ -227,9 +237,9 @@ def agenda_data(q):
     elif q.result == CLEAR:
         frame = frame[frame.scenario_meets.eq(False)]
     elif q.result == UNABLE:
-        frame = frame[frame.Result.eq(UNABLE)]
+        frame = frame[frame.scenario_meets.isna()]
     elif q.result == "Assessable":
-        frame = frame[frame.Result.ne(UNABLE)]
+        frame = frame[frame.scenario_meets.notna()]
     if q.q.strip():
         needle = q.q.strip()
         mask = (
@@ -243,12 +253,61 @@ def agenda_data(q):
         column = PER_RESIDENT[0] if q.sort == "Gap per resident (PHP)" else q.sort
         frame = ordered_by(frame, column)
     return frame, {
-        "years": panels.periods, "year": q.year, "threshold": q.threshold, "is_scenario": q.threshold != 50,
+        "years": panels.periods, "year": q.year, "threshold": q.threshold, "years_required": q.years_required,
+        "is_scenario": q.threshold != 50 or q.years_required != 2,
         "screening_rule": SCREENING_RULE,
         "scope": q.model_dump(include={"year", "region", "province", "lgu_type"}),
         "rates": screening_rates(active["meets"], assessable, unable, population),
         "counts": active, "baseline_counts": baseline, "population": population,
         "options": options, "decline_count": int(declines.sum()), "supplemental_coverage": coverage,
+    }
+
+
+def _progress_leaders(enriched: pd.DataFrame) -> dict:
+    """Compute highest sustained utilization and biggest rebound LGU cohorts."""
+    assessable = enriched.loc[enriched["Result"].ne(UNABLE)].dropna(subset=["Earlier %", "Latest %"]).copy()
+    over_100_mask = (
+        (assessable["Earlier %"] > 100.0)
+        | (assessable["Latest %"] > 100.0)
+        | assessable["Statutory flags"].fillna("").str.contains("Over-expenditure", regex=False)
+    )
+    eligible = assessable.loc[~over_100_mask].copy()
+    eligible["delta_pp"] = (eligible["Latest %"] - eligible["Earlier %"]).round(2)
+    eligible["exact_100"] = eligible["Latest %"] >= 99.995
+
+    sustained = eligible.loc[(eligible["Earlier %"] >= 50.0) & (eligible["Latest %"] >= 50.0)].sort_values(
+        ["exact_100", "Latest %", "Earlier %", *KEY],
+        ascending=[True, False, False, True, True, True, True],
+    )
+    improved = eligible.loc[(eligible["Earlier %"] < 50.0) & (eligible["Latest %"] >= 50.0)].sort_values(
+        ["delta_pp", "Latest %", *KEY],
+        ascending=[False, False, True, True, True, True],
+    )
+    cols = [
+        "case_id", "LGU NAME", "PROVINCE", "REGION", "LGU TYPE",
+        "Earlier %", "Latest %", "delta_pp",
+        "Program appropriation (PHP)", "Program expenditure (PHP)", "exact_100",
+    ]
+
+    def _slice_progress(df: pd.DataFrame) -> dict[str, list[dict]]:
+        return {
+            "all": records(df[cols].head(8)),
+            **{
+                lgu_type: records(df.loc[df["LGU TYPE"].eq(lgu_type), cols].head(6))
+                for lgu_type in ("City", "Province", "Municipality")
+            },
+        }
+
+    return {
+        "highest_utilization": _slice_progress(sustained),
+        "biggest_improvement": _slice_progress(improved),
+        "sustained_count": int(len(sustained)),
+        "improved_count": int(len(improved)),
+        "over_100_excluded_count": int(over_100_mask.sum()),
+        "coverage_note": (
+            "Based on reported BLGF 70% LDRRMF financial spending (excludes >100% over-expenditure entries pending "
+            "Special Trust Fund reconciliation). Calling an LGU a 'Top Performer' also requires documented project delivery and service results."
+        ),
     }
 
 
@@ -289,6 +348,19 @@ def overview(year: int = 2024, threshold: int = 50):
             "unable": int(period_frame.Result.eq(UNABLE).sum()),
             "gap": float(period_frame.loc[period_frame.Result.eq(MEETS), "Program gap (PHP)"].sum()),
         })
+    supplemental = shared_supplemental()
+    pop_cov = supplemental.coverage(enriched)
+    high_tiers = ("Very High (>=25% High+Med)", "High (10–25%)")
+    high_exp_mask = flagged["hazard_exposure_tier"].isin(high_tiers)
+    very_high_exp_mask = flagged["hazard_exposure_tier"].eq("Very High (>=25% High+Med)")
+    hazard_summary = {
+        "available": pop_cov["hazard_status"] == "available",
+        "covered_flagged": int(flagged["hazard_flood_high_med_pct"].notna().sum()),
+        "high_exposure_flagged": int(high_exp_mask.sum()),
+        "very_high_exposure_flagged": int(very_high_exp_mask.sum()),
+        "high_exposure_gap_php": float(flagged.loc[high_exp_mask, "Program gap (PHP)"].sum()),
+        "source": NOAH_SOURCE if pop_cov["hazard_status"] == "available" else None,
+    }
     return {"years": panels.periods, "year": year, "threshold": threshold, "regions": regions,
             "screening_rule": SCREENING_RULE,
             "scenario_rule": {**SCREENING_RULE, "threshold_pct": threshold, "exploratory": True},
@@ -303,7 +375,9 @@ def overview(year: int = 2024, threshold: int = 50):
                 declines[[*KEY, "case_id", "Earlier %", "Latest %", "Drop (pp)", "Program gap (PHP)", "Gap / ARI (%)"]].head(8)
             ),
             "top_cases_by_basis": top_cases,
-            "population_coverage": shared_supplemental().coverage(enriched),
+            "progress_leaders": _progress_leaders(enriched),
+            "population_coverage": pop_cov,
+            "hazard_summary": hazard_summary,
             "spelling_splits": panels.splits[year],
             "data_quality_summary": panels.data_quality_summary(year),
             "trend": trend,
@@ -353,9 +427,16 @@ def agenda(q: Annotated[AgendaQuery, Query()]):
 
 @app.get("/api/agenda.csv")
 def export_agenda(q: Annotated[AgendaQuery, Query()]):
-    frame, _ = agenda_data(q)
+    frame, meta = agenda_data(q)
     columns = app.state.panels.agendas[q.year].columns.drop("case_id")
-    return csv_download(frame[columns], f"suri-pondo-agenda-{q.year}")
+    export = frame[columns]
+    if meta["is_scenario"]:
+        export = export.assign(**{
+            "Scenario result": frame.scenario_meets.map({True: MEETS, False: CLEAR}).fillna(UNABLE),
+            "Scenario cutoff (%)": q.threshold,
+            "Scenario years required": q.years_required,
+        })
+    return csv_download(export, f"suri-pondo-agenda-{q.year}")
 
 
 def locate(case_id):
@@ -573,9 +654,9 @@ def explore_map(q: Annotated[MapQuery, Query()]):
         elif q.result == CLEAR:
             frame = frame[frame.scenario_meets.eq(False)]
         elif q.result == UNABLE:
-            frame = frame[frame.Result.eq(UNABLE)]
+            frame = frame[frame.scenario_meets.isna()]
         elif q.result == "Assessable":
-            frame = frame[frame.Result.ne(UNABLE)]
+            frame = frame[frame.scenario_meets.notna()]
     needle = q.q.strip()
     if needle:
         mask = (
@@ -595,6 +676,7 @@ def explore_map(q: Annotated[MapQuery, Query()]):
             raise HTTPException(422, "Invalid bbox parameter; expected minLon,minLat,maxLon,maxLat.") from None
 
     supplemental = shared_supplemental()
+    map_cov = supplemental.coverage(frame)
     features, unmapped = [], []
     props = {
         "case_id": "case_id", "boundary_id": "boundary_id", "psgc": "psgc",
@@ -603,6 +685,11 @@ def explore_map(q: Annotated[MapQuery, Query()]):
         "program_gap_php": "Program gap (PHP)", "gap_ari_pct": "Gap / ARI (%)", "gap_per_resident_php": PER_RESIDENT[0],
         "population": "population", "population_year": "population_year", "population_vintage": "population_vintage",
         "has_procurement_pilot": "has_procurement_pilot",
+        "hazard_flood_high_med_pct": "hazard_flood_high_med_pct",
+        "hazard_flood_high_pct": "hazard_flood_high_pct",
+        "hazard_flood_any_pct": "hazard_flood_any_pct",
+        "hazard_storm_surge_pct": "hazard_storm_surge_pct",
+        "hazard_exposure_tier": "hazard_exposure_tier",
     }
     unmapped_fields = (
         "case_id", "name", "province", "region", "lgu_type", "result",
@@ -620,10 +707,13 @@ def explore_map(q: Annotated[MapQuery, Query()]):
                              "properties": properties})
     return {
         "type": "FeatureCollection", "features": features, "year": q.year, "threshold": q.threshold,
+        "years_required": q.years_required,
         "lgu_type": q.lgu_type, "layer": q.layer, "mapped_count": len(features),
         "unmapped_count": len(unmapped), "unmapped_lgus": unmapped,
         "layer_meta": {"source": MAP_SOURCE, "reference_year": "PSGC 3Q 2026",
-                       "hazard_status": "unavailable", "hazard_note": HAZARD_NOTE},
+                       "hazard_status": map_cov["hazard_status"],
+                       "hazard_note": map_cov["hazard_note"],
+                       "hazard_source": NOAH_SOURCE["label"] if map_cov["hazard_status"] == "available" else None},
     }
 
 
@@ -782,29 +872,11 @@ def simulator(q: Annotated[SimulatorQuery, Query()]):
     if q.region and q.region != "All":
         enriched = enriched[enriched["REGION"] == q.region]
 
-    single_year_recovered_count = 0
-    if q.years_required == 2:
-        valid = enriched.loc[enriched.Result.ne(UNABLE)].copy()
-        sim_mask = scenario_mask(panels, q.year, valid, q.threshold).astype(bool)
-    else:
-        valid_latest_flags = []
-        below_flags = []
-        for row_result, key in zip(enriched["Result"], enriched[KEY].itertuples(index=False, name=None)):
-            filing, issue = panels.filing(q.year, key)
-            is_valid = not issue and filing is not None
-            valid_latest_flags.append(is_valid)
-            if is_valid:
-                below_flags.append(bool(program_below(filing, q.threshold)))
-                if row_result == UNABLE:
-                    single_year_recovered_count += 1
-            else:
-                below_flags.append(False)
-        valid_mask = pd.Series(valid_latest_flags, index=enriched.index, dtype=bool)
-        valid = enriched.loc[valid_mask].copy()
-        sim_mask = pd.Series(below_flags, index=enriched.index, dtype=bool).loc[valid.index]
-
+    scenario = scenario_mask(panels, q.year, enriched, q.threshold, q.years_required)
+    valid = enriched.loc[scenario.notna()]
+    single_year_recovered_count = int(valid.Result.eq(UNABLE).sum())
     baseline_mask = valid.Result.eq(MEETS)
-    flagged = valid.loc[sim_mask].copy()
+    flagged = valid.loc[scenario.eq(True)].copy()
     flagged["scenario_meets"] = True
     total_flagged_gap = float(flagged["Program gap (PHP)"].fillna(0).sum())
     total_flagged_pop, total_flagged_pop_raw, double_counted_pop = _deduped_population(flagged)

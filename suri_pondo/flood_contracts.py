@@ -17,6 +17,7 @@ from pydantic import BaseModel, Field
 
 from .budget_flow import shared_budget_flow
 from .duckdb_store import query_active_dpwh_flood_portfolio
+from .project_imagery import dpwh_imagery_project, dpwh_photo_summary
 from .supplemental import prompts, shared_supplemental
 
 BF_TO_FC_REGION = {
@@ -1226,16 +1227,35 @@ class FloodContracts:
         components = self._dataset["components_by_id"].get(cid, [])
         audit = self._dataset["portfolio_audit"]
 
-        cross_source = shared_supplemental().cross_source_context(cid)
+        supp = shared_supplemental()
+        cross_source = supp.cross_source_context(cid)
+        hazard_siting = supp.contract_hazard_context(cid)
         snapshot_questions = (
             ["Which dated accomplishment report supports the status and progress in the newer DPWH snapshot?"]
             if cross_source["status"] == "matched" else []
         )
+        outside_riverine = (
+            hazard_siting.get("flood_100yr_covered")
+            and hazard_siting.get("siting_class") == "Outside 500m of Mapped Flood Zone"
+            and (hazard_siting.get("storm_surge_ssa4_exact_level") or 0) == 0
+            and (hazard_siting.get("storm_surge_ssa4_buf250_level") or 0) == 0
+        )
+        siting_questions = (
+            [
+                "Published DPWH coordinates sit more than 500m outside mapped UP NOAH 100-year flood and Storm Surge SSA4 polygons. "
+                "Confirm the exact project site coordinates and the hydrologic or drainage engineering basis in the approved plan."
+            ]
+            if outside_riverine
+            else []
+        )
         return {
             **_contract_availability(row, audit["dpwh_total_rows"]),
             "cross_source_context": cross_source,
+            "hazard_siting": hazard_siting,
+            "photo_summary": dpwh_photo_summary(cid),
             "structured_questions": prompts("contract-question", "Contract review", review_questions)
-            + prompts("snapshot-question", "DPWH snapshot", snapshot_questions),
+            + prompts("snapshot-question", "DPWH snapshot", snapshot_questions)
+            + prompts("siting-question", "Hazard siting", siting_questions),
             "structured_requests": prompts("contract-record", "Contract records", requested_records),
             "threshold_days": threshold_days,
             "signal": signal,
@@ -1356,3 +1376,11 @@ def get_flood_contract_dossier(
     threshold_days: Annotated[int, Query(ge=15, le=365)] = DEFAULT_THRESHOLD_DAYS,
 ):
     return get_flood_contracts(request).dossier(contract_id, threshold_days=threshold_days)
+
+
+@router.get("/{contract_id}/imagery")
+def get_flood_contract_imagery(request: Request, contract_id: str):
+    project = dpwh_imagery_project(get_flood_contracts(request).dpwh_file, contract_id)
+    if project is None:
+        raise HTTPException(404, "This contract could not be matched to a single DPWH project.")
+    return project

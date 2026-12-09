@@ -218,6 +218,30 @@ class WebApiTests(unittest.TestCase):
         self.assertEqual(detail["status"], "Insufficient evidence")
         self.assertNotIn("actions", detail)
 
+    def test_overview_progress_leaders(self):
+        ov24 = web.overview(year=2024, threshold=50)
+        leaders = ov24["progress_leaders"]
+        self.assertGreater(leaders["sustained_count"], 0)
+        self.assertGreater(leaders["improved_count"], 0)
+        self.assertGreaterEqual(leaders["over_100_excluded_count"], 0)
+        self.assertIn("Top Performer", leaders["coverage_note"])
+
+        for scope in ("all", "City", "Province", "Municipality"):
+            sustained_rows = leaders["highest_utilization"][scope]
+            improved_rows = leaders["biggest_improvement"][scope]
+            self.assertGreater(len(sustained_rows), 0)
+            self.assertGreater(len(improved_rows), 0)
+            for row in sustained_rows:
+                self.assertGreaterEqual(row["Earlier %"], 50.0)
+                self.assertGreaterEqual(row["Latest %"], 50.0)
+                self.assertLessEqual(row["Earlier %"], 100.0)
+                self.assertLessEqual(row["Latest %"], 100.0)
+            for row in improved_rows:
+                self.assertLess(row["Earlier %"], 50.0)
+                self.assertGreaterEqual(row["Latest %"], 50.0)
+                self.assertLessEqual(row["Latest %"], 100.0)
+                self.assertGreater(row["delta_pp"], 0.0)
+
 
 if __name__ == "__main__":
     unittest.main()

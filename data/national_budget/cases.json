@@ -1,0 +1,3009 @@
+{
+  "snapshot_version": "2026-12-09.v1",
+  "cases": [
+    {
+      "case_id": "fy2024-mmsp-phase1",
+      "fiscal_year": 2024,
+      "project_title": "Metro Manila Subway Project Phase I",
+      "department_code": "38",
+      "department_name": "Department of Transportation",
+      "agency_code": "001",
+      "agency_name": "Office of the Secretary",
+      "operating_unit_code": "0100000",
+      "operating_unit_name": "Central Office",
+      "program_code_system": "PREXC",
+      "program_code": "310102300004000",
+      "scoped_key": "2024:38:001:310102300004000",
+      "headline_signal": "₱68.374B proposed, ₱0 programmed, named in standby funding",
+      "shift_category": "programmed_to_unprogrammed",
+      "earliest_public_date": "2023-12-23",
+      "earliest_public_note": "Earliest verified project-level comparison. RA 11975 was signed December 20, DBM published December 23, and the Official Gazette issue is dated December 25.",
+      "empowered_office": "House Committee on Appropriations and Senate Committee on Finance",
+      "proposed_amount": {
+        "status": "documented",
+        "centavos": 6837441800000,
+        "display_override": null,
+        "reason": null,
+        "unit_note": null
+      },
+      "enacted_programmed_amount": {
+        "status": "documented",
+        "centavos": 0,
+        "display_override": null,
+        "reason": null,
+        "unit_note": null
+      },
+      "verified_allotment_amount": {
+        "status": "unknown",
+        "centavos": null,
+        "display_override": null,
+        "reason": "The DBM listings cover multiple projects. The exact MMSP allotment total awaits the signed annexes and Schedule I.",
+        "unit_note": null
+      },
+      "payment_evidence_amount": {
+        "status": "unknown",
+        "centavos": null,
+        "display_override": null,
+        "reason": "Domestic counterpart cash and a complete voucher-level reconciliation are unavailable.",
+        "unit_note": null
+      },
+      "verification_tier": "primary_record_verified",
+      "related_case_ids": [
+        "fy2026-mmsp-phase1"
+      ],
+      "tags": [
+        "rail",
+        "DOTr",
+        "MMSP",
+        "SFAP",
+        "JICA"
+      ],
+      "summary_finding": "The FY2024 DOTr programmed schedule fell from ₱68,374,418,000 proposed to ₱0. The enacted standby chapter named MMSP in a shared SFAP pool. DBM later listed three joint orders.",
+      "caveat": "Shared pools, joint allotments and lender drawdowns have different scopes. Obtain signed project splits and the reconciliation before assigning an exact MMSP allotment or payment total.",
+      "line_keys": [
+        {
+          "appropriation_fy": 2024,
+          "department_code": "38",
+          "agency_code": "001",
+          "operating_unit_code": "0100000",
+          "program_code_system": "PREXC",
+          "program_code": "310102300004000",
+          "fund_code": null,
+          "appropriation_type": "programmed",
+          "scoped_key": "2024:38:001:310102300004000:PREXC:0100000::programmed"
+        },
+        {
+          "appropriation_fy": 2024,
+          "department_code": "38",
+          "agency_code": "001",
+          "operating_unit_code": "0100000",
+          "program_code_system": "PREXC",
+          "program_code": "310102300004000",
+          "fund_code": "02101151",
+          "appropriation_type": "programmed",
+          "scoped_key": "2024:38:001:310102300004000:PREXC:0100000:02101151:programmed"
+        },
+        {
+          "appropriation_fy": 2024,
+          "department_code": "38",
+          "agency_code": "001",
+          "operating_unit_code": "0100000",
+          "program_code_system": "PREXC",
+          "program_code": "310102300004000",
+          "fund_code": "02101167",
+          "appropriation_type": "programmed",
+          "scoped_key": "2024:38:001:310102300004000:PREXC:0100000:02101167:programmed"
+        }
+      ],
+      "stages": [
+        {
+          "stage_id": "nep",
+          "stage_order": 10,
+          "stage_label": "Executive proposal (NEP)",
+          "fiscal_year": 2024,
+          "funding_class": "programmed",
+          "scope_type": "project_specific",
+          "scope_note": "DOTr 38/001, PAP 310102300004000, Central Office.",
+          "amount": {
+            "status": "documented",
+            "centavos": 6837441800000,
+            "display_override": null,
+            "reason": null,
+            "unit_note": null
+          },
+          "document_date": "2023-08-02",
+          "first_verified_public_date": "2023-08-02",
+          "instrument_ref": null,
+          "empowered_office": "Department of Budget and Management",
+          "what_it_proves": "The proposal comprised ₱46,690,268,000 in loan proceeds and ₱21,684,150,000 in GOP counterpart.",
+          "what_remains_unknown": "The legislative amendment sequence at project level remains unknown.",
+          "verification_tier": "primary_record_verified",
+          "citations": [
+            {
+              "issuer": "Department of Budget and Management",
+              "document_title": "FY2024 National Expenditure Program, Volume III",
+              "fiscal_year": 2024,
+              "section": "DOTr, Foreign-Assisted Projects",
+              "page_or_table": "p. 324",
+              "url": "https://www.dbm.gov.ph/wp-content/uploads/NEP2024/DOTr/DOTr.pdf#page=16",
+              "document_date": "2023-08-02",
+              "first_verified_public_date": "2023-08-02",
+              "as_of_date": null,
+              "retrieved_at": "2026-12-09",
+              "verification_tier": "primary_record_verified"
+            }
+          ]
+        },
+        {
+          "stage_id": "bicam",
+          "stage_order": 20,
+          "stage_label": "Bicameral conference",
+          "fiscal_year": 2024,
+          "funding_class": "unprogrammed",
+          "scope_type": "unresolved",
+          "scope_note": "Senate debate gives the national UA change from ₱281.91B to ₱731.45B.",
+          "amount": {
+            "status": "unknown",
+            "centavos": null,
+            "display_override": null,
+            "reason": "The Senate record gives the national UA total, with no project-specific amendment amount.",
+            "unit_note": null
+          },
+          "document_date": "2023-12-11",
+          "first_verified_public_date": null,
+          "instrument_ref": null,
+          "empowered_office": "House Committee on Appropriations and Senate Committee on Finance",
+          "what_it_proves": "The Senate discussed the aggregate increase on December 11, 2023.",
+          "what_remains_unknown": "The project-level House, Senate and conference amendment trail remains unverified.",
+          "verification_tier": "primary_record_verified",
+          "citations": [
+            {
+              "issuer": "Senate of the Philippines",
+              "document_title": "Key Points of Plenary Proceedings, Session No. 37",
+              "fiscal_year": 2024,
+              "section": "Unprogrammed appropriations",
+              "page_or_table": "p. 4",
+              "url": "https://web.senate.gov.ph/publications/LRS/Key%20Points/Key%20Points%20of%20Plenary%20Proceedings-December%2011%2C%202023-Session%20No.37.pdf#page=4",
+              "document_date": "2023-12-11",
+              "first_verified_public_date": null,
+              "as_of_date": null,
+              "retrieved_at": "2026-12-09",
+              "verification_tier": "primary_record_verified"
+            }
+          ]
+        },
+        {
+          "stage_id": "gaa",
+          "stage_order": 30,
+          "stage_label": "Enacted DOTr programmed schedule",
+          "fiscal_year": 2024,
+          "funding_class": "programmed",
+          "scope_type": "project_specific",
+          "scope_note": "DOTr 38/001 regular programmed schedule.",
+          "amount": {
+            "status": "documented",
+            "centavos": 0,
+            "display_override": null,
+            "reason": null,
+            "unit_note": null
+          },
+          "document_date": "2023-12-20",
+          "first_verified_public_date": "2023-12-23",
+          "instrument_ref": "RA 11975",
+          "empowered_office": "Department of Transportation",
+          "what_it_proves": "The enacted programmed appropriation is ₱0.",
+          "what_remains_unknown": "The regular schedule does not resolve the project ceiling under contingent authority.",
+          "verification_tier": "primary_record_verified",
+          "citations": [
+            {
+              "issuer": "Department of Budget and Management",
+              "document_title": "FY2024 General Appropriations Act (RA 11975), Volume I-B",
+              "fiscal_year": 2024,
+              "section": "DOTr, Foreign-Assisted Projects",
+              "page_or_table": "p. 369",
+              "url": "https://www.dbm.gov.ph/wp-content/uploads/GAA/GAA2024/VolumeI/DOTr/A.pdf#page=18",
+              "document_date": "2023-12-20",
+              "first_verified_public_date": "2023-12-23",
+              "as_of_date": null,
+              "retrieved_at": "2026-12-09",
+              "verification_tier": "primary_record_verified"
+            },
+            {
+              "issuer": "Department of Budget and Management",
+              "document_title": "FY2023 Q4 Budget Accountability Report No. 1",
+              "fiscal_year": 2024,
+              "section": "Budget preparation and GAA publication",
+              "page_or_table": "p. 19",
+              "url": "https://www.dbm.gov.ph/wp-content/uploads/Transparency/FAR/2023/FY-2023-Q4-BAR-No-1.pdf#page=19",
+              "document_date": null,
+              "first_verified_public_date": null,
+              "as_of_date": null,
+              "retrieved_at": "2026-12-09",
+              "verification_tier": "primary_record_verified"
+            },
+            {
+              "issuer": "Official Gazette",
+              "document_title": "FY2024 General Appropriations Act (RA 11975)",
+              "fiscal_year": 2024,
+              "section": "Chapter XLIII",
+              "page_or_table": "pp. 737–738",
+              "url": "https://lawphil.net/statutes/repacts/ra2023/pdf/ra_11975-xliii_2023.pdf#page=2",
+              "document_date": "2023-12-25",
+              "first_verified_public_date": "2023-12-25",
+              "as_of_date": null,
+              "retrieved_at": "2026-12-09",
+              "verification_tier": "primary_record_verified"
+            }
+          ]
+        },
+        {
+          "stage_id": "sfap-pool",
+          "stage_order": 40,
+          "stage_label": "Enacted unprogrammed SFAP",
+          "fiscal_year": 2024,
+          "funding_class": "unprogrammed",
+          "scope_type": "shared_pool",
+          "scope_note": "Purpose 3 is a shared ₱178,805,063,000 pool.",
+          "amount": {
+            "status": "unknown",
+            "centavos": null,
+            "display_override": null,
+            "reason": "GAA Purpose 3 names MMSP without a project-specific peso ceiling inside the ₱178,805,063,000 SFAP pool",
+            "unit_note": null
+          },
+          "document_date": "2023-12-20",
+          "first_verified_public_date": "2023-12-23",
+          "instrument_ref": "RA 11975, Ch. XLIII, Purpose 3",
+          "empowered_office": "Department of Budget and Management",
+          "what_it_proves": "Special Provision 5(xii) expressly names the Metro Manila Subway Project.",
+          "what_remains_unknown": "The public act does not state an MMSP-only ceiling.",
+          "verification_tier": "primary_record_verified",
+          "citations": [
+            {
+              "issuer": "Department of Budget and Management",
+              "document_title": "FY2024 General Appropriations Act (RA 11975), Volume I-B",
+              "fiscal_year": 2024,
+              "section": "Chapter XLIII, Purpose 3, Special Provision 5(xii)",
+              "page_or_table": "p. 738",
+              "url": "https://www.dbm.gov.ph/wp-content/uploads/GAA/GAA2024/VolumeI/UA.pdf#page=2",
+              "document_date": "2023-12-20",
+              "first_verified_public_date": "2023-12-23",
+              "as_of_date": null,
+              "retrieved_at": "2026-12-09",
+              "verification_tier": "primary_record_verified"
+            },
+            {
+              "issuer": "Department of Budget and Management",
+              "document_title": "FY2023 Q4 Budget Accountability Report No. 1",
+              "fiscal_year": 2024,
+              "section": "Budget preparation and GAA publication",
+              "page_or_table": "p. 19",
+              "url": "https://www.dbm.gov.ph/wp-content/uploads/Transparency/FAR/2023/FY-2023-Q4-BAR-No-1.pdf#page=19",
+              "document_date": null,
+              "first_verified_public_date": null,
+              "as_of_date": null,
+              "retrieved_at": "2026-12-09",
+              "verification_tier": "primary_record_verified"
+            }
+          ]
+        },
+        {
+          "stage_id": "gop-pool",
+          "stage_order": 50,
+          "stage_label": "Unprogrammed GOP counterpart pool",
+          "fiscal_year": 2024,
+          "funding_class": "unprogrammed",
+          "scope_type": "shared_pool",
+          "scope_note": "Purpose 17 provides a ₱51,500,000,000 government counterpart pool.",
+          "amount": {
+            "status": "unknown",
+            "centavos": null,
+            "display_override": null,
+            "reason": "Purpose 17 publishes a nationwide pool; no project-level MMSP allocation is shown.",
+            "unit_note": null
+          },
+          "document_date": "2023-12-20",
+          "first_verified_public_date": "2023-12-23",
+          "instrument_ref": null,
+          "empowered_office": "Department of Budget and Management",
+          "what_it_proves": "The GAA provides separate contingent counterpart authority.",
+          "what_remains_unknown": "The charged purpose and exact amounts for the later joint orders need order-level evidence.",
+          "verification_tier": "primary_record_verified",
+          "citations": [
+            {
+              "issuer": "Department of Budget and Management",
+              "document_title": "FY2024 General Appropriations Act (RA 11975), Volume I-B",
+              "fiscal_year": 2024,
+              "section": "Chapter XLIII, Purpose 17, Government Counterpart",
+              "page_or_table": "pp. 737, 740",
+              "url": "https://www.dbm.gov.ph/wp-content/uploads/GAA/GAA2024/VolumeI/UA.pdf#page=4",
+              "document_date": "2023-12-20",
+              "first_verified_public_date": "2023-12-23",
+              "as_of_date": null,
+              "retrieved_at": "2026-12-09",
+              "verification_tier": "primary_record_verified"
+            }
+          ]
+        },
+        {
+          "stage_id": "saro-saro-bmb-a-24-0004290",
+          "stage_order": 60,
+          "stage_label": "Allotment release",
+          "fiscal_year": 2024,
+          "funding_class": "loan_proceeds",
+          "scope_type": "multi_project_order",
+          "scope_note": "Joint LRT-1 Cavite Extension (JICA PH-P255) and MMSP (PH-P267/PH-P275) order.",
+          "amount": {
+            "status": "documented",
+            "centavos": 1682450300000,
+            "display_override": null,
+            "reason": null,
+            "unit_note": null
+          },
+          "document_date": "2024-06-11",
+          "first_verified_public_date": null,
+          "instrument_ref": "SARO-BMB-A-24-0004290",
+          "empowered_office": "Department of Budget and Management",
+          "what_it_proves": "DBM lists the joint amount. DBCC reports about ₱15.7B for MMSP and Lagman cites ₱15.74B for this June release.",
+          "what_remains_unknown": "The signed June project split is unavailable. The June estimate and the ₱17,353.9M CPBRD full-year figure have different coverage.",
+          "verification_tier": "primary_listing_verified",
+          "citations": [
+            {
+              "issuer": "Department of Budget and Management",
+              "document_title": "FY2024 Special Allotment Release Order register",
+              "fiscal_year": 2024,
+              "section": "SARO-BMB-A-24-0004290",
+              "page_or_table": "PDF p. 806",
+              "url": "https://www.dbm.gov.ph/wp-content/uploads/SARO/2024/SARO_2024.pdf#page=806",
+              "document_date": "2024-06-11",
+              "first_verified_public_date": null,
+              "as_of_date": null,
+              "retrieved_at": "2026-12-09",
+              "verification_tier": "primary_listing_verified"
+            },
+            {
+              "issuer": "Development Budget Coordination Committee",
+              "document_title": "FY2024 Mid-Year Report",
+              "fiscal_year": 2024,
+              "section": "Unprogrammed Appropriations",
+              "page_or_table": "¶69, PDF p. 46",
+              "url": "https://www.dbm.gov.ph/wp-content/uploads/DBCC_MATTERS/Mid-Year%20Reports/FY-2024-DBCC-MYR-FINAL_for-posting_3.pdf#page=46",
+              "document_date": null,
+              "first_verified_public_date": null,
+              "as_of_date": null,
+              "retrieved_at": "2026-12-09",
+              "verification_tier": "primary_record_verified"
+            },
+            {
+              "issuer": "Supreme Court of the Philippines",
+              "document_title": "Lagman v. Congress, consolidated decision",
+              "fiscal_year": 2024,
+              "section": "Discussion on FY2024 MMSP allotment",
+              "page_or_table": "p. 86 n. 365",
+              "url": "https://sc.judiciary.gov.ph/271059-271347-e-02472-e-04036-representative-edcel-c-lagman-substituted-by-albay-first-district-representative-krisel-b-lagman-et-al-vs-the-congress-of-the-philippines-et-al-aquilino-koko/",
+              "document_date": "2026-10-07",
+              "first_verified_public_date": "2026-10-20",
+              "as_of_date": null,
+              "retrieved_at": "2026-12-09",
+              "verification_tier": "primary_record_verified"
+            },
+            {
+              "issuer": "Congressional Policy and Budget Research Department",
+              "document_title": "DP2026-09: Unpacking Unprogrammed Appropriations",
+              "fiscal_year": 2024,
+              "section": "DOTr Finance release records",
+              "page_or_table": "Table 4, p. 7",
+              "url": "https://cpbrd.congress.gov.ph/wp-content/uploads/2026/03/DP2026-09-UNPACKING-UNPROGRAMMED-APPROPRIATIONS-A-PFM-PERSPECTIVE-Final.pdf#page=11",
+              "document_date": null,
+              "first_verified_public_date": null,
+              "as_of_date": null,
+              "retrieved_at": "2026-12-09",
+              "verification_tier": "primary_record_verified"
+            }
+          ]
+        },
+        {
+          "stage_id": "saro-saro-bmb-a-24-0008131",
+          "stage_order": 70,
+          "stage_label": "Allotment release",
+          "fiscal_year": 2024,
+          "funding_class": "gop_counterpart",
+          "scope_type": "multi_project_order",
+          "scope_note": "One order covers right-of-way requirements for MMSP and NSCR.",
+          "amount": {
+            "status": "documented",
+            "centavos": 385455983300,
+            "display_override": null,
+            "reason": null,
+            "unit_note": null
+          },
+          "document_date": "2024-08-27",
+          "first_verified_public_date": null,
+          "instrument_ref": "SARO-BMB-A-24-0008131",
+          "empowered_office": "Department of Budget and Management",
+          "what_it_proves": "DBM lists a multi-project right-of-way allotment.",
+          "what_remains_unknown": "The annex is needed to isolate the MMSP amount.",
+          "verification_tier": "primary_listing_verified",
+          "citations": [
+            {
+              "issuer": "Department of Budget and Management",
+              "document_title": "FY2024 Special Allotment Release Order register",
+              "fiscal_year": 2024,
+              "section": "SARO-BMB-A-24-0008131",
+              "page_or_table": "PDF p. 616",
+              "url": "https://www.dbm.gov.ph/wp-content/uploads/SARO/2024/SARO_2024.pdf#page=616",
+              "document_date": "2024-08-27",
+              "first_verified_public_date": null,
+              "as_of_date": null,
+              "retrieved_at": "2026-12-09",
+              "verification_tier": "primary_listing_verified"
+            }
+          ]
+        },
+        {
+          "stage_id": "saro-saro-bmb-a-24-0015538",
+          "stage_order": 80,
+          "stage_label": "Allotment release",
+          "fiscal_year": 2024,
+          "funding_class": "gop_counterpart",
+          "scope_type": "multi_project_order",
+          "scope_note": "One order covers MMSP, NSCR and Davao Public Transport Modernization Project.",
+          "amount": {
+            "status": "documented",
+            "centavos": 875515865300,
+            "display_override": null,
+            "reason": null,
+            "unit_note": null
+          },
+          "document_date": "2024-09-25",
+          "first_verified_public_date": null,
+          "instrument_ref": "SARO-BMB-A-24-0015538",
+          "empowered_office": "Department of Budget and Management",
+          "what_it_proves": "DBM lists a multi-project counterpart allotment and references Schedule I.",
+          "what_remains_unknown": "Schedule I is needed to isolate the MMSP amount.",
+          "verification_tier": "primary_listing_verified",
+          "citations": [
+            {
+              "issuer": "Department of Budget and Management",
+              "document_title": "FY2024 Special Allotment Release Order register",
+              "fiscal_year": 2024,
+              "section": "SARO-BMB-A-24-0015538",
+              "page_or_table": "PDF p. 250",
+              "url": "https://www.dbm.gov.ph/wp-content/uploads/SARO/2024/SARO_2024.pdf#page=250",
+              "document_date": "2024-09-25",
+              "first_verified_public_date": null,
+              "as_of_date": null,
+              "retrieved_at": "2026-12-09",
+              "verification_tier": "primary_listing_verified"
+            }
+          ]
+        },
+        {
+          "stage_id": "annual-reconciliation",
+          "stage_order": 90,
+          "stage_label": "Reported FY2024 MMSP allotments",
+          "fiscal_year": 2024,
+          "funding_class": "unprogrammed",
+          "scope_type": "project_specific",
+          "scope_note": "CPBRD Table 4 reports a project total sourced to DOTr Finance.",
+          "amount": {
+            "status": "documented",
+            "centavos": 1735390000000,
+            "display_override": null,
+            "reason": null,
+            "unit_note": "Reported to ₱0.1 million."
+          },
+          "document_date": null,
+          "first_verified_public_date": null,
+          "instrument_ref": null,
+          "empowered_office": "Department of Transportation",
+          "what_it_proves": "CPBRD reports ₱17,353.9M for the fiscal year. The Supreme Court’s ₱15.74B and DBCC’s approximately ₱15.7B describe the June MMSP share.",
+          "what_remains_unknown": "The records do not reconcile the difference order by order; a verified signed project total is still unknown.",
+          "verification_tier": "primary_record_verified",
+          "citations": [
+            {
+              "issuer": "Congressional Policy and Budget Research Department",
+              "document_title": "DP2026-09: Unpacking Unprogrammed Appropriations",
+              "fiscal_year": 2024,
+              "section": "DOTr Finance release records",
+              "page_or_table": "Table 4, p. 7",
+              "url": "https://cpbrd.congress.gov.ph/wp-content/uploads/2026/03/DP2026-09-UNPACKING-UNPROGRAMMED-APPROPRIATIONS-A-PFM-PERSPECTIVE-Final.pdf#page=11",
+              "document_date": null,
+              "first_verified_public_date": null,
+              "as_of_date": null,
+              "retrieved_at": "2026-12-09",
+              "verification_tier": "primary_record_verified"
+            },
+            {
+              "issuer": "Supreme Court of the Philippines",
+              "document_title": "Lagman v. Congress, consolidated decision",
+              "fiscal_year": 2024,
+              "section": "Discussion on FY2024 MMSP allotment",
+              "page_or_table": "p. 86 n. 365",
+              "url": "https://sc.judiciary.gov.ph/271059-271347-e-02472-e-04036-representative-edcel-c-lagman-substituted-by-albay-first-district-representative-krisel-b-lagman-et-al-vs-the-congress-of-the-philippines-et-al-aquilino-koko/",
+              "document_date": "2026-10-07",
+              "first_verified_public_date": "2026-10-20",
+              "as_of_date": null,
+              "retrieved_at": "2026-12-09",
+              "verification_tier": "primary_record_verified"
+            },
+            {
+              "issuer": "Development Budget Coordination Committee",
+              "document_title": "FY2024 Mid-Year Report",
+              "fiscal_year": 2024,
+              "section": "Unprogrammed Appropriations",
+              "page_or_table": "¶69, PDF p. 46",
+              "url": "https://www.dbm.gov.ph/wp-content/uploads/DBCC_MATTERS/Mid-Year%20Reports/FY-2024-DBCC-MYR-FINAL_for-posting_3.pdf#page=46",
+              "document_date": null,
+              "first_verified_public_date": null,
+              "as_of_date": null,
+              "retrieved_at": "2026-12-09",
+              "verification_tier": "primary_record_verified"
+            }
+          ]
+        },
+        {
+          "stage_id": "lender-drawdown",
+          "stage_order": 100,
+          "stage_label": "Actual JICA loan availments",
+          "fiscal_year": 2024,
+          "funding_class": "loan_proceeds",
+          "scope_type": "project_specific",
+          "scope_note": "Actual FY2024 lender drawdown, expressed at DBCC’s reported peso equivalent.",
+          "amount": {
+            "status": "documented",
+            "centavos": 1477000000000,
+            "display_override": null,
+            "reason": null,
+            "unit_note": "Rounded DBCC peso equivalent for US$257.21 million."
+          },
+          "document_date": null,
+          "first_verified_public_date": null,
+          "instrument_ref": null,
+          "empowered_office": "Department of Transportation",
+          "what_it_proves": "DBCC reports US$257.21M (₱14.77B) in FY2024 JICA availments. DBM reports direct creditor payments to suppliers or contractors on the subway and other rail projects.",
+          "what_remains_unknown": "The domestic counterpart cash and full voucher reconciliation are unavailable.",
+          "verification_tier": "primary_record_verified",
+          "citations": [
+            {
+              "issuer": "Development Budget Coordination Committee",
+              "document_title": "FY2024 Annual Fiscal Report",
+              "fiscal_year": 2024,
+              "section": "Actual FY2024 loan availments",
+              "page_or_table": "p. 18, PDF p. 34",
+              "url": "https://www.dbm.gov.ph/wp-content/uploads/DBCC_MATTERS/Annual-Fiscal-Report/2024/FY-2024-Annual-Fiscal-Report.pdf#page=34",
+              "document_date": null,
+              "first_verified_public_date": null,
+              "as_of_date": "2024-12-31",
+              "retrieved_at": "2026-12-09",
+              "verification_tier": "primary_record_verified"
+            },
+            {
+              "issuer": "Department of Budget and Management",
+              "document_title": "October 2024 National Government Disbursements",
+              "fiscal_year": 2024,
+              "section": "Creditor direct payments",
+              "page_or_table": "p. 4",
+              "url": "https://www.dbm.gov.ph/wp-content/uploads/DBCC/2024/NG%20Disbursements_October%202024_for%20posting.pdf#page=4",
+              "document_date": null,
+              "first_verified_public_date": null,
+              "as_of_date": "2024-10-31",
+              "retrieved_at": "2026-12-09",
+              "verification_tier": "primary_record_verified"
+            }
+          ]
+        },
+        {
+          "stage_id": "payment",
+          "stage_order": 110,
+          "stage_label": "Payment reconciliation",
+          "fiscal_year": 2024,
+          "funding_class": "mixed",
+          "scope_type": "unresolved",
+          "scope_note": "Full project payment trail.",
+          "amount": {
+            "status": "unknown",
+            "centavos": null,
+            "display_override": null,
+            "reason": "Domestic counterpart cash and a complete voucher-level reconciliation are unavailable.",
+            "unit_note": null
+          },
+          "document_date": null,
+          "first_verified_public_date": null,
+          "instrument_ref": null,
+          "empowered_office": "Department of Transportation",
+          "what_it_proves": "The published evidence identifies a direct creditor payment route.",
+          "what_remains_unknown": "A complete FY2024 schedule tying allotment, cash, drawdown, and vouchers to each payee is required.",
+          "verification_tier": "primary_record_verified",
+          "citations": [
+            {
+              "issuer": "Development Budget Coordination Committee",
+              "document_title": "FY2024 Annual Fiscal Report",
+              "fiscal_year": 2024,
+              "section": "Actual FY2024 loan availments",
+              "page_or_table": "p. 18, PDF p. 34",
+              "url": "https://www.dbm.gov.ph/wp-content/uploads/DBCC_MATTERS/Annual-Fiscal-Report/2024/FY-2024-Annual-Fiscal-Report.pdf#page=34",
+              "document_date": null,
+              "first_verified_public_date": null,
+              "as_of_date": "2024-12-31",
+              "retrieved_at": "2026-12-09",
+              "verification_tier": "primary_record_verified"
+            },
+            {
+              "issuer": "Department of Budget and Management",
+              "document_title": "October 2024 National Government Disbursements",
+              "fiscal_year": 2024,
+              "section": "Creditor direct payments",
+              "page_or_table": "p. 4",
+              "url": "https://www.dbm.gov.ph/wp-content/uploads/DBCC/2024/NG%20Disbursements_October%202024_for%20posting.pdf#page=4",
+              "document_date": null,
+              "first_verified_public_date": null,
+              "as_of_date": "2024-10-31",
+              "retrieved_at": "2026-12-09",
+              "verification_tier": "primary_record_verified"
+            }
+          ]
+        }
+      ],
+      "legal_events": [
+        {
+          "event_id": "philhealth-decision",
+          "event_date": "2025-12-03",
+          "case_title": "Consolidated PhilHealth petitions",
+          "docket_numbers": [
+            "274778",
+            "275405",
+            "276233"
+          ],
+          "status": "Decision issued",
+          "summary": "The Court voided the FY2024 Chapter XLIII Special Provision 1(d) GOCC-balance route and ordered the return of transferred PhilHealth funds.",
+          "relevance_to_case": "The June subway order identifies JICA loan proceeds, a separate route under Special Provision 1(c).",
+          "citations": [
+            {
+              "issuer": "Supreme Court of the Philippines",
+              "document_title": "Pimentel III v. House of Representatives and consolidated PhilHealth petitions",
+              "fiscal_year": 2024,
+              "section": "Decision and disposition",
+              "page_or_table": "pp. 132–133",
+              "url": "https://sc.judiciary.gov.ph/wp-content/uploads/2025/12/274778.pdf",
+              "document_date": "2025-12-03",
+              "first_verified_public_date": "2025-12-05",
+              "as_of_date": null,
+              "retrieved_at": "2026-12-09",
+              "verification_tier": "primary_record_verified"
+            }
+          ]
+        },
+        {
+          "event_id": "lagman-decision",
+          "event_date": "2026-10-07",
+          "case_title": "Lagman v. Congress and consolidated petitions",
+          "docket_numbers": [
+            "271059",
+            "271347",
+            "E-02472",
+            "E-04036"
+          ],
+          "status": "Decision issued",
+          "summary": "The disposition declared the ₱449.5 billion FY2024 unprogrammed increase and, consequently, RA 11975 unconstitutional. The OSG subsequently sought clarification of the ruling’s scope.",
+          "relevance_to_case": "The decision discusses the subway's June release. Project ledger reconciliation still requires the signed release and supporting records.",
+          "citations": [
+            {
+              "issuer": "Supreme Court of the Philippines",
+              "document_title": "Lagman v. Congress, consolidated decision",
+              "fiscal_year": 2024,
+              "section": "Dispositive portion",
+              "page_or_table": "pp. 118–119",
+              "url": "https://sc.judiciary.gov.ph/271059-271347-e-02472-e-04036-representative-edcel-c-lagman-substituted-by-albay-first-district-representative-krisel-b-lagman-et-al-vs-the-congress-of-the-philippines-et-al-aquilino-koko/",
+              "document_date": "2026-10-07",
+              "first_verified_public_date": "2026-10-20",
+              "as_of_date": null,
+              "retrieved_at": "2026-12-09",
+              "verification_tier": "primary_record_verified"
+            },
+            {
+              "issuer": "Supreme Court of the Philippines",
+              "document_title": "Lagman v. Congress, consolidated decision",
+              "fiscal_year": 2024,
+              "section": "Discussion on FY2024 MMSP allotment",
+              "page_or_table": "p. 86 n. 365",
+              "url": "https://sc.judiciary.gov.ph/271059-271347-e-02472-e-04036-representative-edcel-c-lagman-substituted-by-albay-first-district-representative-krisel-b-lagman-et-al-vs-the-congress-of-the-philippines-et-al-aquilino-koko/",
+              "document_date": "2026-10-07",
+              "first_verified_public_date": "2026-10-20",
+              "as_of_date": null,
+              "retrieved_at": "2026-12-09",
+              "verification_tier": "primary_record_verified"
+            }
+          ]
+        },
+        {
+          "event_id": "lagman-osg-motion",
+          "event_date": "2026-11-04",
+          "case_title": "Lagman v. Congress: OSG motion",
+          "docket_numbers": [
+            "271059",
+            "271347",
+            "E-02472",
+            "E-04036"
+          ],
+          "status": "Pending as of 2026-12-09",
+          "summary": "The OSG sought clarification and partial reconsideration, including the scope of invalidity of the FY2024 GAA and the operative-fact doctrine.",
+          "relevance_to_case": "The motion leaves the requested clarification open at the register's cutoff.",
+          "citations": [
+            {
+              "issuer": "Office of the Solicitor General",
+              "document_title": "Motion for Clarification and Partial Reconsideration",
+              "fiscal_year": 2024,
+              "section": "Lagman v. Congress, requests for relief",
+              "page_or_table": "pp. 4–5 and Prayer",
+              "url": "https://sc.judiciary.gov.ph/wp-content/uploads/2026/11/Respondents-Motion-for-Partial-Reconsideration-Lagman-v.-Congress-et-al.pdf",
+              "document_date": "2026-11-04",
+              "first_verified_public_date": null,
+              "as_of_date": "2026-12-09",
+              "retrieved_at": "2026-12-09",
+              "verification_tier": "primary_record_verified"
+            }
+          ]
+        }
+      ],
+      "identity_warnings": [
+        "The shared SFAP pool and each whole joint order cannot be assigned to the subway as a project-only ceiling or allotment."
+      ],
+      "structured_questions": [
+        {
+          "id": "core-question",
+          "category": "reconciliation",
+          "text": "Which signed instrument and schedule assigns each share of the joint orders to PAP 310102300004000?",
+          "rationale": "The FY2024 DOTr programmed schedule fell from ₱68,374,418,000 proposed to ₱0. The enacted standby chapter named MMSP in a shared SFAP pool. DBM later listed three joint orders.",
+          "authority": "House Committee on Appropriations and Senate Committee on Finance",
+          "custodian": "Department of Budget and Management",
+          "legal_basis": "1987 Constitution, Article VI, Section 21"
+        }
+      ],
+      "structured_requests": [
+        {
+          "id": "signed-saro-schedules",
+          "category": "record_request",
+          "text": "Produce all three signed SAROs with their project splits and Schedule I",
+          "rationale": "Resolve the MMSP shares and identify the appropriation fiscal year, fund and purpose charged.",
+          "authority": "House Committee on Appropriations and Senate Committee on Finance",
+          "custodian": "Department of Budget and Management",
+          "legal_basis": "RA 11975, Chapter XLIII, Special Provisions 1(c), 5 and 16"
+        },
+        {
+          "id": "bicam-matrix",
+          "category": "record_request",
+          "text": "Produce the project-level House, Senate and bicameral amendment schedules",
+          "rationale": "Identify when and how PAP 310102300004000 was removed from the programmed DOTr schedule.",
+          "authority": "House Committee on Appropriations and Senate Committee on Finance",
+          "custodian": "House and Senate secretariats",
+          "legal_basis": "1987 Constitution, Article VI, Section 21"
+        },
+        {
+          "id": "mmsp-2024-ledger",
+          "category": "record_request",
+          "text": "Produce the project ledger, obligation and disbursement schedules, and voucher or lender references",
+          "rationale": "Reconcile amounts to the underlying funds, fiscal vintage, payment dates and payees.",
+          "authority": "House Committee on Appropriations and Senate Committee on Finance",
+          "custodian": "Department of Transportation Finance and project management office",
+          "legal_basis": "Government Auditing Code, PD 1445, Section 4"
+        }
+      ],
+      "missing_evidence": [
+        {
+          "id": "signed-saro-schedules",
+          "title": "Produce all three signed SAROs with their project splits and Schedule I",
+          "custodian_office": "Department of Budget and Management",
+          "legal_basis": "RA 11975, Chapter XLIII, Special Provisions 1(c), 5 and 16",
+          "why_needed": "Resolve the MMSP shares and identify the appropriation fiscal year, fund and purpose charged."
+        },
+        {
+          "id": "bicam-matrix",
+          "title": "Produce the project-level House, Senate and bicameral amendment schedules",
+          "custodian_office": "House and Senate secretariats",
+          "legal_basis": "1987 Constitution, Article VI, Section 21",
+          "why_needed": "Identify when and how PAP 310102300004000 was removed from the programmed DOTr schedule."
+        },
+        {
+          "id": "mmsp-2024-ledger",
+          "title": "Produce the project ledger, obligation and disbursement schedules, and voucher or lender references",
+          "custodian_office": "Department of Transportation Finance and project management office",
+          "legal_basis": "Government Auditing Code, PD 1445, Section 4",
+          "why_needed": "Reconcile amounts to the underlying funds, fiscal vintage, payment dates and payees."
+        }
+      ]
+    },
+    {
+      "case_id": "fy2022-mmfmp-dpwh",
+      "fiscal_year": 2022,
+      "project_title": "Metro Manila Flood Management Project Phase I (DPWH)",
+      "department_code": "18",
+      "department_name": "Department of Public Works and Highways",
+      "agency_code": "001",
+      "agency_name": "Office of the Secretary",
+      "operating_unit_code": "0100000",
+      "operating_unit_name": "Central Office",
+      "program_code_system": "PREXC",
+      "program_code": "320101300001000",
+      "scoped_key": "2022:18:001:320101300001000",
+      "headline_signal": "₱2.5B proposed, ₱100M enacted, ₱915M allotment listed",
+      "shift_category": "programmed_cut",
+      "earliest_public_date": "2022-01-03",
+      "earliest_public_note": "The dated GAA schedule permits the first verified FY2022 project-level comparison in this case.",
+      "empowered_office": "House Committee on Appropriations and Senate Committee on Finance",
+      "proposed_amount": {
+        "status": "documented",
+        "centavos": 250000000000,
+        "display_override": null,
+        "reason": null,
+        "unit_note": null
+      },
+      "enacted_programmed_amount": {
+        "status": "documented",
+        "centavos": 10000000000,
+        "display_override": null,
+        "reason": null,
+        "unit_note": null
+      },
+      "verified_allotment_amount": {
+        "status": "documented",
+        "centavos": 91500000000,
+        "display_override": null,
+        "reason": null,
+        "unit_note": null
+      },
+      "payment_evidence_amount": {
+        "status": "unknown",
+        "centavos": null,
+        "display_override": null,
+        "reason": "Payment against the cited allotment requires cash, obligation and voucher or lender records.",
+        "unit_note": null
+      },
+      "verification_tier": "primary_record_verified",
+      "related_case_ids": [
+        "fy2022-mmfmp-mmda"
+      ],
+      "tags": [
+        "flood",
+        "DPWH",
+        "MMFMP",
+        "IBRD"
+      ],
+      "summary_finding": "DPWH’s programmed line fell by ₱2.4B. A separate FY2022 listing records a ₱915M IBRD loan-proceeds allotment; the charging appropriation remains unknown.",
+      "caveat": "The audited NCA receipts establish calendar-year project cash authority across two funds. Payment and the link to this specific SARO remain open.",
+      "line_keys": [
+        {
+          "appropriation_fy": 2022,
+          "department_code": "18",
+          "agency_code": "001",
+          "operating_unit_code": "0100000",
+          "program_code_system": "PREXC",
+          "program_code": "320101300001000",
+          "fund_code": null,
+          "appropriation_type": "programmed",
+          "scoped_key": "2022:18:001:320101300001000:PREXC:0100000::programmed"
+        },
+        {
+          "appropriation_fy": 2022,
+          "department_code": "18",
+          "agency_code": "001",
+          "operating_unit_code": "0100000",
+          "program_code_system": "PREXC",
+          "program_code": "320101300001000",
+          "fund_code": "02101151",
+          "appropriation_type": "programmed",
+          "scoped_key": "2022:18:001:320101300001000:PREXC:0100000:02101151:programmed"
+        },
+        {
+          "appropriation_fy": 2022,
+          "department_code": "18",
+          "agency_code": "001",
+          "operating_unit_code": "0100000",
+          "program_code_system": "PREXC",
+          "program_code": "320101300001000",
+          "fund_code": "02101163",
+          "appropriation_type": "programmed",
+          "scoped_key": "2022:18:001:320101300001000:PREXC:0100000:02101163:programmed"
+        }
+      ],
+      "stages": [
+        {
+          "stage_id": "nep",
+          "stage_order": 10,
+          "stage_label": "Executive proposal (NEP)",
+          "fiscal_year": 2022,
+          "funding_class": "programmed",
+          "scope_type": "project_specific",
+          "scope_note": "DPWH 18/001, PAP 320101300001000.",
+          "amount": {
+            "status": "documented",
+            "centavos": 250000000000,
+            "display_override": null,
+            "reason": null,
+            "unit_note": null
+          },
+          "document_date": "2021-08-23",
+          "first_verified_public_date": "2021-08-23",
+          "instrument_ref": null,
+          "empowered_office": "Department of Budget and Management",
+          "what_it_proves": "The proposal includes ₱500M GOP counterpart and ₱2B loan proceeds.",
+          "what_remains_unknown": "The full legislative amendment trail remains unknown.",
+          "verification_tier": "primary_record_verified",
+          "citations": [
+            {
+              "issuer": "Department of Budget and Management",
+              "document_title": "FY2022 National Expenditure Program",
+              "fiscal_year": 2022,
+              "section": "Department of Public Works and Highways",
+              "page_or_table": "p. 759",
+              "url": "https://www.dbm.gov.ph/wp-content/uploads/NEP2022/DPWH/DPWH.pdf#page=100",
+              "document_date": "2021-08-23",
+              "first_verified_public_date": "2021-08-23",
+              "as_of_date": null,
+              "retrieved_at": "2026-12-09",
+              "verification_tier": "primary_record_verified"
+            }
+          ]
+        },
+        {
+          "stage_id": "gaa",
+          "stage_order": 20,
+          "stage_label": "Enacted DPWH programmed appropriation",
+          "fiscal_year": 2022,
+          "funding_class": "programmed",
+          "scope_type": "project_specific",
+          "scope_note": "GAA leaf rows 1655012 and 1655013 under DPWH 18/001.",
+          "amount": {
+            "status": "documented",
+            "centavos": 10000000000,
+            "display_override": null,
+            "reason": null,
+            "unit_note": null
+          },
+          "document_date": "2021-12-30",
+          "first_verified_public_date": "2022-01-03",
+          "instrument_ref": "RA 11639",
+          "empowered_office": "Department of Public Works and Highways",
+          "what_it_proves": "RA 11639 enacted ₱50M GOP counterpart and ₱50M IBRD loan proceeds.",
+          "what_remains_unknown": "The charging appropriation for the later ₱915M remains unknown.",
+          "verification_tier": "primary_record_verified",
+          "citations": [
+            {
+              "issuer": "Department of Budget and Management",
+              "document_title": "FY2022 General Appropriations Act (RA 11639)",
+              "fiscal_year": 2022,
+              "section": "Department of Public Works and Highways",
+              "page_or_table": "p. 832",
+              "url": "https://www.dbm.gov.ph/wp-content/uploads/GAA/GAA2022/VolumeI/DETAILS_DPWH.pdf#page=833",
+              "document_date": "2021-12-30",
+              "first_verified_public_date": "2022-01-03",
+              "as_of_date": null,
+              "retrieved_at": "2026-12-09",
+              "verification_tier": "primary_record_verified"
+            }
+          ]
+        },
+        {
+          "stage_id": "saro-saro-bmb-a-22-0005313",
+          "stage_order": 30,
+          "stage_label": "Allotment release",
+          "fiscal_year": 2022,
+          "funding_class": "loan_proceeds",
+          "scope_type": "project_specific",
+          "scope_note": "DPWH 18/001/0100000; IBRD loan 8784-PH.",
+          "amount": {
+            "status": "documented",
+            "centavos": 91500000000,
+            "display_override": null,
+            "reason": null,
+            "unit_note": null
+          },
+          "document_date": "2022-06-23",
+          "first_verified_public_date": null,
+          "instrument_ref": "SARO-BMB-A-22-0005313",
+          "empowered_office": "Department of Budget and Management",
+          "what_it_proves": "The DBM register identifies a ₱915M order for this project’s IBRD loan proceeds.",
+          "what_remains_unknown": "Charging appropriation and fiscal vintage are unknown. Payment against this SARO remains unknown.",
+          "verification_tier": "primary_listing_verified",
+          "citations": [
+            {
+              "issuer": "Department of Budget and Management",
+              "document_title": "FY2022 Special Allotment Release Order register",
+              "fiscal_year": 2022,
+              "section": "SARO-BMB-A-22-0005313",
+              "page_or_table": "PDF p. 419",
+              "url": "https://www.dbm.gov.ph/wp-content/uploads/SARO/2022/UPDATED_SARO_2022.pdf#page=419",
+              "document_date": "2022-06-23",
+              "first_verified_public_date": null,
+              "as_of_date": null,
+              "retrieved_at": "2026-12-09",
+              "verification_tier": "primary_listing_verified"
+            }
+          ]
+        },
+        {
+          "stage_id": "nca-receipts",
+          "stage_order": 40,
+          "stage_label": "Audited NCA cash authority",
+          "fiscal_year": 2022,
+          "funding_class": "mixed",
+          "scope_type": "project_specific",
+          "scope_note": "CY2022 audited project recognition across two funds.",
+          "amount": {
+            "status": "documented",
+            "centavos": 165018106949,
+            "display_override": null,
+            "reason": null,
+            "unit_note": null
+          },
+          "document_date": null,
+          "first_verified_public_date": null,
+          "instrument_ref": null,
+          "empowered_office": "Department of Public Works and Highways",
+          "what_it_proves": "Audited statements report ₱1,650,181,069.49 in NCA receipts across two funds.",
+          "what_remains_unknown": "The specific SARO-to-NCA and NCA-to-voucher bridges remain unknown.",
+          "verification_tier": "primary_record_verified",
+          "citations": [
+            {
+              "issuer": "Commission on Audit",
+              "document_title": "DPWH Metro Manila Flood Management Project audited financial statements",
+              "fiscal_year": 2022,
+              "section": "Cash and cash equivalents, receipt of NCAs",
+              "page_or_table": "Annex G §9.1.1, PDF p. 29",
+              "url": "https://documents.worldbank.org/curated/en/099073123223515531/pdf/P15381404159bb0f80bbb4001940c84c9bd.pdf#page=29",
+              "document_date": null,
+              "first_verified_public_date": null,
+              "as_of_date": "2022-12-31",
+              "retrieved_at": "2026-12-09",
+              "verification_tier": "primary_record_verified"
+            }
+          ]
+        },
+        {
+          "stage_id": "payment",
+          "stage_order": 50,
+          "stage_label": "Payment against the cited SARO",
+          "fiscal_year": 2022,
+          "funding_class": "mixed",
+          "scope_type": "unresolved",
+          "scope_note": "Project payment and disbursement.",
+          "amount": {
+            "status": "unknown",
+            "centavos": null,
+            "display_override": null,
+            "reason": "Payment against the cited allotment requires cash, obligation and voucher or lender records.",
+            "unit_note": null
+          },
+          "document_date": null,
+          "first_verified_public_date": null,
+          "instrument_ref": null,
+          "empowered_office": "Department of Public Works and Highways",
+          "what_it_proves": "Cash authority is evidenced in the audit.",
+          "what_remains_unknown": "Payment against the cited allotment requires cash, obligation and voucher or lender records.",
+          "verification_tier": "primary_record_verified",
+          "citations": [
+            {
+              "issuer": "Commission on Audit",
+              "document_title": "DPWH Metro Manila Flood Management Project audited financial statements",
+              "fiscal_year": 2022,
+              "section": "Cash and cash equivalents, receipt of NCAs",
+              "page_or_table": "Annex G §9.1.1, PDF p. 29",
+              "url": "https://documents.worldbank.org/curated/en/099073123223515531/pdf/P15381404159bb0f80bbb4001940c84c9bd.pdf#page=29",
+              "document_date": null,
+              "first_verified_public_date": null,
+              "as_of_date": "2022-12-31",
+              "retrieved_at": "2026-12-09",
+              "verification_tier": "primary_record_verified"
+            }
+          ]
+        }
+      ],
+      "legal_events": [],
+      "identity_warnings": [
+        "Agency code 001 is reused across departments. Resolve DPWH 18/001 and MMDA 36/001 separately.",
+        "PREXC 320100000000000 is a reused parent code. The DPWH project PAP is 320101300001000.",
+        "Contract 24IF0023 is tagged FY2022 in Flood Control and FY2024 in DPWH. The mismatch leaves no verified FY2022 appropriation or payment bridge."
+      ],
+      "structured_questions": [
+        {
+          "id": "core-question",
+          "category": "reconciliation",
+          "text": "Which appropriation and fund did SARO-BMB-A-22-0005313 charge, and what obligations and payments followed?",
+          "rationale": "DPWH’s programmed line fell by ₱2.4B. A separate FY2022 listing records a ₱915M IBRD loan-proceeds allotment; the charging appropriation remains unknown.",
+          "authority": "House Committee on Appropriations and Senate Committee on Finance",
+          "custodian": "Department of Budget and Management",
+          "legal_basis": "1987 Constitution, Article VI, Section 21"
+        }
+      ],
+      "structured_requests": [
+        {
+          "id": "dpwh-signed-saro",
+          "category": "record_request",
+          "text": "Produce signed SARO-BMB-A-22-0005313 and its charging schedule",
+          "rationale": "Identify the appropriation fiscal year, fund and purpose charged to the IBRD release.",
+          "authority": "House Committee on Appropriations and Senate Committee on Finance",
+          "custodian": "Department of Budget and Management",
+          "legal_basis": "RA 11639, Chapter XLII, Special Provisions 1, 5 and 20; NBC 587 §4.2"
+        },
+        {
+          "id": "dpwh-2022-ledger",
+          "category": "record_request",
+          "text": "Produce the project ledger, obligation and disbursement schedules, and voucher or lender references",
+          "rationale": "Reconcile amounts to the underlying funds, fiscal vintage, payment dates and payees.",
+          "authority": "House Committee on Appropriations and Senate Committee on Finance",
+          "custodian": "Department of Public Works and Highways Finance and project management office",
+          "legal_basis": "Government Auditing Code, PD 1445, Section 4"
+        }
+      ],
+      "missing_evidence": [
+        {
+          "id": "dpwh-signed-saro",
+          "title": "Produce signed SARO-BMB-A-22-0005313 and its charging schedule",
+          "custodian_office": "Department of Budget and Management",
+          "legal_basis": "RA 11639, Chapter XLII, Special Provisions 1, 5 and 20; NBC 587 §4.2",
+          "why_needed": "Identify the appropriation fiscal year, fund and purpose charged to the IBRD release."
+        },
+        {
+          "id": "dpwh-2022-ledger",
+          "title": "Produce the project ledger, obligation and disbursement schedules, and voucher or lender references",
+          "custodian_office": "Department of Public Works and Highways Finance and project management office",
+          "legal_basis": "Government Auditing Code, PD 1445, Section 4",
+          "why_needed": "Reconcile amounts to the underlying funds, fiscal vintage, payment dates and payees."
+        }
+      ]
+    },
+    {
+      "case_id": "fy2022-mmfmp-mmda",
+      "fiscal_year": 2022,
+      "project_title": "Metro Manila Flood Management Project Phase I, Components 2 and 4 (MMDA)",
+      "department_code": "36",
+      "department_name": "Allocations to Local Government Units",
+      "agency_code": "001",
+      "agency_name": "Metropolitan Manila Development Authority",
+      "operating_unit_code": "0000000",
+      "operating_unit_name": null,
+      "program_code_system": "PREXC",
+      "program_code": "310100300002000",
+      "scoped_key": "2022:36:001:310100300002000",
+      "headline_signal": "₱714.521M proposed and enacted; three MMDA allotments listed",
+      "shift_category": "unchanged",
+      "earliest_public_date": "2022-01-03",
+      "earliest_public_note": "The dated GAA schedule verifies the unchanged MMDA amount against the published MMDA NEP.",
+      "empowered_office": "House Committee on Appropriations and Senate Committee on Finance",
+      "proposed_amount": {
+        "status": "documented",
+        "centavos": 71452100000,
+        "display_override": null,
+        "reason": null,
+        "unit_note": null
+      },
+      "enacted_programmed_amount": {
+        "status": "documented",
+        "centavos": 71452100000,
+        "display_override": null,
+        "reason": null,
+        "unit_note": null
+      },
+      "verified_allotment_amount": {
+        "status": "documented",
+        "centavos": 71452100000,
+        "display_override": null,
+        "reason": null,
+        "unit_note": "Sum of three project-scoped DBM listing amounts."
+      },
+      "payment_evidence_amount": {
+        "status": "unknown",
+        "centavos": null,
+        "display_override": null,
+        "reason": "Payment against the cited allotment requires cash, obligation and voucher or lender records.",
+        "unit_note": null
+      },
+      "verification_tier": "primary_record_verified",
+      "related_case_ids": [
+        "fy2022-mmfmp-dpwh"
+      ],
+      "tags": [
+        "flood",
+        "MMDA",
+        "MMFMP",
+        "IBRD",
+        "AIIB"
+      ],
+      "summary_finding": "The proposal, enacted scope and combined listed allotments each show ₱714.521M for MMDA’s components 2 and 4.",
+      "caveat": "The related DPWH case covers a separate implementing agency. Payment requires its own MMDA evidence.",
+      "line_keys": [
+        {
+          "appropriation_fy": 2022,
+          "department_code": "36",
+          "agency_code": "001",
+          "operating_unit_code": "0000000",
+          "program_code_system": "PREXC",
+          "program_code": "310100300002000",
+          "fund_code": null,
+          "appropriation_type": "programmed",
+          "scoped_key": "2022:36:001:310100300002000:PREXC:0000000::programmed"
+        },
+        {
+          "appropriation_fy": 2022,
+          "department_code": "36",
+          "agency_code": "001",
+          "operating_unit_code": "0000000",
+          "program_code_system": "PREXC",
+          "program_code": "310100300002000",
+          "fund_code": "02101151",
+          "appropriation_type": "programmed",
+          "scoped_key": "2022:36:001:310100300002000:PREXC:0000000:02101151:programmed"
+        },
+        {
+          "appropriation_fy": 2022,
+          "department_code": "36",
+          "agency_code": "001",
+          "operating_unit_code": "0000000",
+          "program_code_system": "PREXC",
+          "program_code": "310100300002000",
+          "fund_code": "02101163",
+          "appropriation_type": "programmed",
+          "scoped_key": "2022:36:001:310100300002000:PREXC:0000000:02101163:programmed"
+        },
+        {
+          "appropriation_fy": 2022,
+          "department_code": "36",
+          "agency_code": "001",
+          "operating_unit_code": "0000000",
+          "program_code_system": "PREXC",
+          "program_code": "310100300002000",
+          "fund_code": "02101181",
+          "appropriation_type": "programmed",
+          "scoped_key": "2022:36:001:310100300002000:PREXC:0000000:02101181:programmed"
+        }
+      ],
+      "stages": [
+        {
+          "stage_id": "nep",
+          "stage_order": 10,
+          "stage_label": "Executive proposal (NEP)",
+          "fiscal_year": 2022,
+          "funding_class": "programmed",
+          "scope_type": "project_specific",
+          "scope_note": "MMDA 36/001, PAP 310100300002000.",
+          "amount": {
+            "status": "documented",
+            "centavos": 71452100000,
+            "display_override": null,
+            "reason": null,
+            "unit_note": null
+          },
+          "document_date": "2021-08-23",
+          "first_verified_public_date": "2021-08-23",
+          "instrument_ref": null,
+          "empowered_office": "Department of Budget and Management",
+          "what_it_proves": "The published primary schedule proposes ₱714.521M for components 2 and 4.",
+          "what_remains_unknown": "The Open Budget comparison extract does not carry a scoped MMDA row.",
+          "verification_tier": "primary_record_verified",
+          "citations": [
+            {
+              "issuer": "Department of Budget and Management",
+              "document_title": "FY2022 National Expenditure Program",
+              "fiscal_year": 2022,
+              "section": "Metropolitan Manila Development Authority",
+              "page_or_table": "p. 958",
+              "url": "https://www.dbm.gov.ph/wp-content/uploads/NEP2022/ALGU/A.pdf#page=3",
+              "document_date": "2021-08-23",
+              "first_verified_public_date": "2021-08-23",
+              "as_of_date": null,
+              "retrieved_at": "2026-12-09",
+              "verification_tier": "primary_record_verified"
+            }
+          ]
+        },
+        {
+          "stage_id": "gaa",
+          "stage_order": 20,
+          "stage_label": "Enacted MMDA programmed appropriation",
+          "fiscal_year": 2022,
+          "funding_class": "programmed",
+          "scope_type": "project_specific",
+          "scope_note": "Only GAA leaves 1708279–1708281 are included. Adjacent structural zeros 1708278 and 1708282 are excluded.",
+          "amount": {
+            "status": "documented",
+            "centavos": 71452100000,
+            "display_override": null,
+            "reason": null,
+            "unit_note": null
+          },
+          "document_date": "2021-12-30",
+          "first_verified_public_date": "2022-01-03",
+          "instrument_ref": "RA 11639",
+          "empowered_office": "Metropolitan Manila Development Authority",
+          "what_it_proves": "RA 11639 records ₱71.452M GOP, ₱321.534M IBRD and ₱321.535M AIIB.",
+          "what_remains_unknown": "Treasury cash and project payment require separate records.",
+          "verification_tier": "primary_record_verified",
+          "citations": [
+            {
+              "issuer": "Department of Budget and Management",
+              "document_title": "FY2022 General Appropriations Act (RA 11639)",
+              "fiscal_year": 2022,
+              "section": "Metropolitan Manila Development Authority",
+              "page_or_table": "p. 738",
+              "url": "https://www.dbm.gov.ph/wp-content/uploads/GAA/GAA2022/VolumeI/ALGU/A.pdf#page=2",
+              "document_date": "2021-12-30",
+              "first_verified_public_date": "2022-01-03",
+              "as_of_date": null,
+              "retrieved_at": "2026-12-09",
+              "verification_tier": "primary_record_verified"
+            }
+          ]
+        },
+        {
+          "stage_id": "saro-saro-ncr-22-0000541",
+          "stage_order": 31,
+          "stage_label": "Allotment release",
+          "fiscal_year": 2022,
+          "funding_class": "gop_counterpart",
+          "scope_type": "project_specific",
+          "scope_note": "MMDA 36/001/0000000, components 2 and 4, GOP counterpart.",
+          "amount": {
+            "status": "documented",
+            "centavos": 7145200000,
+            "display_override": null,
+            "reason": null,
+            "unit_note": null
+          },
+          "document_date": "2022-01-25",
+          "first_verified_public_date": null,
+          "instrument_ref": "SARO-NCR-22-0000541",
+          "empowered_office": "Department of Budget and Management",
+          "what_it_proves": "DBM lists the GOP counterpart allotment under the MMDA portion of the project.",
+          "what_remains_unknown": "Payment against the cited allotment requires cash, obligation and voucher or lender records.",
+          "verification_tier": "primary_listing_verified",
+          "citations": [
+            {
+              "issuer": "Department of Budget and Management",
+              "document_title": "FY2022 Special Allotment Release Order register",
+              "fiscal_year": 2022,
+              "section": "SARO-NCR-22-0000541",
+              "page_or_table": "PDF p. 677",
+              "url": "https://www.dbm.gov.ph/wp-content/uploads/SARO/2022/UPDATED_SARO_2022.pdf#page=677",
+              "document_date": "2022-01-25",
+              "first_verified_public_date": null,
+              "as_of_date": null,
+              "retrieved_at": "2026-12-09",
+              "verification_tier": "primary_listing_verified"
+            }
+          ]
+        },
+        {
+          "stage_id": "saro-saro-ncr-22-0000542",
+          "stage_order": 32,
+          "stage_label": "Allotment release",
+          "fiscal_year": 2022,
+          "funding_class": "loan_proceeds",
+          "scope_type": "project_specific",
+          "scope_note": "MMDA 36/001/0000000, components 2 and 4, IBRD.",
+          "amount": {
+            "status": "documented",
+            "centavos": 32153400000,
+            "display_override": null,
+            "reason": null,
+            "unit_note": null
+          },
+          "document_date": "2022-01-25",
+          "first_verified_public_date": null,
+          "instrument_ref": "SARO-NCR-22-0000542",
+          "empowered_office": "Department of Budget and Management",
+          "what_it_proves": "DBM lists the IBRD allotment under the MMDA portion of the project.",
+          "what_remains_unknown": "Payment against the cited allotment requires cash, obligation and voucher or lender records.",
+          "verification_tier": "primary_listing_verified",
+          "citations": [
+            {
+              "issuer": "Department of Budget and Management",
+              "document_title": "FY2022 Special Allotment Release Order register",
+              "fiscal_year": 2022,
+              "section": "SARO-NCR-22-0000542",
+              "page_or_table": "PDF p. 677",
+              "url": "https://www.dbm.gov.ph/wp-content/uploads/SARO/2022/UPDATED_SARO_2022.pdf#page=677",
+              "document_date": "2022-01-25",
+              "first_verified_public_date": null,
+              "as_of_date": null,
+              "retrieved_at": "2026-12-09",
+              "verification_tier": "primary_listing_verified"
+            }
+          ]
+        },
+        {
+          "stage_id": "saro-saro-ncr-22-0000543",
+          "stage_order": 33,
+          "stage_label": "Allotment release",
+          "fiscal_year": 2022,
+          "funding_class": "loan_proceeds",
+          "scope_type": "project_specific",
+          "scope_note": "MMDA 36/001/0000000, components 2 and 4, AIIB.",
+          "amount": {
+            "status": "documented",
+            "centavos": 32153500000,
+            "display_override": null,
+            "reason": null,
+            "unit_note": null
+          },
+          "document_date": "2022-01-25",
+          "first_verified_public_date": null,
+          "instrument_ref": "SARO-NCR-22-0000543",
+          "empowered_office": "Department of Budget and Management",
+          "what_it_proves": "DBM lists the AIIB allotment under the MMDA portion of the project.",
+          "what_remains_unknown": "Payment against the cited allotment requires cash, obligation and voucher or lender records.",
+          "verification_tier": "primary_listing_verified",
+          "citations": [
+            {
+              "issuer": "Department of Budget and Management",
+              "document_title": "FY2022 Special Allotment Release Order register",
+              "fiscal_year": 2022,
+              "section": "SARO-NCR-22-0000543",
+              "page_or_table": "PDF p. 677",
+              "url": "https://www.dbm.gov.ph/wp-content/uploads/SARO/2022/UPDATED_SARO_2022.pdf#page=677",
+              "document_date": "2022-01-25",
+              "first_verified_public_date": null,
+              "as_of_date": null,
+              "retrieved_at": "2026-12-09",
+              "verification_tier": "primary_listing_verified"
+            }
+          ]
+        },
+        {
+          "stage_id": "payment",
+          "stage_order": 50,
+          "stage_label": "Payment against the cited SAROs",
+          "fiscal_year": 2022,
+          "funding_class": "mixed",
+          "scope_type": "unresolved",
+          "scope_note": "MMDA project payment and disbursement.",
+          "amount": {
+            "status": "unknown",
+            "centavos": null,
+            "display_override": null,
+            "reason": "Payment against the cited allotment requires cash, obligation and voucher or lender records.",
+            "unit_note": null
+          },
+          "document_date": null,
+          "first_verified_public_date": null,
+          "instrument_ref": null,
+          "empowered_office": "Metropolitan Manila Development Authority",
+          "what_it_proves": "The allotment listing identifies three separate authorities.",
+          "what_remains_unknown": "Payment against the cited allotment requires cash, obligation and voucher or lender records.",
+          "verification_tier": "derived_lead",
+          "citations": []
+        }
+      ],
+      "legal_events": [],
+      "identity_warnings": [
+        "FY2022 DILG 14/001 Safe Philippines Phase I shares agency 001 and PAP 310100300002000 with MMDA 36/001. Joining without department attributes MMDA leaves to DILG.",
+        "The DILG comparison row reports ₱714,521,000, while exact DILG GAA leaves sum to ₱0. MMDA’s exact leaves sum to ₱714,521,000. Use MMDA’s published NEP for its proposal."
+      ],
+      "structured_questions": [
+        {
+          "id": "core-question",
+          "category": "reconciliation",
+          "text": "Can MMDA reconcile the three fund-specific SAROs to cash authority, obligations and payments for components 2 and 4?",
+          "rationale": "The proposal, enacted scope and combined listed allotments each show ₱714.521M for MMDA’s components 2 and 4.",
+          "authority": "House Committee on Appropriations and Senate Committee on Finance",
+          "custodian": "Department of Budget and Management",
+          "legal_basis": "1987 Constitution, Article VI, Section 21"
+        }
+      ],
+      "structured_requests": [
+        {
+          "id": "mmda-signed-saros",
+          "category": "record_request",
+          "text": "Produce SARO-NCR-22-0000541, SARO-NCR-22-0000542 and SARO-NCR-22-0000543 with schedules",
+          "rationale": "Confirm financing, charged appropriations and subsequent cash authority by fund.",
+          "authority": "House Committee on Appropriations and Senate Committee on Finance",
+          "custodian": "Department of Budget and Management",
+          "legal_basis": "NBC 587 §4.2"
+        },
+        {
+          "id": "mmda-2022-ledger",
+          "category": "record_request",
+          "text": "Produce the project ledger, obligation and disbursement schedules, and voucher or lender references",
+          "rationale": "Reconcile amounts to the underlying funds, fiscal vintage, payment dates and payees.",
+          "authority": "House Committee on Appropriations and Senate Committee on Finance",
+          "custodian": "Metropolitan Manila Development Authority Finance and project management office",
+          "legal_basis": "Government Auditing Code, PD 1445, Section 4"
+        }
+      ],
+      "missing_evidence": [
+        {
+          "id": "mmda-signed-saros",
+          "title": "Produce SARO-NCR-22-0000541, SARO-NCR-22-0000542 and SARO-NCR-22-0000543 with schedules",
+          "custodian_office": "Department of Budget and Management",
+          "legal_basis": "NBC 587 §4.2",
+          "why_needed": "Confirm financing, charged appropriations and subsequent cash authority by fund."
+        },
+        {
+          "id": "mmda-2022-ledger",
+          "title": "Produce the project ledger, obligation and disbursement schedules, and voucher or lender references",
+          "custodian_office": "Metropolitan Manila Development Authority Finance and project management office",
+          "legal_basis": "Government Auditing Code, PD 1445, Section 4",
+          "why_needed": "Reconcile amounts to the underlying funds, fiscal vintage, payment dates and payees."
+        }
+      ]
+    },
+    {
+      "case_id": "fy2026-mmsp-phase1",
+      "fiscal_year": 2026,
+      "project_title": "Metro Manila Subway Project Phase I",
+      "department_code": "38",
+      "department_name": "Department of Transportation",
+      "agency_code": "001",
+      "agency_name": "Office of the Secretary",
+      "operating_unit_code": "0100000",
+      "operating_unit_name": "Central Office",
+      "program_code_system": "PREXC",
+      "program_code": "310102300004000",
+      "scoped_key": "2026:38:001:310102300004000",
+      "headline_signal": "₱45.37B proposed, ₱20.39B programmed",
+      "shift_category": "programmed_cut",
+      "earliest_public_date": "2025-10-13",
+      "earliest_public_note": "The House third-reading DOTr schedule is the first verified project-level reduction.",
+      "empowered_office": "House Committee on Appropriations and Senate Committee on Finance",
+      "proposed_amount": {
+        "status": "documented",
+        "centavos": 4537295400000,
+        "display_override": null,
+        "reason": null,
+        "unit_note": null
+      },
+      "enacted_programmed_amount": {
+        "status": "documented",
+        "centavos": 2038847800000,
+        "display_override": null,
+        "reason": null,
+        "unit_note": null
+      },
+      "verified_allotment_amount": {
+        "status": "unknown",
+        "centavos": null,
+        "display_override": null,
+        "reason": "The joint ₱21.28B JICA allotment was reported for both rail projects; the signed schedule is needed for each share.",
+        "unit_note": null
+      },
+      "payment_evidence_amount": {
+        "status": "unknown",
+        "centavos": null,
+        "display_override": null,
+        "reason": "Payment against the cited allotment requires cash, obligation and voucher or lender records.",
+        "unit_note": null
+      },
+      "verification_tier": "primary_record_verified",
+      "related_case_ids": [
+        "fy2026-nscr-system",
+        "fy2024-mmsp-phase1"
+      ],
+      "tags": [
+        "rail",
+        "DOTr",
+        "SFAP",
+        "JICA",
+        "MMSP"
+      ],
+      "summary_finding": "Programmed funding went from ₱45,372,954,000 in the NEP to ₱39,216,478,000 in the House, ₱25,216,478,000 in the Senate and ₱20,388,478,000 in RA 12314. The joint ₱21.28B JICA allotment was reported for both rail projects; the signed schedule is needed for each share.",
+      "caveat": "Use the documented rail lines for enacted comparisons. The shared pool, vetoed purpose, announced joint orders and agency-wide total are separate fiscal records. DBM COMPASS publishes agency-level FY2026 execution (SAAODB) and allotments, but project-specific SARO annex splits and payment vouchers remain unavailable.",
+      "line_keys": [
+        {
+          "appropriation_fy": 2026,
+          "department_code": "38",
+          "agency_code": "001",
+          "operating_unit_code": "0100000",
+          "program_code_system": "PREXC",
+          "program_code": "310102300004000",
+          "fund_code": null,
+          "appropriation_type": "programmed",
+          "scoped_key": "2026:38:001:310102300004000:PREXC:0100000::programmed"
+        },
+        {
+          "appropriation_fy": 2026,
+          "department_code": "38",
+          "agency_code": "001",
+          "operating_unit_code": "0100000",
+          "program_code_system": "PREXC",
+          "program_code": "310102300004000",
+          "fund_code": "10102151",
+          "appropriation_type": "programmed",
+          "scoped_key": "2026:38:001:310102300004000:PREXC:0100000:10102151:programmed"
+        },
+        {
+          "appropriation_fy": 2026,
+          "department_code": "38",
+          "agency_code": "001",
+          "operating_unit_code": "0100000",
+          "program_code_system": "PREXC",
+          "program_code": "310102300004000",
+          "fund_code": "10102167",
+          "appropriation_type": "programmed",
+          "scoped_key": "2026:38:001:310102300004000:PREXC:0100000:10102167:programmed"
+        }
+      ],
+      "stages": [
+        {
+          "stage_id": "nep",
+          "stage_order": 10,
+          "stage_label": "Executive proposal (NEP)",
+          "fiscal_year": 2026,
+          "funding_class": "programmed",
+          "scope_type": "project_specific",
+          "scope_note": "DOTr 38/001, PAP 310102300004000.",
+          "amount": {
+            "status": "documented",
+            "centavos": 4537295400000,
+            "display_override": null,
+            "reason": null,
+            "unit_note": null
+          },
+          "document_date": "2025-08-13",
+          "first_verified_public_date": "2025-08-13",
+          "instrument_ref": null,
+          "empowered_office": "Department of Budget and Management",
+          "what_it_proves": "The executive proposed programmed loan proceeds and GOP counterpart funds.",
+          "what_remains_unknown": "The proposal does not authorize obligations or payments.",
+          "verification_tier": "primary_record_verified",
+          "citations": [
+            {
+              "issuer": "Department of Budget and Management",
+              "document_title": "FY2026 National Expenditure Program, Volume III",
+              "fiscal_year": 2026,
+              "section": "DOTr, Foreign-Assisted Projects",
+              "page_or_table": "pp. 300–301",
+              "url": "https://www.dbm.gov.ph/wp-content/uploads/NEP2026/DOTr/DOTr.pdf#page=15",
+              "document_date": "2025-08-13",
+              "first_verified_public_date": "2025-08-13",
+              "as_of_date": null,
+              "retrieved_at": "2026-12-09",
+              "verification_tier": "primary_record_verified"
+            }
+          ]
+        },
+        {
+          "stage_id": "house",
+          "stage_order": 20,
+          "stage_label": "House third reading",
+          "fiscal_year": 2026,
+          "funding_class": "programmed",
+          "scope_type": "project_specific",
+          "scope_note": "House third-reading DOTr project schedule.",
+          "amount": {
+            "status": "documented",
+            "centavos": 3921647800000,
+            "display_override": null,
+            "reason": null,
+            "unit_note": null
+          },
+          "document_date": "2025-10-13",
+          "first_verified_public_date": "2025-10-13",
+          "instrument_ref": "HB 4058",
+          "empowered_office": "House Committee on Appropriations",
+          "what_it_proves": "The House lowered programmed loan proceeds and carried forward the proposed counterpart amount.",
+          "what_remains_unknown": "The package-level rationale for the reduction requires the House amendment record.",
+          "verification_tier": "primary_record_verified",
+          "citations": [
+            {
+              "issuer": "House of Representatives",
+              "document_title": "House Bill No. 4058 as approved on third reading",
+              "fiscal_year": 2026,
+              "section": "DOTr, foreign-assisted rail projects",
+              "page_or_table": "p. 340, lines 1–25",
+              "url": "https://docs.congress.hrep.online/legisdocs/third_20/HBT4058.pdf#page=1698",
+              "document_date": "2025-10-13",
+              "first_verified_public_date": "2025-10-13",
+              "as_of_date": null,
+              "retrieved_at": "2026-12-09",
+              "verification_tier": "primary_record_verified"
+            }
+          ]
+        },
+        {
+          "stage_id": "senate",
+          "stage_order": 30,
+          "stage_label": "Senate third reading",
+          "fiscal_year": 2026,
+          "funding_class": "programmed",
+          "scope_type": "project_specific",
+          "scope_note": "Senate Annex A applies amendments to the House line.",
+          "amount": {
+            "status": "documented",
+            "centavos": 2521647800000,
+            "display_override": null,
+            "reason": null,
+            "unit_note": null
+          },
+          "document_date": "2025-12-09",
+          "first_verified_public_date": "2025-12-09",
+          "instrument_ref": "HB 4058, Senate Annex A",
+          "empowered_office": "Senate Committee on Finance",
+          "what_it_proves": "The Senate reduced programmed loan proceeds again and carried forward the House counterpart line.",
+          "what_remains_unknown": "The signed conference matrix is needed to attribute the final movement.",
+          "verification_tier": "primary_record_verified",
+          "citations": [
+            {
+              "issuer": "Senate of the Philippines",
+              "document_title": "HB 4058 Senate third-reading Annex A",
+              "fiscal_year": 2026,
+              "section": "DOTr line-by-line amendments to House bill",
+              "page_or_table": "PDF p. 191",
+              "url": "https://upload.wikimedia.org/wikipedia/commons/5/53/Senate_Philippines_Annex_A_-_Line-by-Line_Amendments_%28as_approved_on_3rd_Reading%29_on_House_Bill_No._4058_%28FY_2026_General_Appropriations_Bill%2C_Budget%29.pdf#page=191",
+              "document_date": "2025-12-09",
+              "first_verified_public_date": "2025-12-09",
+              "as_of_date": null,
+              "retrieved_at": "2026-12-09",
+              "verification_tier": "primary_record_verified"
+            }
+          ]
+        },
+        {
+          "stage_id": "gaa",
+          "stage_order": 40,
+          "stage_label": "Enacted DOTr programmed appropriation",
+          "fiscal_year": 2026,
+          "funding_class": "programmed",
+          "scope_type": "project_specific",
+          "scope_note": "FY2026 enacted DOTr project schedule.",
+          "amount": {
+            "status": "documented",
+            "centavos": 2038847800000,
+            "display_override": null,
+            "reason": null,
+            "unit_note": null
+          },
+          "document_date": "2026-01-05",
+          "first_verified_public_date": "2026-01-05",
+          "instrument_ref": "RA 12314",
+          "empowered_office": "Department of Transportation",
+          "what_it_proves": "RA 12314 enacted ₱17,061,064,000 JICA and ₱3,327,414,000 GOP (leaf IDs 4527023 and 4527024).",
+          "what_remains_unknown": "Cash authority, obligation and payment remain open.",
+          "verification_tier": "primary_record_verified",
+          "citations": [
+            {
+              "issuer": "Department of Budget and Management",
+              "document_title": "FY2026 General Appropriations Act (RA 12314), Volume I-B",
+              "fiscal_year": 2026,
+              "section": "DOTr, Foreign-Assisted Projects",
+              "page_or_table": "pp. 346–347",
+              "url": "https://www.dbm.gov.ph/wp-content/uploads/GAA/GAA2026/VolumeIB/DOTR/A.pdf#page=16",
+              "document_date": "2026-01-05",
+              "first_verified_public_date": "2026-01-05",
+              "as_of_date": null,
+              "retrieved_at": "2026-12-09",
+              "verification_tier": "primary_record_verified"
+            }
+          ]
+        },
+        {
+          "stage_id": "sfap-pool",
+          "stage_order": 50,
+          "stage_label": "Enacted SFAP Purpose 2",
+          "fiscal_year": 2026,
+          "funding_class": "unprogrammed",
+          "scope_type": "shared_pool",
+          "scope_note": "Nationwide standby authority for foreign-assisted projects.",
+          "amount": {
+            "status": "documented",
+            "centavos": 9730567100000,
+            "display_override": null,
+            "reason": null,
+            "unit_note": null
+          },
+          "document_date": "2026-01-05",
+          "first_verified_public_date": "2026-01-05",
+          "instrument_ref": "RA 12314, Ch. XLIII, Purpose 2",
+          "empowered_office": "Department of Budget and Management",
+          "what_it_proves": "The GAA sets the overall SFAP ceiling.",
+          "what_remains_unknown": "The law does not assign a rail-project split.",
+          "verification_tier": "primary_record_verified",
+          "citations": [
+            {
+              "issuer": "Department of Budget and Management",
+              "document_title": "FY2026 General Appropriations Act (RA 12314), Volume I-B",
+              "fiscal_year": 2026,
+              "section": "Chapter XLIII, Purpose 2",
+              "page_or_table": "p. 680",
+              "url": "https://www.dbm.gov.ph/wp-content/uploads/GAA/GAA2026/VolumeIB/UA.pdf#page=2",
+              "document_date": "2026-01-05",
+              "first_verified_public_date": "2026-01-05",
+              "as_of_date": null,
+              "retrieved_at": "2026-12-09",
+              "verification_tier": "primary_record_verified"
+            }
+          ]
+        },
+        {
+          "stage_id": "gop-veto",
+          "stage_order": 60,
+          "stage_label": "Unprogrammed GOP counterpart purpose vetoed",
+          "fiscal_year": 2026,
+          "funding_class": "unprogrammed",
+          "scope_type": "shared_pool",
+          "scope_note": "₱35,769,481,000 nationwide enrolled GOP counterpart purpose, directly vetoed January 5, 2026.",
+          "amount": {
+            "status": "documented",
+            "centavos": 3576948100000,
+            "display_override": null,
+            "reason": null,
+            "unit_note": "Amount of the vetoed nationwide purpose."
+          },
+          "document_date": "2026-01-05",
+          "first_verified_public_date": "2026-01-05",
+          "instrument_ref": "RA 12314, President’s veto of Ch. XLIII Purpose 3",
+          "empowered_office": "Office of the President",
+          "what_it_proves": "The veto removed the enrolled unprogrammed GOP counterpart purpose.",
+          "what_remains_unknown": "Confirm any alternative counterpart authority from agency records.",
+          "verification_tier": "primary_record_verified",
+          "citations": [
+            {
+              "issuer": "Department of Budget and Management",
+              "document_title": "President’s veto message, FY2026 GAA",
+              "fiscal_year": 2026,
+              "section": "Direct veto, unprogrammed GOP counterpart purpose",
+              "page_or_table": "pp. 717–719",
+              "url": "https://www.dbm.gov.ph/wp-content/uploads/GAA/GAA2026/VolumeIB/Veto.pdf#page=7",
+              "document_date": "2026-01-05",
+              "first_verified_public_date": "2026-01-05",
+              "as_of_date": null,
+              "retrieved_at": "2026-12-09",
+              "verification_tier": "primary_record_verified"
+            },
+            {
+              "issuer": "Department of Budget and Management",
+              "document_title": "FY2026 General Appropriations Act (RA 12314), Volume I-B",
+              "fiscal_year": 2026,
+              "section": "Chapter XLIII, Purpose 2",
+              "page_or_table": "p. 680",
+              "url": "https://www.dbm.gov.ph/wp-content/uploads/GAA/GAA2026/VolumeIB/UA.pdf#page=2",
+              "document_date": "2026-01-05",
+              "first_verified_public_date": "2026-01-05",
+              "as_of_date": null,
+              "retrieved_at": "2026-12-09",
+              "verification_tier": "primary_record_verified"
+            }
+          ]
+        },
+        {
+          "stage_id": "saro-rail-announcement",
+          "stage_order": 70,
+          "stage_label": "DBM rail allotment announcement",
+          "fiscal_year": 2026,
+          "funding_class": "unprogrammed",
+          "scope_type": "multi_project_order",
+          "scope_note": "Two SAROs approved March 23 and announced March 25.",
+          "amount": {
+            "status": "documented",
+            "centavos": 4417000000000,
+            "display_override": null,
+            "reason": null,
+            "unit_note": "Rounded DBM headline. The published components were rounded independently."
+          },
+          "document_date": "2026-03-23",
+          "first_verified_public_date": "2026-03-25",
+          "instrument_ref": null,
+          "empowered_office": "Department of Budget and Management",
+          "what_it_proves": "DBM announced a ₱44.17B rail total: ₱21.28B joint JICA and ₱22.88B ADB NSCR.",
+          "what_remains_unknown": "Exact totals, the JICA project shares and the reconciliation to agency-wide March reporting require the signed schedules.",
+          "verification_tier": "primary_listing_verified",
+          "citations": [
+            {
+              "issuer": "Department of Budget and Management",
+              "document_title": "PBBM Orders P44.17 Billion Release for Subway, NSCR",
+              "fiscal_year": 2026,
+              "section": "Public announcement of SAROs approved March 23, 2026",
+              "page_or_table": "DBM press release",
+              "url": "https://www.dbm.gov.ph/index.php/management-2/3957-pbbm-orders-p44-17-billion-release-for-subway-nscr",
+              "document_date": "2026-03-25",
+              "first_verified_public_date": "2026-03-25",
+              "as_of_date": null,
+              "retrieved_at": "2026-12-09",
+              "verification_tier": "primary_listing_verified"
+            }
+          ]
+        },
+        {
+          "stage_id": "saro-jica",
+          "stage_order": 80,
+          "stage_label": "Joint JICA rail SARO",
+          "fiscal_year": 2026,
+          "funding_class": "loan_proceeds",
+          "scope_type": "multi_project_order",
+          "scope_note": "One order for NSCR and MMSP, approved March 23 and announced March 25.",
+          "amount": {
+            "status": "documented",
+            "centavos": 2128000000000,
+            "display_override": null,
+            "reason": null,
+            "unit_note": "Rounded as published by DBM; signed order amount is unavailable."
+          },
+          "document_date": "2026-03-23",
+          "first_verified_public_date": "2026-03-25",
+          "instrument_ref": null,
+          "empowered_office": "Department of Budget and Management",
+          "what_it_proves": "DBM announced ₱21.28B for both JICA-financed rail projects.",
+          "what_remains_unknown": "The joint ₱21.28B JICA allotment was reported for both rail projects; the signed schedule is needed for each share.",
+          "verification_tier": "primary_listing_verified",
+          "citations": [
+            {
+              "issuer": "Department of Budget and Management",
+              "document_title": "PBBM Orders P44.17 Billion Release for Subway, NSCR",
+              "fiscal_year": 2026,
+              "section": "Public announcement of SAROs approved March 23, 2026",
+              "page_or_table": "DBM press release",
+              "url": "https://www.dbm.gov.ph/index.php/management-2/3957-pbbm-orders-p44-17-billion-release-for-subway-nscr",
+              "document_date": "2026-03-25",
+              "first_verified_public_date": "2026-03-25",
+              "as_of_date": null,
+              "retrieved_at": "2026-12-09",
+              "verification_tier": "primary_listing_verified"
+            }
+          ]
+        },
+        {
+          "stage_id": "march-agency-report",
+          "stage_order": 100,
+          "stage_label": "March DOTr SFAP report",
+          "fiscal_year": 2026,
+          "funding_class": "unprogrammed",
+          "scope_type": "agency_level",
+          "scope_note": "DOTr-wide allotments through March 31, broader than the rail announcement.",
+          "amount": {
+            "status": "documented",
+            "centavos": 4490190200000,
+            "display_override": null,
+            "reason": null,
+            "unit_note": null
+          },
+          "document_date": null,
+          "first_verified_public_date": null,
+          "instrument_ref": null,
+          "empowered_office": "Department of Budget and Management",
+          "what_it_proves": "DBM reports ₱44,901,902,000 in agency-wide SFAP allotments.",
+          "what_remains_unknown": "The report does not reconcile the DOTr total to individual rail orders.",
+          "verification_tier": "primary_record_verified",
+          "citations": [
+            {
+              "issuer": "Department of Budget and Management",
+              "document_title": "FY2026 status of unprogrammed allotment releases through March 31",
+              "fiscal_year": 2026,
+              "section": "DOTr, SFAP",
+              "page_or_table": "p. 1",
+              "url": "https://www.dbm.gov.ph/wp-content/uploads/e-Fund_Releases/Status-of-Allotment-Releases/2026/March/UA.pdf#page=1",
+              "document_date": null,
+              "first_verified_public_date": null,
+              "as_of_date": "2026-03-31",
+              "retrieved_at": "2026-12-09",
+              "verification_tier": "primary_record_verified"
+            }
+          ]
+        },
+        {
+          "stage_id": "payment",
+          "stage_order": 110,
+          "stage_label": "Payment reconciliation",
+          "fiscal_year": 2026,
+          "funding_class": "mixed",
+          "scope_type": "unresolved",
+          "scope_note": "Project payment and drawdowns.",
+          "amount": {
+            "status": "unknown",
+            "centavos": null,
+            "display_override": null,
+            "reason": "Payment against the cited allotment requires cash, obligation and voucher or lender records.",
+            "unit_note": null
+          },
+          "document_date": "2026-03-25",
+          "first_verified_public_date": "2026-03-25",
+          "instrument_ref": null,
+          "empowered_office": "Department of Transportation",
+          "what_it_proves": "DBM announced allotment authority in March.",
+          "what_remains_unknown": "Payment against the cited allotment requires cash, obligation and voucher or lender records.",
+          "verification_tier": "primary_listing_verified",
+          "citations": [
+            {
+              "issuer": "Department of Budget and Management",
+              "document_title": "PBBM Orders P44.17 Billion Release for Subway, NSCR",
+              "fiscal_year": 2026,
+              "section": "Public announcement of SAROs approved March 23, 2026",
+              "page_or_table": "DBM press release",
+              "url": "https://www.dbm.gov.ph/index.php/management-2/3957-pbbm-orders-p44-17-billion-release-for-subway-nscr",
+              "document_date": "2026-03-25",
+              "first_verified_public_date": "2026-03-25",
+              "as_of_date": null,
+              "retrieved_at": "2026-12-09",
+              "verification_tier": "primary_listing_verified"
+            }
+          ]
+        }
+      ],
+      "legal_events": [],
+      "identity_warnings": [
+        "The March JICA order is shared. MMSP’s share is unknown."
+      ],
+      "structured_questions": [
+        {
+          "id": "core-question",
+          "category": "reconciliation",
+          "text": "Which counterpart obligations affect delivery, and which signed SFAP order schedules identify the exact project amounts?",
+          "rationale": "Programmed funding went from ₱45,372,954,000 in the NEP to ₱39,216,478,000 in the House, ₱25,216,478,000 in the Senate and ₱20,388,478,000 in RA 12314. The joint ₱21.28B JICA allotment was reported for both rail projects; the signed schedule is needed for each share.",
+          "authority": "House Committee on Appropriations and Senate Committee on Finance",
+          "custodian": "Department of Budget and Management",
+          "legal_basis": "1987 Constitution, Article VI, Section 21"
+        }
+      ],
+      "structured_requests": [
+        {
+          "id": "rail-signed-saros",
+          "category": "record_request",
+          "text": "Produce the two March 23 rail SAROs, annexes and Special Budget Requests",
+          "rationale": "Reconcile exact ADB and JICA allotments, including the split between NSCR and MMSP.",
+          "authority": "House Committee on Appropriations and Senate Committee on Finance",
+          "custodian": "Department of Budget and Management",
+          "legal_basis": "RA 12314, Chapter XLIII, Special Provisions 1(c), 8 and 9"
+        },
+        {
+          "id": "rail-bicam-matrix",
+          "category": "record_request",
+          "text": "Produce the signed DOTr bicameral amendment matrix and joint explanation",
+          "rationale": "Trace each project, funding class and reduction between Senate and enacted schedules.",
+          "authority": "House Committee on Appropriations and Senate Committee on Finance",
+          "custodian": "House and Senate secretariats",
+          "legal_basis": "1987 Constitution, Article VI, Section 21"
+        },
+        {
+          "id": "rail-row-obligations",
+          "category": "record_request",
+          "text": "Produce the package-level right-of-way and counterpart obligation schedule",
+          "rationale": "Identify which land, resettlement and utility obligations affect each package and delivery date.",
+          "authority": "House Committee on Appropriations and Senate Committee on Finance",
+          "custodian": "DOTr project management offices",
+          "legal_basis": "1987 Constitution, Article VI, Section 21"
+        },
+        {
+          "id": "rail-2026-ledgers",
+          "category": "record_request",
+          "text": "Produce the project ledger, obligation and disbursement schedules, and voucher or lender references",
+          "rationale": "Reconcile amounts to the underlying funds, fiscal vintage, payment dates and payees.",
+          "authority": "House Committee on Appropriations and Senate Committee on Finance",
+          "custodian": "Department of Transportation Finance and project management office",
+          "legal_basis": "Government Auditing Code, PD 1445, Section 4"
+        }
+      ],
+      "missing_evidence": [
+        {
+          "id": "rail-signed-saros",
+          "title": "Produce the two March 23 rail SAROs, annexes and Special Budget Requests",
+          "custodian_office": "Department of Budget and Management",
+          "legal_basis": "RA 12314, Chapter XLIII, Special Provisions 1(c), 8 and 9",
+          "why_needed": "Reconcile exact ADB and JICA allotments, including the split between NSCR and MMSP."
+        },
+        {
+          "id": "rail-bicam-matrix",
+          "title": "Produce the signed DOTr bicameral amendment matrix and joint explanation",
+          "custodian_office": "House and Senate secretariats",
+          "legal_basis": "1987 Constitution, Article VI, Section 21",
+          "why_needed": "Trace each project, funding class and reduction between Senate and enacted schedules."
+        },
+        {
+          "id": "rail-row-obligations",
+          "title": "Produce the package-level right-of-way and counterpart obligation schedule",
+          "custodian_office": "DOTr project management offices",
+          "legal_basis": "1987 Constitution, Article VI, Section 21",
+          "why_needed": "Identify which land, resettlement and utility obligations affect each package and delivery date."
+        },
+        {
+          "id": "rail-2026-ledgers",
+          "title": "Produce the project ledger, obligation and disbursement schedules, and voucher or lender references",
+          "custodian_office": "Department of Transportation Finance and project management office",
+          "legal_basis": "Government Auditing Code, PD 1445, Section 4",
+          "why_needed": "Reconcile amounts to the underlying funds, fiscal vintage, payment dates and payees."
+        }
+      ]
+    },
+    {
+      "case_id": "fy2026-nscr-system",
+      "fiscal_year": 2026,
+      "project_title": "North–South Commuter Railway System",
+      "department_code": "38",
+      "department_name": "Department of Transportation",
+      "agency_code": "001",
+      "agency_name": "Office of the Secretary",
+      "operating_unit_code": "0100000",
+      "operating_unit_name": "Central Office",
+      "program_code_system": "PREXC",
+      "program_code": "310102300008000",
+      "scoped_key": "2026:38:001:310102300008000",
+      "headline_signal": "₱76.09B proposed, ₱28.79B programmed",
+      "shift_category": "programmed_cut",
+      "earliest_public_date": "2025-10-13",
+      "earliest_public_note": "The House third-reading DOTr schedule is the first verified project-level reduction.",
+      "empowered_office": "House Committee on Appropriations and Senate Committee on Finance",
+      "proposed_amount": {
+        "status": "documented",
+        "centavos": 7609041100000,
+        "display_override": null,
+        "reason": null,
+        "unit_note": null
+      },
+      "enacted_programmed_amount": {
+        "status": "documented",
+        "centavos": 2879361000000,
+        "display_override": null,
+        "reason": null,
+        "unit_note": null
+      },
+      "verified_allotment_amount": {
+        "status": "unknown",
+        "centavos": null,
+        "display_override": null,
+        "reason": "₱22.88B ADB NSCR was reported separately. The JICA share and exact signed order totals are unknown.",
+        "unit_note": null
+      },
+      "payment_evidence_amount": {
+        "status": "unknown",
+        "centavos": null,
+        "display_override": null,
+        "reason": "Payment against the cited allotment requires cash, obligation and voucher or lender records.",
+        "unit_note": null
+      },
+      "verification_tier": "primary_record_verified",
+      "related_case_ids": [
+        "fy2026-mmsp-phase1"
+      ],
+      "tags": [
+        "rail",
+        "DOTr",
+        "SFAP",
+        "JICA",
+        "NSCR"
+      ],
+      "summary_finding": "Programmed funding went from ₱76,090,411,000 in the NEP to ₱57,620,984,000 in the House, ₱37,620,984,000 in the Senate and ₱28,793,610,000 in RA 12314. ₱22.88B ADB NSCR was reported separately. The JICA share and exact signed order totals are unknown.",
+      "caveat": "Use the documented rail lines for enacted comparisons. The shared pool, vetoed purpose, announced joint orders and agency-wide total are separate fiscal records. DBM COMPASS publishes agency-level FY2026 execution (SAAODB) and allotments, but project-specific SARO annex splits and payment vouchers remain unavailable.",
+      "line_keys": [
+        {
+          "appropriation_fy": 2026,
+          "department_code": "38",
+          "agency_code": "001",
+          "operating_unit_code": "0100000",
+          "program_code_system": "PREXC",
+          "program_code": "310102300008000",
+          "fund_code": null,
+          "appropriation_type": "programmed",
+          "scoped_key": "2026:38:001:310102300008000:PREXC:0100000::programmed"
+        },
+        {
+          "appropriation_fy": 2026,
+          "department_code": "38",
+          "agency_code": "001",
+          "operating_unit_code": "0100000",
+          "program_code_system": "PREXC",
+          "program_code": "310102300008000",
+          "fund_code": "10102151",
+          "appropriation_type": "programmed",
+          "scoped_key": "2026:38:001:310102300008000:PREXC:0100000:10102151:programmed"
+        },
+        {
+          "appropriation_fy": 2026,
+          "department_code": "38",
+          "agency_code": "001",
+          "operating_unit_code": "0100000",
+          "program_code_system": "PREXC",
+          "program_code": "310102300008000",
+          "fund_code": "10102152",
+          "appropriation_type": "programmed",
+          "scoped_key": "2026:38:001:310102300008000:PREXC:0100000:10102152:programmed"
+        },
+        {
+          "appropriation_fy": 2026,
+          "department_code": "38",
+          "agency_code": "001",
+          "operating_unit_code": "0100000",
+          "program_code_system": "PREXC",
+          "program_code": "310102300008000",
+          "fund_code": "10102167",
+          "appropriation_type": "programmed",
+          "scoped_key": "2026:38:001:310102300008000:PREXC:0100000:10102167:programmed"
+        }
+      ],
+      "stages": [
+        {
+          "stage_id": "nep",
+          "stage_order": 10,
+          "stage_label": "Executive proposal (NEP)",
+          "fiscal_year": 2026,
+          "funding_class": "programmed",
+          "scope_type": "project_specific",
+          "scope_note": "DOTr 38/001, PAP 310102300008000.",
+          "amount": {
+            "status": "documented",
+            "centavos": 7609041100000,
+            "display_override": null,
+            "reason": null,
+            "unit_note": null
+          },
+          "document_date": "2025-08-13",
+          "first_verified_public_date": "2025-08-13",
+          "instrument_ref": null,
+          "empowered_office": "Department of Budget and Management",
+          "what_it_proves": "The executive proposed programmed loan proceeds and GOP counterpart funds.",
+          "what_remains_unknown": "The proposal does not authorize obligations or payments.",
+          "verification_tier": "primary_record_verified",
+          "citations": [
+            {
+              "issuer": "Department of Budget and Management",
+              "document_title": "FY2026 National Expenditure Program, Volume III",
+              "fiscal_year": 2026,
+              "section": "DOTr, Foreign-Assisted Projects",
+              "page_or_table": "pp. 300–301",
+              "url": "https://www.dbm.gov.ph/wp-content/uploads/NEP2026/DOTr/DOTr.pdf#page=15",
+              "document_date": "2025-08-13",
+              "first_verified_public_date": "2025-08-13",
+              "as_of_date": null,
+              "retrieved_at": "2026-12-09",
+              "verification_tier": "primary_record_verified"
+            }
+          ]
+        },
+        {
+          "stage_id": "house",
+          "stage_order": 20,
+          "stage_label": "House third reading",
+          "fiscal_year": 2026,
+          "funding_class": "programmed",
+          "scope_type": "project_specific",
+          "scope_note": "House third-reading DOTr project schedule.",
+          "amount": {
+            "status": "documented",
+            "centavos": 5762098400000,
+            "display_override": null,
+            "reason": null,
+            "unit_note": null
+          },
+          "document_date": "2025-10-13",
+          "first_verified_public_date": "2025-10-13",
+          "instrument_ref": "HB 4058",
+          "empowered_office": "House Committee on Appropriations",
+          "what_it_proves": "The House lowered programmed loan proceeds and carried forward the proposed counterpart amount.",
+          "what_remains_unknown": "The package-level rationale for the reduction requires the House amendment record.",
+          "verification_tier": "primary_record_verified",
+          "citations": [
+            {
+              "issuer": "House of Representatives",
+              "document_title": "House Bill No. 4058 as approved on third reading",
+              "fiscal_year": 2026,
+              "section": "DOTr, foreign-assisted rail projects",
+              "page_or_table": "p. 340, lines 1–25",
+              "url": "https://docs.congress.hrep.online/legisdocs/third_20/HBT4058.pdf#page=1698",
+              "document_date": "2025-10-13",
+              "first_verified_public_date": "2025-10-13",
+              "as_of_date": null,
+              "retrieved_at": "2026-12-09",
+              "verification_tier": "primary_record_verified"
+            }
+          ]
+        },
+        {
+          "stage_id": "senate",
+          "stage_order": 30,
+          "stage_label": "Senate third reading",
+          "fiscal_year": 2026,
+          "funding_class": "programmed",
+          "scope_type": "project_specific",
+          "scope_note": "Senate Annex A applies amendments to the House line.",
+          "amount": {
+            "status": "documented",
+            "centavos": 3762098400000,
+            "display_override": null,
+            "reason": null,
+            "unit_note": null
+          },
+          "document_date": "2025-12-09",
+          "first_verified_public_date": "2025-12-09",
+          "instrument_ref": "HB 4058, Senate Annex A",
+          "empowered_office": "Senate Committee on Finance",
+          "what_it_proves": "The Senate reduced programmed loan proceeds again and carried forward the House counterpart line.",
+          "what_remains_unknown": "The signed conference matrix is needed to attribute the final movement.",
+          "verification_tier": "primary_record_verified",
+          "citations": [
+            {
+              "issuer": "Senate of the Philippines",
+              "document_title": "HB 4058 Senate third-reading Annex A",
+              "fiscal_year": 2026,
+              "section": "DOTr line-by-line amendments to House bill",
+              "page_or_table": "PDF p. 191",
+              "url": "https://upload.wikimedia.org/wikipedia/commons/5/53/Senate_Philippines_Annex_A_-_Line-by-Line_Amendments_%28as_approved_on_3rd_Reading%29_on_House_Bill_No._4058_%28FY_2026_General_Appropriations_Bill%2C_Budget%29.pdf#page=191",
+              "document_date": "2025-12-09",
+              "first_verified_public_date": "2025-12-09",
+              "as_of_date": null,
+              "retrieved_at": "2026-12-09",
+              "verification_tier": "primary_record_verified"
+            }
+          ]
+        },
+        {
+          "stage_id": "gaa",
+          "stage_order": 40,
+          "stage_label": "Enacted DOTr programmed appropriation",
+          "fiscal_year": 2026,
+          "funding_class": "programmed",
+          "scope_type": "project_specific",
+          "scope_note": "FY2026 enacted DOTr project schedule.",
+          "amount": {
+            "status": "documented",
+            "centavos": 2879361000000,
+            "display_override": null,
+            "reason": null,
+            "unit_note": null
+          },
+          "document_date": "2026-01-05",
+          "first_verified_public_date": "2026-01-05",
+          "instrument_ref": "RA 12314",
+          "empowered_office": "Department of Transportation",
+          "what_it_proves": "RA 12314 enacted ₱14,456,915,000 ADB, ₱7,218,928,000 JICA and ₱7,117,767,000 GOP (leaf IDs 4527028–4527030).",
+          "what_remains_unknown": "Cash authority, obligation and payment remain open.",
+          "verification_tier": "primary_record_verified",
+          "citations": [
+            {
+              "issuer": "Department of Budget and Management",
+              "document_title": "FY2026 General Appropriations Act (RA 12314), Volume I-B",
+              "fiscal_year": 2026,
+              "section": "DOTr, Foreign-Assisted Projects",
+              "page_or_table": "pp. 346–347",
+              "url": "https://www.dbm.gov.ph/wp-content/uploads/GAA/GAA2026/VolumeIB/DOTR/A.pdf#page=16",
+              "document_date": "2026-01-05",
+              "first_verified_public_date": "2026-01-05",
+              "as_of_date": null,
+              "retrieved_at": "2026-12-09",
+              "verification_tier": "primary_record_verified"
+            }
+          ]
+        },
+        {
+          "stage_id": "sfap-pool",
+          "stage_order": 50,
+          "stage_label": "Enacted SFAP Purpose 2",
+          "fiscal_year": 2026,
+          "funding_class": "unprogrammed",
+          "scope_type": "shared_pool",
+          "scope_note": "Nationwide standby authority for foreign-assisted projects.",
+          "amount": {
+            "status": "documented",
+            "centavos": 9730567100000,
+            "display_override": null,
+            "reason": null,
+            "unit_note": null
+          },
+          "document_date": "2026-01-05",
+          "first_verified_public_date": "2026-01-05",
+          "instrument_ref": "RA 12314, Ch. XLIII, Purpose 2",
+          "empowered_office": "Department of Budget and Management",
+          "what_it_proves": "The GAA sets the overall SFAP ceiling.",
+          "what_remains_unknown": "The law does not assign a rail-project split.",
+          "verification_tier": "primary_record_verified",
+          "citations": [
+            {
+              "issuer": "Department of Budget and Management",
+              "document_title": "FY2026 General Appropriations Act (RA 12314), Volume I-B",
+              "fiscal_year": 2026,
+              "section": "Chapter XLIII, Purpose 2",
+              "page_or_table": "p. 680",
+              "url": "https://www.dbm.gov.ph/wp-content/uploads/GAA/GAA2026/VolumeIB/UA.pdf#page=2",
+              "document_date": "2026-01-05",
+              "first_verified_public_date": "2026-01-05",
+              "as_of_date": null,
+              "retrieved_at": "2026-12-09",
+              "verification_tier": "primary_record_verified"
+            }
+          ]
+        },
+        {
+          "stage_id": "gop-veto",
+          "stage_order": 60,
+          "stage_label": "Unprogrammed GOP counterpart purpose vetoed",
+          "fiscal_year": 2026,
+          "funding_class": "unprogrammed",
+          "scope_type": "shared_pool",
+          "scope_note": "₱35,769,481,000 nationwide enrolled GOP counterpart purpose, directly vetoed January 5, 2026.",
+          "amount": {
+            "status": "documented",
+            "centavos": 3576948100000,
+            "display_override": null,
+            "reason": null,
+            "unit_note": "Amount of the vetoed nationwide purpose."
+          },
+          "document_date": "2026-01-05",
+          "first_verified_public_date": "2026-01-05",
+          "instrument_ref": "RA 12314, President’s veto of Ch. XLIII Purpose 3",
+          "empowered_office": "Office of the President",
+          "what_it_proves": "The veto removed the enrolled unprogrammed GOP counterpart purpose.",
+          "what_remains_unknown": "Confirm any alternative counterpart authority from agency records.",
+          "verification_tier": "primary_record_verified",
+          "citations": [
+            {
+              "issuer": "Department of Budget and Management",
+              "document_title": "President’s veto message, FY2026 GAA",
+              "fiscal_year": 2026,
+              "section": "Direct veto, unprogrammed GOP counterpart purpose",
+              "page_or_table": "pp. 717–719",
+              "url": "https://www.dbm.gov.ph/wp-content/uploads/GAA/GAA2026/VolumeIB/Veto.pdf#page=7",
+              "document_date": "2026-01-05",
+              "first_verified_public_date": "2026-01-05",
+              "as_of_date": null,
+              "retrieved_at": "2026-12-09",
+              "verification_tier": "primary_record_verified"
+            },
+            {
+              "issuer": "Department of Budget and Management",
+              "document_title": "FY2026 General Appropriations Act (RA 12314), Volume I-B",
+              "fiscal_year": 2026,
+              "section": "Chapter XLIII, Purpose 2",
+              "page_or_table": "p. 680",
+              "url": "https://www.dbm.gov.ph/wp-content/uploads/GAA/GAA2026/VolumeIB/UA.pdf#page=2",
+              "document_date": "2026-01-05",
+              "first_verified_public_date": "2026-01-05",
+              "as_of_date": null,
+              "retrieved_at": "2026-12-09",
+              "verification_tier": "primary_record_verified"
+            }
+          ]
+        },
+        {
+          "stage_id": "saro-rail-announcement",
+          "stage_order": 70,
+          "stage_label": "DBM rail allotment announcement",
+          "fiscal_year": 2026,
+          "funding_class": "unprogrammed",
+          "scope_type": "multi_project_order",
+          "scope_note": "Two SAROs approved March 23 and announced March 25.",
+          "amount": {
+            "status": "documented",
+            "centavos": 4417000000000,
+            "display_override": null,
+            "reason": null,
+            "unit_note": "Rounded DBM headline. The published components were rounded independently."
+          },
+          "document_date": "2026-03-23",
+          "first_verified_public_date": "2026-03-25",
+          "instrument_ref": null,
+          "empowered_office": "Department of Budget and Management",
+          "what_it_proves": "DBM announced a ₱44.17B rail total: ₱21.28B joint JICA and ₱22.88B ADB NSCR.",
+          "what_remains_unknown": "Exact totals, the JICA project shares and the reconciliation to agency-wide March reporting require the signed schedules.",
+          "verification_tier": "primary_listing_verified",
+          "citations": [
+            {
+              "issuer": "Department of Budget and Management",
+              "document_title": "PBBM Orders P44.17 Billion Release for Subway, NSCR",
+              "fiscal_year": 2026,
+              "section": "Public announcement of SAROs approved March 23, 2026",
+              "page_or_table": "DBM press release",
+              "url": "https://www.dbm.gov.ph/index.php/management-2/3957-pbbm-orders-p44-17-billion-release-for-subway-nscr",
+              "document_date": "2026-03-25",
+              "first_verified_public_date": "2026-03-25",
+              "as_of_date": null,
+              "retrieved_at": "2026-12-09",
+              "verification_tier": "primary_listing_verified"
+            }
+          ]
+        },
+        {
+          "stage_id": "saro-jica",
+          "stage_order": 80,
+          "stage_label": "Joint JICA rail SARO",
+          "fiscal_year": 2026,
+          "funding_class": "loan_proceeds",
+          "scope_type": "multi_project_order",
+          "scope_note": "One order for NSCR and MMSP, approved March 23 and announced March 25.",
+          "amount": {
+            "status": "documented",
+            "centavos": 2128000000000,
+            "display_override": null,
+            "reason": null,
+            "unit_note": "Rounded as published by DBM; signed order amount is unavailable."
+          },
+          "document_date": "2026-03-23",
+          "first_verified_public_date": "2026-03-25",
+          "instrument_ref": null,
+          "empowered_office": "Department of Budget and Management",
+          "what_it_proves": "DBM announced ₱21.28B for both JICA-financed rail projects.",
+          "what_remains_unknown": "The joint ₱21.28B JICA allotment was reported for both rail projects; the signed schedule is needed for each share.",
+          "verification_tier": "primary_listing_verified",
+          "citations": [
+            {
+              "issuer": "Department of Budget and Management",
+              "document_title": "PBBM Orders P44.17 Billion Release for Subway, NSCR",
+              "fiscal_year": 2026,
+              "section": "Public announcement of SAROs approved March 23, 2026",
+              "page_or_table": "DBM press release",
+              "url": "https://www.dbm.gov.ph/index.php/management-2/3957-pbbm-orders-p44-17-billion-release-for-subway-nscr",
+              "document_date": "2026-03-25",
+              "first_verified_public_date": "2026-03-25",
+              "as_of_date": null,
+              "retrieved_at": "2026-12-09",
+              "verification_tier": "primary_listing_verified"
+            }
+          ]
+        },
+        {
+          "stage_id": "saro-adb",
+          "stage_order": 90,
+          "stage_label": "ADB NSCR SARO",
+          "fiscal_year": 2026,
+          "funding_class": "loan_proceeds",
+          "scope_type": "project_specific",
+          "scope_note": "NSCR ADB loan proceeds only, approved March 23 and announced March 25.",
+          "amount": {
+            "status": "documented",
+            "centavos": 2288000000000,
+            "display_override": null,
+            "reason": null,
+            "unit_note": "Rounded as published by DBM; signed order amount is unavailable."
+          },
+          "document_date": "2026-03-23",
+          "first_verified_public_date": "2026-03-25",
+          "instrument_ref": null,
+          "empowered_office": "Department of Budget and Management",
+          "what_it_proves": "DBM announced ₱22.88B attributed to NSCR’s ADB loan requirements.",
+          "what_remains_unknown": "The exact signed ADB order, project cash and payment records remain unavailable.",
+          "verification_tier": "primary_listing_verified",
+          "citations": [
+            {
+              "issuer": "Department of Budget and Management",
+              "document_title": "PBBM Orders P44.17 Billion Release for Subway, NSCR",
+              "fiscal_year": 2026,
+              "section": "Public announcement of SAROs approved March 23, 2026",
+              "page_or_table": "DBM press release",
+              "url": "https://www.dbm.gov.ph/index.php/management-2/3957-pbbm-orders-p44-17-billion-release-for-subway-nscr",
+              "document_date": "2026-03-25",
+              "first_verified_public_date": "2026-03-25",
+              "as_of_date": null,
+              "retrieved_at": "2026-12-09",
+              "verification_tier": "primary_listing_verified"
+            }
+          ]
+        },
+        {
+          "stage_id": "march-agency-report",
+          "stage_order": 100,
+          "stage_label": "March DOTr SFAP report",
+          "fiscal_year": 2026,
+          "funding_class": "unprogrammed",
+          "scope_type": "agency_level",
+          "scope_note": "DOTr-wide allotments through March 31, broader than the rail announcement.",
+          "amount": {
+            "status": "documented",
+            "centavos": 4490190200000,
+            "display_override": null,
+            "reason": null,
+            "unit_note": null
+          },
+          "document_date": null,
+          "first_verified_public_date": null,
+          "instrument_ref": null,
+          "empowered_office": "Department of Budget and Management",
+          "what_it_proves": "DBM reports ₱44,901,902,000 in agency-wide SFAP allotments.",
+          "what_remains_unknown": "The report does not reconcile the DOTr total to individual rail orders.",
+          "verification_tier": "primary_record_verified",
+          "citations": [
+            {
+              "issuer": "Department of Budget and Management",
+              "document_title": "FY2026 status of unprogrammed allotment releases through March 31",
+              "fiscal_year": 2026,
+              "section": "DOTr, SFAP",
+              "page_or_table": "p. 1",
+              "url": "https://www.dbm.gov.ph/wp-content/uploads/e-Fund_Releases/Status-of-Allotment-Releases/2026/March/UA.pdf#page=1",
+              "document_date": null,
+              "first_verified_public_date": null,
+              "as_of_date": "2026-03-31",
+              "retrieved_at": "2026-12-09",
+              "verification_tier": "primary_record_verified"
+            }
+          ]
+        },
+        {
+          "stage_id": "payment",
+          "stage_order": 110,
+          "stage_label": "Payment reconciliation",
+          "fiscal_year": 2026,
+          "funding_class": "mixed",
+          "scope_type": "unresolved",
+          "scope_note": "Project payment and drawdowns.",
+          "amount": {
+            "status": "unknown",
+            "centavos": null,
+            "display_override": null,
+            "reason": "Payment against the cited allotment requires cash, obligation and voucher or lender records.",
+            "unit_note": null
+          },
+          "document_date": "2026-03-25",
+          "first_verified_public_date": "2026-03-25",
+          "instrument_ref": null,
+          "empowered_office": "Department of Transportation",
+          "what_it_proves": "DBM announced allotment authority in March.",
+          "what_remains_unknown": "Payment against the cited allotment requires cash, obligation and voucher or lender records.",
+          "verification_tier": "primary_listing_verified",
+          "citations": [
+            {
+              "issuer": "Department of Budget and Management",
+              "document_title": "PBBM Orders P44.17 Billion Release for Subway, NSCR",
+              "fiscal_year": 2026,
+              "section": "Public announcement of SAROs approved March 23, 2026",
+              "page_or_table": "DBM press release",
+              "url": "https://www.dbm.gov.ph/index.php/management-2/3957-pbbm-orders-p44-17-billion-release-for-subway-nscr",
+              "document_date": "2026-03-25",
+              "first_verified_public_date": "2026-03-25",
+              "as_of_date": null,
+              "retrieved_at": "2026-12-09",
+              "verification_tier": "primary_listing_verified"
+            }
+          ]
+        }
+      ],
+      "legal_events": [],
+      "identity_warnings": [
+        "The March JICA order is shared. Only the separate rounded ADB announcement identifies NSCR exclusively."
+      ],
+      "structured_questions": [
+        {
+          "id": "core-question",
+          "category": "reconciliation",
+          "text": "Which counterpart obligations affect delivery, and which signed SFAP order schedules identify the exact project amounts?",
+          "rationale": "Programmed funding went from ₱76,090,411,000 in the NEP to ₱57,620,984,000 in the House, ₱37,620,984,000 in the Senate and ₱28,793,610,000 in RA 12314. ₱22.88B ADB NSCR was reported separately. The JICA share and exact signed order totals are unknown.",
+          "authority": "House Committee on Appropriations and Senate Committee on Finance",
+          "custodian": "Department of Budget and Management",
+          "legal_basis": "1987 Constitution, Article VI, Section 21"
+        }
+      ],
+      "structured_requests": [
+        {
+          "id": "rail-signed-saros",
+          "category": "record_request",
+          "text": "Produce the two March 23 rail SAROs, annexes and Special Budget Requests",
+          "rationale": "Reconcile exact ADB and JICA allotments, including the split between NSCR and MMSP.",
+          "authority": "House Committee on Appropriations and Senate Committee on Finance",
+          "custodian": "Department of Budget and Management",
+          "legal_basis": "RA 12314, Chapter XLIII, Special Provisions 1(c), 8 and 9"
+        },
+        {
+          "id": "rail-bicam-matrix",
+          "category": "record_request",
+          "text": "Produce the signed DOTr bicameral amendment matrix and joint explanation",
+          "rationale": "Trace each project, funding class and reduction between Senate and enacted schedules.",
+          "authority": "House Committee on Appropriations and Senate Committee on Finance",
+          "custodian": "House and Senate secretariats",
+          "legal_basis": "1987 Constitution, Article VI, Section 21"
+        },
+        {
+          "id": "rail-row-obligations",
+          "category": "record_request",
+          "text": "Produce the package-level right-of-way and counterpart obligation schedule",
+          "rationale": "Identify which land, resettlement and utility obligations affect each package and delivery date.",
+          "authority": "House Committee on Appropriations and Senate Committee on Finance",
+          "custodian": "DOTr project management offices",
+          "legal_basis": "1987 Constitution, Article VI, Section 21"
+        },
+        {
+          "id": "rail-2026-ledgers",
+          "category": "record_request",
+          "text": "Produce the project ledger, obligation and disbursement schedules, and voucher or lender references",
+          "rationale": "Reconcile amounts to the underlying funds, fiscal vintage, payment dates and payees.",
+          "authority": "House Committee on Appropriations and Senate Committee on Finance",
+          "custodian": "Department of Transportation Finance and project management office",
+          "legal_basis": "Government Auditing Code, PD 1445, Section 4"
+        }
+      ],
+      "missing_evidence": [
+        {
+          "id": "rail-signed-saros",
+          "title": "Produce the two March 23 rail SAROs, annexes and Special Budget Requests",
+          "custodian_office": "Department of Budget and Management",
+          "legal_basis": "RA 12314, Chapter XLIII, Special Provisions 1(c), 8 and 9",
+          "why_needed": "Reconcile exact ADB and JICA allotments, including the split between NSCR and MMSP."
+        },
+        {
+          "id": "rail-bicam-matrix",
+          "title": "Produce the signed DOTr bicameral amendment matrix and joint explanation",
+          "custodian_office": "House and Senate secretariats",
+          "legal_basis": "1987 Constitution, Article VI, Section 21",
+          "why_needed": "Trace each project, funding class and reduction between Senate and enacted schedules."
+        },
+        {
+          "id": "rail-row-obligations",
+          "title": "Produce the package-level right-of-way and counterpart obligation schedule",
+          "custodian_office": "DOTr project management offices",
+          "legal_basis": "1987 Constitution, Article VI, Section 21",
+          "why_needed": "Identify which land, resettlement and utility obligations affect each package and delivery date."
+        },
+        {
+          "id": "rail-2026-ledgers",
+          "title": "Produce the project ledger, obligation and disbursement schedules, and voucher or lender references",
+          "custodian_office": "Department of Transportation Finance and project management office",
+          "legal_basis": "Government Auditing Code, PD 1445, Section 4",
+          "why_needed": "Reconcile amounts to the underlying funds, fiscal vintage, payment dates and payees."
+        }
+      ]
+    },
+    {
+      "case_id": "__stress_worst_case__",
+      "fiscal_year": 2026,
+      "project_title": "Synthetic case — LongUnbrokenProjectIdentifierLongUnbrokenProjectIdentifierLongUnbrokenProjectIdentifierLongUnbrokenProjectIdentifierLongUnbrokenProjectIdentifierLongUnbrokenProjectIdentifierLongUnbrokenProjectIdentifierLongUnbrokenProjectIdentifier — โปรดตรวจสอบเอกสาร — 🧾",
+      "department_code": "38",
+      "department_name": "Department of Transportation",
+      "agency_code": "001",
+      "agency_name": "Office of the Secretary for Metropolitan Transport Infrastructure, Regional Investment Coordination and Inter-Agency Budget Reconciliation",
+      "operating_unit_code": null,
+      "operating_unit_name": null,
+      "program_code_system": "PREXC",
+      "program_code": "320100000000000",
+      "scoped_key": "2026:38:001:320100000000000",
+      "headline_signal": "Synthetic display fixture",
+      "shift_category": "unresolved",
+      "earliest_public_date": null,
+      "earliest_public_note": "No records were published; this is a synthetic test.",
+      "empowered_office": "House Committee on Appropriations and Senate Committee on Finance",
+      "proposed_amount": {
+        "status": "documented",
+        "centavos": 900000000000000,
+        "display_override": null,
+        "reason": null,
+        "unit_note": null
+      },
+      "enacted_programmed_amount": {
+        "status": "documented",
+        "centavos": 0,
+        "display_override": null,
+        "reason": null,
+        "unit_note": null
+      },
+      "verified_allotment_amount": {
+        "status": "unknown",
+        "centavos": null,
+        "display_override": null,
+        "reason": "The synthetic allotment annex is missing.",
+        "unit_note": null
+      },
+      "payment_evidence_amount": {
+        "status": "not_applicable",
+        "centavos": null,
+        "display_override": null,
+        "reason": "There are no real payments.",
+        "unit_note": null
+      },
+      "verification_tier": "derived_lead",
+      "related_case_ids": [],
+      "tags": [
+        "🧾",
+        "A",
+        "UnbrokenTagUnbrokenTagUnbrokenTagUnbrokenTagUnbrokenTagUnbrokenTagUnbrokenTagUnbrokenTagUnbrokenTagUnbrokenTag",
+        "多言語",
+        "موازنة"
+      ],
+      "summary_finding": "Synthetic multilingual evidence, long identifiers, zero, large and missing amounts.",
+      "caveat": "Synthetic fixture.",
+      "line_keys": [
+        {
+          "appropriation_fy": 2026,
+          "department_code": "38",
+          "agency_code": "001",
+          "operating_unit_code": null,
+          "program_code_system": "PREXC",
+          "program_code": "320100000000000",
+          "fund_code": null,
+          "appropriation_type": "unprogrammed",
+          "scoped_key": "2026:38:001:320100000000000:PREXC:::unprogrammed"
+        }
+      ],
+      "stages": [
+        {
+          "stage_id": "synthetic-unknown",
+          "stage_order": 10,
+          "stage_label": "Unknown allotment",
+          "fiscal_year": 2026,
+          "funding_class": "unprogrammed",
+          "scope_type": "unresolved",
+          "scope_note": "Unresolved scope LongScopeIdentifierLongScopeIdentifierLongScopeIdentifierLongScopeIdentifierLongScopeIdentifierLongScopeIdentifierLongScopeIdentifierLongScopeIdentifier",
+          "amount": {
+            "status": "unknown",
+            "centavos": null,
+            "display_override": null,
+            "reason": "Synthetic annex unavailable.",
+            "unit_note": null
+          },
+          "document_date": null,
+          "first_verified_public_date": null,
+          "instrument_ref": null,
+          "empowered_office": "A",
+          "what_it_proves": "An empty citation list.",
+          "what_remains_unknown": "The fixture has no source document.",
+          "verification_tier": "derived_lead",
+          "citations": []
+        },
+        {
+          "stage_id": "synthetic-zero",
+          "stage_order": 20,
+          "stage_label": "Documented zero",
+          "fiscal_year": 2026,
+          "funding_class": "programmed",
+          "scope_type": "project_specific",
+          "scope_note": "Synthetic",
+          "amount": {
+            "status": "documented",
+            "centavos": 0,
+            "display_override": null,
+            "reason": null,
+            "unit_note": null
+          },
+          "document_date": null,
+          "first_verified_public_date": null,
+          "instrument_ref": null,
+          "empowered_office": "A",
+          "what_it_proves": "Test exact zero.",
+          "what_remains_unknown": null,
+          "verification_tier": "derived_lead",
+          "citations": []
+        },
+        {
+          "stage_id": "synthetic-model",
+          "stage_order": 30,
+          "stage_label": "Modeled amount",
+          "fiscal_year": 2026,
+          "funding_class": "mixed",
+          "scope_type": "shared_pool",
+          "scope_note": "Synthetic",
+          "amount": {
+            "status": "modeled",
+            "centavos": 12345678900,
+            "display_override": "₱123.46M",
+            "reason": null,
+            "unit_note": "Illustrative amount"
+          },
+          "document_date": null,
+          "first_verified_public_date": null,
+          "instrument_ref": null,
+          "empowered_office": "A",
+          "what_it_proves": "Test a display override.",
+          "what_remains_unknown": null,
+          "verification_tier": "derived_lead",
+          "citations": [
+            {
+              "document_title": "https://example.test/budget/MetropolitanTransportInfrastructureRegionalInvestmentCoordinationAndInterAgencyBudgetReconciliationSupportingDocumentsAndAnnexes.pdf#page=1234",
+              "issuer": "Synthetic records office",
+              "fiscal_year": 2026,
+              "section": "Synthetic annex",
+              "page_or_table": "",
+              "url": "https://example.test/budget/MetropolitanTransportInfrastructureRegionalInvestmentCoordinationAndInterAgencyBudgetReconciliationSupportingDocumentsAndAnnexes.pdf#page=1234",
+              "document_date": null,
+              "first_verified_public_date": null,
+              "as_of_date": null,
+              "retrieved_at": null,
+              "verification_tier": "derived_lead"
+            }
+          ]
+        }
+      ],
+      "legal_events": [],
+      "identity_warnings": [
+        "Synthetic data.",
+        "Synthetic data.",
+        "Synthetic data."
+      ],
+      "structured_questions": [
+        {
+          "id": "core-question",
+          "category": "reconciliation",
+          "text": "How does a long question wrap with missing source evidence and a multilingual entity name?",
+          "rationale": "Synthetic multilingual evidence, long identifiers, zero, large and missing amounts.",
+          "authority": "House Committee on Appropriations and Senate Committee on Finance",
+          "custodian": "Bureau of Synthetic Oversight — 非公開付録 — مكتب السجلات",
+          "legal_basis": "1987 Constitution, Article VI, Section 21"
+        }
+      ],
+      "structured_requests": [],
+      "missing_evidence": [
+        {
+          "id": "synthetic-annex",
+          "title": "Synthetic long document title covering differently scoped projects and disbursement instruments",
+          "custodian_office": "Bureau of Synthetic Oversight — 非公開付録 — مكتب السجلات",
+          "legal_basis": "Synthetic exercise",
+          "why_needed": "Exercise an unresolved record and a long text layout."
+        }
+      ]
+    }
+  ],
+  "rail_components": [
+    {
+      "component_id": "nscr-lp",
+      "label": "NSCR System Loan Proceeds",
+      "funding_class": "loan_proceeds",
+      "program_code": "310102300008000",
+      "nep_php": 67145270000,
+      "house_php": 48675843000,
+      "senate_php": 28675843000,
+      "gaa_php": 21675843000,
+      "gaa_row_ids": [
+        4527029,
+        4527030
+      ],
+      "gaa_breakdown": [
+        {
+          "fund_code": "10102152",
+          "label": "ADB",
+          "amount_php": 14456915000,
+          "gaa_row_id": 4527029
+        },
+        {
+          "fund_code": "10102167",
+          "label": "JICA",
+          "amount_php": 7218928000,
+          "gaa_row_id": 4527030
+        }
+      ],
+      "curated_case_id": "fy2026-nscr-system"
+    },
+    {
+      "component_id": "mmsp-lp",
+      "label": "MMSP Phase I Loan Proceeds",
+      "funding_class": "loan_proceeds",
+      "program_code": "310102300004000",
+      "nep_php": 40217540000,
+      "house_php": 34061064000,
+      "senate_php": 20061064000,
+      "gaa_php": 17061064000,
+      "gaa_row_ids": [
+        4527024
+      ],
+      "gaa_breakdown": [
+        {
+          "fund_code": "10102167",
+          "label": "JICA",
+          "amount_php": 17061064000,
+          "gaa_row_id": 4527024
+        }
+      ],
+      "curated_case_id": "fy2026-mmsp-phase1"
+    },
+    {
+      "component_id": "nscr-gop",
+      "label": "NSCR System GOP Counterpart",
+      "funding_class": "gop_counterpart",
+      "program_code": "310102300008000",
+      "nep_php": 8945141000,
+      "house_php": 8945141000,
+      "senate_php": 8945141000,
+      "gaa_php": 7117767000,
+      "gaa_row_ids": [
+        4527028
+      ],
+      "gaa_breakdown": [
+        {
+          "fund_code": "10102151",
+          "label": "GOP counterpart",
+          "amount_php": 7117767000,
+          "gaa_row_id": 4527028
+        }
+      ],
+      "curated_case_id": "fy2026-nscr-system"
+    },
+    {
+      "component_id": "mmsp-gop",
+      "label": "MMSP Phase I GOP Counterpart",
+      "funding_class": "gop_counterpart",
+      "program_code": "310102300004000",
+      "nep_php": 5155414000,
+      "house_php": 5155414000,
+      "senate_php": 5155414000,
+      "gaa_php": 3327414000,
+      "gaa_row_ids": [
+        4527023
+      ],
+      "gaa_breakdown": [
+        {
+          "fund_code": "10102151",
+          "label": "GOP counterpart",
+          "amount_php": 3327414000,
+          "gaa_row_id": 4527023
+        }
+      ],
+      "curated_case_id": "fy2026-mmsp-phase1"
+    }
+  ]
+}

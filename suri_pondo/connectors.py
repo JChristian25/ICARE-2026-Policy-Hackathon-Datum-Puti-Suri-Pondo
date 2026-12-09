@@ -234,6 +234,29 @@ class HazardEntry(BaseModel):
     source_label: str = Field(min_length=1)
     source_url: str = Field(min_length=1)
     note: str = ""
+    lgu_name: str | None = None
+    province: str | None = None
+    lgu_kind: str | None = None
+    lgu_area_km2: float | None = None
+    flood_100yr_covered: bool | None = None
+    flood_100yr_high_pct: float | None = None
+    flood_100yr_med_pct: float | None = None
+    flood_100yr_low_pct: float | None = None
+    flood_100yr_high_med_pct: float | None = None
+    flood_100yr_any_pct: float | None = None
+    flood_100yr_high_km2: float | None = None
+    flood_100yr_med_km2: float | None = None
+    flood_100yr_low_km2: float | None = None
+    storm_surge_ssa4_covered: bool | None = None
+    storm_surge_ssa4_high_pct: float | None = None
+    storm_surge_ssa4_med_pct: float | None = None
+    storm_surge_ssa4_low_pct: float | None = None
+    storm_surge_ssa4_any_pct: float | None = None
+    exposure_tier: str | None = None
+
+
+def _clean_record(raw: dict[str, Any]) -> dict[str, Any]:
+    return {k: (None if pd.isna(v) else v) for k, v in raw.items()}
 
 
 def load_hazard_table(path: str | Path | None = None) -> dict[str, dict[str, Any]]:
@@ -249,11 +272,44 @@ def load_hazard_table(path: str | Path | None = None) -> dict[str, dict[str, Any
     else:
         df = pd.read_csv(target, dtype={"psgc": str})
     out: dict[str, dict[str, Any]] = {}
-    for raw in df.astype(object).where(df.notna(), None).to_dict("records"):
-        if raw.get("psgc") is not None:
-            raw["psgc"] = str(raw["psgc"]).strip().zfill(10)
-        if raw.get("note") is None:
-            raw["note"] = ""
-        validated = HazardEntry.model_validate(raw).model_dump()
+    for raw in df.to_dict("records"):
+        clean = _clean_record(raw)
+        if clean.get("psgc") is not None:
+            clean["psgc"] = str(clean["psgc"]).strip().zfill(10)
+        if clean.get("note") is None:
+            clean["note"] = ""
+        validated = HazardEntry.model_validate(clean).model_dump()
         out[validated["psgc"]] = validated
+    return out
+
+
+class ContractHazardEntry(BaseModel):
+    contract_id: str = Field(min_length=1)
+    longitude: float | None = None
+    latitude: float | None = None
+    has_valid_coords: int | None = None
+    flood_100yr_covered: bool
+    flood_100yr_exact_level: int | None = None
+    flood_100yr_buf250_level: int | None = None
+    flood_100yr_buf500_level: int | None = None
+    nearest_flood_m: float | None = None
+    nearest_high_flood_m: float | None = None
+    storm_surge_ssa4_exact_level: int | None = None
+    storm_surge_ssa4_buf250_level: int | None = None
+    siting_class: str = Field(min_length=1)
+
+
+def load_contract_hazard_table(path: str | Path | None = None) -> dict[str, dict[str, Any]]:
+    """Load and validate an optional DPWH flood-control NOAH spatial siting Parquet/CSV table."""
+    if path is None:
+        return {}
+    target = Path(path)
+    if not target.is_file():
+        return {}
+    df = pd.read_parquet(target) if target.suffix.lower() == ".parquet" else pd.read_csv(target, dtype={"contract_id": str})
+    out: dict[str, dict[str, Any]] = {}
+    for raw in df.to_dict("records"):
+        clean = _clean_record(raw)
+        validated = ContractHazardEntry.model_validate(clean).model_dump()
+        out[validated["contract_id"]] = validated
     return out

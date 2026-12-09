@@ -156,12 +156,13 @@ class SupplementalTests(unittest.TestCase):
             "layer": "gap_per_resident_php", "threshold": 60,
         })
         self.assertEqual((result["type"], result["layer"]), ("FeatureCollection", "gap_per_resident_php"))
-        self.assertEqual(result["layer_meta"]["hazard_status"], "unavailable")
+        self.assertEqual(result["layer_meta"]["hazard_status"], "available")
         self.assertEqual(result["mapped_count"], len(result["features"]))
         feature = next(feature for feature in result["features"] if feature["properties"]["name"] == "Cebu City")
         props = feature["properties"]
         self.assertEqual((props["psgc"], props["population"], props["population_vintage"]),
                          ("0730600000", 965332, "same_year"))
+        self.assertIsNotNone(props["hazard_flood_high_med_pct"])
         self.assertIs(props["scenario_meets"], True)
         self.assertIn(feature["geometry"]["type"], ("Polygon", "MultiPolygon"))
         self.assertEqual(feature["geometry"], json.loads(self.supplemental.boundaries[props["boundary_id"]]))
@@ -259,11 +260,61 @@ class SupplementalTests(unittest.TestCase):
                   "fields_used", "join_methodology", "match_coverage", "known_limitations",
                   "reason_for_integration", "required_disclosure_or_approval", "status"}
         self.assertTrue(all(set(dataset) == fields for dataset in datasets))
-        self.assertEqual(next(d for d in datasets if d["id"] == "hazards")["status"], "deferred")
+        self.assertEqual(next(d for d in datasets if d["id"] == "hazards")["status"], "integrated")
         self.assertTrue(result["organizer_disclosures"]["required_for_hackathon"])
         self.assertTrue(result["reproducibility"]["offline_ready"])
         expected = self.supplemental.coverage(explore_frame(self.panels, 2024, self.supplemental))
         self.assertEqual(result["join_summary"]["population"]["by_year"]["2024"], expected)
+
+    def test_noah_hazards_integration_and_degradation(self):
+        lgu_tbl = pq.read_table(EXTERNAL / "derived/lgu_hazards.parquet")
+        self.assertEqual(lgu_tbl.num_rows, 1722)
+        hazards = self.supplemental.bundled_hazards
+        self.assertEqual(len(hazards), 1722)
+        covered_cnt = sum(1 for row in hazards.values() if row["flood_100yr_covered"])
+        self.assertGreater(covered_cnt, 1650)
+
+        for psgc, expected in (("0500501000", 9.93), ("0500516000", 7.84)):
+            self.assertAlmostEqual(hazards[psgc]["flood_100yr_high_med_pct"], expected, places=2)
+        for row in hazards.values():
+            if row["flood_100yr_covered"]:
+                self.assertLessEqual(row["flood_100yr_any_pct"], 100)
+                self.assertLessEqual(
+                    sum(row[f"flood_100yr_{level}_km2"] for level in ("high", "med", "low")),
+                    row["lgu_area_km2"] * 1.00005 + 0.007,
+                )
+
+        # Uncovered provinces must stay explicitly uncovered (never imputed as 0%)
+        for psgc in ("0607900000", "1806100000", "0906600000", "1907000000"):
+            entry = hazards[psgc]
+            self.assertFalse(entry["flood_100yr_covered"])
+            self.assertIsNone(entry["flood_100yr_high_med_pct"])
+
+        con_tbl = pq.read_table(EXTERNAL / "derived/flood_contract_hazards.parquet")
+        self.assertEqual(con_tbl.num_rows, 9698)
+        self.assertEqual(self.supplemental.contract_hazards["22GP0062"]["siting_class"], "Inside High/Med Flood Zone")
+
+        cebu = self.get("/api/brief", {"id": self.case(2024, "Cebu City")})
+        self.assertEqual(cebu["hazard_context"]["status"], "available")
+        self.assertTrue(cebu["hazard_context"]["flood_100yr"]["covered"])
+        self.assertGreater(cebu["hazard_context"]["flood_100yr"]["high_med_pct"], 0)
+
+        boliney = self.get("/api/brief", {"id": self.case(2024, "Boliney")})
+        self.assertEqual(boliney["hazard_context"]["status"], "available")
+        self.assertFalse(boliney["hazard_context"]["storm_surge_ssa4"]["covered"])
+
+        pilot = self.get("/api/flood-contracts/22GP0062")
+        self.assertEqual(pilot["hazard_siting"]["status"], "available")
+        self.assertEqual(pilot["hazard_siting"]["siting_class"], "Inside High/Med Flood Zone")
+
+        outside_contract = self.get("/api/flood-contracts/21F00008")
+        self.assertEqual(outside_contract["hazard_siting"]["siting_class"], "Outside 500m of Mapped Flood Zone")
+        self.assertTrue(any(q["category"] == "Hazard siting" for q in outside_contract["structured_questions"]))
+
+        with TemporaryDirectory() as empty_dir:
+            empty_supp = Supplemental(root=Path(empty_dir))
+            self.assertEqual(empty_supp.hazard_context("0730600000")["status"], "unavailable")
+            self.assertEqual(empty_supp.contract_hazard_context("22GP0062")["status"], "unavailable")
 
 
 if __name__ == "__main__":

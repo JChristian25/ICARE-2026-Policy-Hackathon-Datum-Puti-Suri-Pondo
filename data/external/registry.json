@@ -250,27 +250,42 @@
     },
     {
       "id": "hazards",
-      "dataset_name": "Hazard assessment indicators",
-      "category": "deferred",
-      "original_agency": "UP NOAH and GeoRiskPH",
-      "intermediary": null,
-      "source_url": "https://noah.up.edu.ph/",
-      "reference_year": "Unavailable",
-      "retrieval_date": "2026-12-07",
-      "snapshot_version": "Public sources reviewed",
-      "license_and_attribution": "Source review only.",
-      "sha256": null,
-      "fields_used": [],
-      "join_methodology": "No hazard join performed.",
-      "match_coverage": "Deferred.",
-      "known_limitations": [
-        "UP NOAH Studio publishes scenario-based map layers and GIS shapefile downloads: https://noah.up.edu.ph/.",
-        "HazardHunterPH offers location reports and selected analytics exports. Its FAQ directs users to custodians for underlying data: https://hazardhunter.georisk.gov.ph/faqs. GeoAnalyticsPH offers interactive analyses: https://geoanalytics.georisk.gov.ph/.",
-        "No direct, documented nationwide LGU-level bulk table with a common PSGC, vintage and exposure methodology was verified."
+      "dataset_name": "Project NOAH 100-year flood and Storm Surge Advisory 4 hazard maps",
+      "category": "supplemental",
+      "original_agency": "UP NOAH / DOST / UP NIGS / PAGASA",
+      "intermediary": "BetterGov.PH",
+      "source_url": "https://huggingface.co/datasets/bettergovph/project-noah-hazard-maps",
+      "reference_year": "Modeled return-period & historical cyclone scenarios (1951–2013)",
+      "retrieval_date": "2026-12-10",
+      "snapshot_version": "bettergovph/project-noah-hazard-maps (Flood/100yr + StormSurgeAdvisory4)",
+      "license_and_attribution": "UP NOAH / DOST / UP NIGS / PAGASA via BetterGov.PH (ODC-ODbL).",
+      "sha256": "33ab7e0f7ed3a73f41368d053f60f134749b0b373199244d5da16b89ee11a3f0",
+      "fields_used": [
+        "psgc",
+        "flood_100yr_covered",
+        "flood_100yr_high_pct",
+        "flood_100yr_med_pct",
+        "flood_100yr_low_pct",
+        "flood_100yr_high_med_pct",
+        "flood_100yr_any_pct",
+        "storm_surge_ssa4_covered",
+        "storm_surge_ssa4_any_pct",
+        "exposure_tier",
+        "contract_id",
+        "siting_class",
+        "nearest_flood_m"
       ],
-      "reason_for_integration": "Assess feasibility of consistent LGU exposure context.",
-      "required_disclosure_or_approval": "Disclose deferral and cite reviewed sources.",
-      "status": "deferred"
+      "join_methodology": "Measure the spheroid area of the union of Project NOAH hazard polygons clipped to each mapped NAMRIA/PSA boundary. Assign overlaps to the highest severity. Check DPWH coordinates against the source polygons and distance bands.",
+      "match_coverage": "1,677 of 1,722 LGUs covered for 100-yr flood (4 provinces uncovered: Guimaras, Siquijor, Sulu, and empty upstream Tawi-Tawi); 1,480 of 1,722 LGUs in coastal SSA4; 9,684 of 9,698 DPWH contracts checked.",
+      "known_limitations": [
+        "Scenario-based hazard models (100-year rain return and >5m storm tide), not real-time forecasts or statutory MGB/PHIVOLCS certifications.",
+        "4 provinces lack usable Flood/100yr polygons (Guimaras, Siquijor, Sulu absent upstream; TawiTawi.zip empty 22-byte archive) and remain explicitly marked uncovered rather than imputed as 0%.",
+        "Area intersections use the simplified Faeldon v1.1.1 administrative boundaries.",
+        "DPWH GPS pins outside mapped polygons can reflect upland slope protection, drainage, or road/barangay-hall coordinates and serve strictly as documentary verification context."
+      ],
+      "reason_for_integration": "Contextualize LDRRMF mitigation gaps and DPWH flood-control siting against physical flood and storm-surge exposure.",
+      "required_disclosure_or_approval": "Notify the organizing committee with source links and cite UP NOAH / DOST / PAGASA via BetterGov.PH (ODC-ODbL) in README and visualizations.",
+      "status": "integrated"
     }
   ],
   "join_summary": {
@@ -380,6 +395,18 @@
         "24FL0010",
         "24PD0027"
       ]
+    },
+    "hazards": {
+      "lgu_total": 1722,
+      "flood_100yr_covered": 1677,
+      "storm_surge_covered": 1480,
+      "contracts_checked": 9698,
+      "flood_100yr_missing_provinces": [
+        "Guimaras",
+        "Siquijor",
+        "Sulu",
+        "Tawi-Tawi"
+      ]
     }
   },
   "formulas": [
@@ -409,9 +436,9 @@
     "note": "Hackathon Guide §4 requires supplemental-source citations and notifying the organizing committee.",
     "items": [
       {
-        "dataset": "Hazard assessment indicators",
-        "status": "Deferred",
-        "action_needed": "Disclose deferral and cite reviewed sources."
+        "dataset": "Project NOAH 100-year flood and Storm Surge Advisory 4 hazard maps",
+        "status": "Notification pending",
+        "action_needed": "Notify the organizing committee with source links and cite UP NOAH / DOST / PAGASA via BetterGov.PH (ODC-ODbL) in README and visualizations."
       }
     ]
   }

@@ -206,6 +206,27 @@ class ScalabilityAndPolicyTests(unittest.TestCase):
         self.assertEqual(sim_1y["audit_capacity"]["single_year_recovered_count"], 23)
         self.assertGreater(sim_1y["audit_capacity"]["assessable_count"], 1686)
 
+        st, _, explorer = call_json("GET", "/api/agenda", "year=2024&years_required=1")
+        self.assertEqual(st, 200)
+        self.assertEqual(explorer["counts"], {"assessable": 1709, "meets": 349, "outside": 1360, "unable": 14})
+        self.assertEqual(explorer["baseline_counts"]["meets"], 213)
+        self.assertTrue(explorer["is_scenario"])
+        self.assertEqual(
+            [r["case_id"] for r in explorer["rows"]],
+            [r["case_id"] for r in sim_1y["audit_capacity"]["top_queue"]],
+        )
+        st, _, restored = call_json("GET", "/api/agenda", "year=2024&years_required=1&q=Gapan")
+        self.assertEqual(st, 200)
+        self.assertTrue(restored["rows"][0]["scenario_meets"])
+        self.assertEqual(restored["rows"][0]["Result"], "Unable to assess")
+        st, _, mapped = call_json("GET", "/api/explore/map", "year=2024&years_required=1&q=Gapan&result=Meets+review+rule")
+        self.assertEqual(st, 200)
+        self.assertTrue(mapped["features"][0]["properties"]["scenario_meets"])
+        st, _, exported = call_raw("GET", "/api/agenda.csv", "year=2024&years_required=1&q=Gapan")
+        self.assertEqual(st, 200)
+        self.assertIn(b"Scenario result", exported)
+        self.assertIn(b"Gapan City", exported)
+
     def test_agenda_csv_map_filters_gzip_cache_and_health(self):
         st_h, hdr_h, health = call_json("GET", "/api/health")
         self.assertEqual(st_h, 200)
@@ -294,6 +315,29 @@ class ScalabilityAndPolicyTests(unittest.TestCase):
         self.assertEqual(st_term, 200)
         self.assertEqual(ap_term["total"], 136)
 
+    def test_project_imagery_matches_contracts_across_both_dpwh_views(self):
+        pilot_status, _, pilot = call_json("GET", "/api/flood-contracts/22GP0062")
+        self.assertEqual(pilot_status, 200)
+        self.assertEqual(pilot["photo_summary"], {
+            "photo_count": 2, "latest_photo_timestamp": "2025-09-25T07:21:00.611000",
+        })
+
+        active_status, _, active = call_json("GET", "/api/flood-contracts/24i00009/imagery")
+        self.assertEqual(active_status, 200)
+        self.assertEqual(active["contract_id"], "24I00009")
+        self.assertEqual(active["latitude"], 11.2373611)
+        self.assertIsNone(active["actual_date"])
+        self.assertEqual(active["photo_summary"]["photo_count"], 208)
+
+        no_coords_status, _, no_coords = call_json("GET", "/api/flood-contracts/16I00099/imagery")
+        self.assertEqual(no_coords_status, 200)
+        self.assertIsNone(no_coords["latitude"])
+        self.assertIsNone(no_coords["longitude"])
+        self.assertEqual(no_coords["photo_summary"], {"photo_count": 0, "latest_photo_timestamp": None})
+
+        unknown_status, _, _ = call_json("GET", "/api/flood-contracts/not-a-contract/imagery")
+        self.assertEqual(unknown_status, 404)
+
     def test_nir_continuity_recovery(self):
         st_25, _, c25 = call_json("GET", "/api/continuity", "year=2025&threshold=50")
         self.assertEqual(st_25, 200)
@@ -355,6 +399,21 @@ class ScalabilityAndPolicyTests(unittest.TestCase):
                 self.assertEqual(sc["summary"]["total_lgus"], 2)
                 self.assertEqual(sc["summary"]["below_obligation_pace"], 1)
                 self.assertEqual(sc["summary"]["cash_lag_cases"], 1)
+
+    def test_quarterly_cash_lag_uses_exact_peso_amounts_at_the_cutoff(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "quarter.csv"
+            path.write_text(
+                "fiscal_year,quarter,psgc,region,province,lgu_name,lgu_type,"
+                "app_70,obligated_70,disbursed_70,app_30,obligated_30,disbursed_30\n"
+                "2026,2,0402106000,IV-A,Cavite,At cutoff,City,100.00,32.05,7.05,40.00,0,0\n"
+                "2026,2,0702217000,VII,Cebu,Below cutoff,City,100.00,32.04,7.05,40.00,0,0\n",
+                encoding="utf-8",
+            )
+            result = screen_quarterly(path, quarter=2)
+        self.assertEqual(result["summary"]["cash_lag_cases"], 1)
+        self.assertEqual({r["lgu_name"]: r["cash_lag_flag"] for r in result["rows"]},
+                         {"At cutoff": True, "Below cutoff": False})
 
     def test_opt_in_sqlite_wal_dockets_rbac_and_audit_log(self):
         with patch.dict(os.environ, {"TATAG_PONDO_DOCKET_DB": ""}, clear=False):
@@ -450,6 +509,23 @@ class ScalabilityAndPolicyTests(unittest.TestCase):
                 actions = [entry["action"] for entry in audit["entries"]]
                 self.assertEqual(actions, ["create_docket", "patch_docket", "set_disposition", "set_disposition"])
 
+                st_budget, _, budget_docket = call_json(
+                    "POST",
+                    "/api/dockets",
+                    payload={
+                        "authority": "budget",
+                        "title": "FY2024 Rail Oversight Packet",
+                        "payload": {"nationalBudgetCases": [{"caseId": "fy2024-mmsp-phase1"}]},
+                    },
+                    headers=analyst_hdrs,
+                )
+                self.assertEqual(st_budget, 200)
+                self.assertEqual(budget_docket["authority"], "budget")
+                self.assertEqual(
+                    budget_docket["payload"]["nationalBudgetCases"][0]["caseId"],
+                    "fy2024-mmsp-phase1",
+                )
+
                 conn = sqlite3.connect(db_path)
                 try:
                     mode = conn.execute("PRAGMA journal_mode").fetchone()[0]
@@ -517,6 +593,37 @@ class ScalabilityAndPolicyTests(unittest.TestCase):
         self.assertEqual(st_box, 200)
         self.assertLess(len(bf_box["features"]), len(bf_all["features"]))
         self.assertEqual(st_bad, 422)
+
+    def test_public_infrastructure_catalog_preserves_source_evidence_and_filters(self):
+        status, _, catalog = call_json("GET", "/api/infrastructure")
+        self.assertEqual(status, 200)
+        self.assertEqual(catalog["coverage"], {"dpwh": True, "philgeps": True, "selected": True})
+        self.assertEqual(catalog["options"]["agencies"]["DPWH"], 248220)
+        self.assertGreater(catalog["total"], 248220)
+        self.assertEqual(len(catalog["rows"]), catalog["page_size"])
+        budget = next(row for row in catalog["rows"] if row["reference"] == "200000200003000")
+        self.assertEqual((budget["agency"], budget["stage"], budget["amount_php"]),
+                         ("Judiciary", "Budget", 2688606000))
+
+        status, _, awards = call_json("GET", "/api/infrastructure", urlencode({
+            "agency": "LGUs", "sector": "Local civic facilities", "stage": "Award",
+            "search": "2024-REG-V-022-03", "period": 2025, "page": 99,
+        }))
+        self.assertEqual(status, 200)
+        self.assertEqual((awards["total"], awards["page"]), (1, 1))
+        award, = awards["rows"]
+        self.assertIn("BARANGAY MAHABA", award["title"])
+        self.assertEqual(award["amount_label"], "Reported award amount")
+        self.assertTrue(award["source_url"].startswith("https://"))
+
+        _, _, locations = call_json("GET", "/api/infrastructure", urlencode({
+            "agency": "Judiciary", "location": "Region IV",
+        }))
+        self.assertEqual(locations["total"], 0)
+        _, _, locations = call_json("GET", "/api/infrastructure", urlencode({
+            "agency": "Judiciary", "location": "Region IV-A",
+        }))
+        self.assertEqual(locations["rows"][0]["reference"], "SC-BAC-HOJ-2025-38")
 
     def test_supplemental_snapshots_connectors_and_staging_external(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -604,7 +711,16 @@ class ScalabilityAndPolicyTests(unittest.TestCase):
             )
             self.assertTrue((stage_dest / "suri_pondo" / "web.py").is_file())
             self.assertTrue((stage_dest / "frontend" / "dist" / "index.html").is_file())
-            self.assertFalse((stage_dest / "data").exists())
+            staged_data = sorted(p.relative_to(stage_dest).as_posix() for p in (stage_dest / "data").rglob("*") if p.is_file())
+            register = "data/national_budget/cases.json"
+            self.assertEqual(staged_data, [
+                "data/infrastructure/philgeps_works_awards.parquet",
+                "data/infrastructure/selected_records.json",
+                register,
+            ])
+            self.assertEqual((stage_dest / register).read_bytes(), (ROOT / register).read_bytes())
+            self.assertEqual((stage_dest / "suri_pondo" / "besf_actuals.json").read_bytes(),
+                             (ROOT / "data" / "national_budget" / "besf_actuals.json").read_bytes())
 
 
 if __name__ == "__main__":

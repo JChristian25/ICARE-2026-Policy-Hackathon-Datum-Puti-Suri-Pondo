@@ -521,22 +521,67 @@ def registry_snapshot(panels, population, awards, procurement, dpwh, ambiguous, 
               ["Snapshot status and physical progress are as published.",
                "The snapshot cost_php is displayed as reported budget context. Payment fields are unavailable."],
               "Compare documentary status across snapshots.", via=intermediary, checksum=SOURCES["projects.parquet"][1]),
-        entry("hazards", "Hazard assessment indicators", "UP NOAH and GeoRiskPH", "https://noah.up.edu.ph/",
-              "Unavailable", "Public sources reviewed", [], "No hazard join performed.", "Deferred.",
-              HAZARD_FINDINGS, "Assess feasibility of consistent LGU exposure context.", category="deferred",
-              status="deferred", credit="Source review only.", disclosure="Disclose deferral and cite reviewed sources."),
     ]
+    manifest_path = EXTERNAL / "derived" / "noah_hazards_manifest.json"
+    hazard_summary = None
+    if manifest_path.is_file():
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        lgu_m = manifest.get("lgu_hazards", {})
+        con_m = manifest.get("flood_contract_hazards", {})
+        hazard_summary = {
+            "lgu_total": lgu_m.get("rows", 0),
+            "flood_100yr_covered": lgu_m.get("flood_100yr_covered_lgus", 0),
+            "storm_surge_covered": lgu_m.get("storm_surge_ssa4_covered_lgus", 0),
+            "contracts_checked": con_m.get("rows", 0),
+            "flood_100yr_missing_provinces": lgu_m.get("flood_100yr_missing_provinces", []),
+        }
+        supplemental.append(
+            entry(
+                "hazards",
+                "Project NOAH 100-year flood and Storm Surge Advisory 4 hazard maps",
+                "UP NOAH / DOST / UP NIGS / PAGASA",
+                manifest.get("source_url", "https://huggingface.co/datasets/bettergovph/project-noah-hazard-maps"),
+                "Modeled return-period & historical cyclone scenarios (1951–2013)",
+                "bettergovph/project-noah-hazard-maps (Flood/100yr + StormSurgeAdvisory4)",
+                ["psgc", "flood_100yr_covered", "flood_100yr_high_pct", "flood_100yr_med_pct",
+                 "flood_100yr_low_pct", "flood_100yr_high_med_pct", "flood_100yr_any_pct",
+                 "storm_surge_ssa4_covered", "storm_surge_ssa4_any_pct", "exposure_tier",
+                 "contract_id", "siting_class", "nearest_flood_m"],
+                "Measure the spheroid area of the union of Project NOAH hazard polygons clipped to each mapped NAMRIA/PSA boundary. Assign overlaps to the highest severity. Check DPWH coordinates against the source polygons and distance bands.",
+                f"{lgu_m.get('flood_100yr_covered_lgus', 0):,} of {lgu_m.get('rows', 0):,} LGUs covered for 100-yr flood; "
+                f"{lgu_m.get('storm_surge_ssa4_covered_lgus', 0):,} in coastal SSA4; {con_m.get('flood_100yr_covered_contracts', 0):,} of {con_m.get('rows', 0):,} DPWH contracts covered.",
+                ["Scenario-based hazard models, not real-time forecasts or statutory certifications.",
+                 "4 provinces uncovered for 100-yr flood (Guimaras, Siquijor, Sulu, and empty upstream Tawi-Tawi).",
+                 "Area intersections use the simplified Faeldon v1.1.1 administrative boundaries."],
+                "Contextualize LDRRMF mitigation gaps and DPWH flood-control siting against physical exposure.",
+                via="BetterGov.PH",
+                checksum=lgu_m.get("sha256"),
+                credit="UP NOAH / DOST / UP NIGS / PAGASA via BetterGov.PH (ODC-ODbL).",
+                disclosure="Notify the organizing committee with source links and cite UP NOAH / DOST / PAGASA via BetterGov.PH (ODC-ODbL).",
+                status="integrated",
+            )
+        )
+    else:
+        supplemental.append(
+            entry("hazards", "Hazard assessment indicators", "UP NOAH and GeoRiskPH", "https://noah.up.edu.ph/",
+                  "Unavailable", "Public sources reviewed", [], "No hazard join performed.", "Deferred.",
+                  HAZARD_FINDINGS, "Assess feasibility of consistent LGU exposure context.", category="deferred",
+                  status="deferred", credit="Source review only.", disclosure="Disclose deferral and cite reviewed sources.")
+        )
+    join_summary = {
+        "population": {"total": len(population), "psgc_matched": int(population.psgc.count()),
+                       "population_matched": int(population.population.count()),
+                       "boundary_matched": int(population.boundary_id.count()),
+                       "match_methods": {k: int(v) for k, v in population.match_method.value_counts().items()}},
+        "procurement": {"pilot_lgus": len(procurement["agencies"]), "lgus_with_notices": covered_agencies,
+                        "retained_awards": awards.num_rows},
+        "dpwh_cross_source": {"total": len(dpwh), **checks, "ambiguous_contract_ids": ambiguous},
+    }
+    if hazard_summary is not None:
+        join_summary["hazards"] = hazard_summary
     return {
         "primary_datasets": primary, "supplemental_datasets": supplemental,
-        "join_summary": {
-            "population": {"total": len(population), "psgc_matched": int(population.psgc.count()),
-                           "population_matched": int(population.population.count()),
-                           "boundary_matched": int(population.boundary_id.count()),
-                           "match_methods": {k: int(v) for k, v in population.match_method.value_counts().items()}},
-            "procurement": {"pilot_lgus": len(procurement["agencies"]), "lgus_with_notices": covered_agencies,
-                            "retained_awards": awards.num_rows},
-            "dpwh_cross_source": {"total": len(dpwh), **checks, "ambiguous_contract_ids": ambiguous},
-        },
+        "join_summary": join_summary,
         "formulas": [
             {"name": name, "formula": formula,
              "note": "Uses exact BLGF program amounts and positive 2024 population; other fiscal years are cross-vintage."}

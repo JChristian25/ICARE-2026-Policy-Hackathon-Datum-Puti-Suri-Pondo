@@ -2,6 +2,11 @@
 # Ignore data consolidation scripts except reproducible PDSS acquisition CLIs
 scripts/*
 !scripts/acquire_supplemental_data.py
+!scripts/build_dpwh_photo_summary.py
+!scripts/build_infrastructure_awards.py
+!scripts/build_noah_hazards.py
+!scripts/noah_overlay/
+scripts/noah_overlay/target/
 !scripts/ingest_quarterly_ldrrmf.py
 !scripts/sync_agency_feeds.py
 

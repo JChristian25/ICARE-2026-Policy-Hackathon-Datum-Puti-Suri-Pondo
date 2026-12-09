@@ -241,8 +241,8 @@ def screen_quarterly(
         disb_rate = _pct(disb_70, app_70)
         ob_below = bool(ob_70 * Decimal("100") < app_70 * bench)
         disb_below = bool(disb_70 * Decimal("100") < app_70 * bench)
-        gap_ob_disb = float(ob_70 - disb_70)
-        has_cash_lag = bool(ob_rate is not None and disb_rate is not None and (ob_rate - disb_rate) >= 25.0)
+        gap_ob_disb = ob_70 - disb_70
+        has_cash_lag = bool(app_70 > 0 and gap_ob_disb * 100 >= app_70 * 25)
         if ob_below:
             below_ob += 1
         if disb_below:
@@ -262,7 +262,7 @@ def screen_quarterly(
             "disbursed_70_php": float(disb_70),
             "obligation_rate_pct": ob_rate,
             "disbursement_rate_pct": disb_rate,
-            "obligation_to_disbursement_gap_php": round(gap_ob_disb, 2),
+            "obligation_to_disbursement_gap_php": round(float(gap_ob_disb), 2),
             "unobligated_php": round(float(app_70 - ob_70), 2),
             "benchmark_pct": float(bench),
             "below_obligation_pace": ob_below,

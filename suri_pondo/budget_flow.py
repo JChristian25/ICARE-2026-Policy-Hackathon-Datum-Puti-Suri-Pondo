@@ -11,6 +11,11 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 import pyarrow.parquet as pq
 
+from .budget_destinations import (
+    FUND_SPLIT_YEARS, agency_catalog, agency_destinations, agency_directory, agency_history,
+    attached_agencies_for, filings_for, resolve_recipient_id,
+)
+
 YEAR = 2026
 DATA_ROOT = Path(os.environ.get("TATAG_PONDO_DATA_DIR", Path(__file__).resolve().parents[1] / "data"))
 BASE = DATA_ROOT / "LGF/NTA"
@@ -423,6 +428,94 @@ def get_lgu(request: Request, row_id: str):
     detail = get_budget(request).detail(row_id)
     detail["source"] = SOURCE
     return detail
+
+
+@router.get("/lgu/{row_id}/filings")
+def get_lgu_filings(request: Request, row_id: str):
+    budget = get_budget(request)
+    row = budget.rows.get(row_id)
+    if row is None:
+        raise HTTPException(404, "Budget Flow LGU not found.")
+    return filings_for(budget.base.parent.parent, row)
+
+
+def _budget_recipient(request, recipient_id):
+    root = get_budget(request).base.parent.parent
+    catalog = agency_catalog(root)
+    if catalog is None:
+        raise HTTPException(503, "The bundled GAA line-item dataset is unavailable.")
+    resolved = resolve_recipient_id(root, recipient_id)
+    if resolved is None or resolved not in catalog:
+        raise HTTPException(404, "Budget recipient not found.")
+    return root, catalog[resolved]
+
+
+@router.get("/agencies")
+def list_agencies(request: Request):
+    recipients = agency_directory(get_budget(request).base.parent.parent)
+    if recipients is None:
+        raise HTTPException(503, "The bundled GAA line-item dataset is unavailable.")
+    return {"recipients": recipients}
+
+
+@router.get("/agency/{recipient_id}/history")
+def get_agency_history(request: Request, recipient_id: str):
+    root, recipient = _budget_recipient(request, recipient_id)
+    events = []
+    if recipient["kind"] in ("department", "agency"):
+        from .national_budget import STRESS_ID, get_register
+
+        dept_stems = {raw.split(" (", 1)[0].casefold() for raw in recipient["source_department_names"]}
+        for case in get_register(request).cases.values():
+            if (case["case_id"] == STRESS_ID or case["department_code"] != recipient["department_code"]
+                    or case["department_name"].split(" (", 1)[0].casefold() not in dept_stems):
+                continue
+            if recipient["parent_id"] is not None and case["agency_code"] != recipient["agency_code"]:
+                continue
+            for stage in case["stages"]:
+                if (stage["scope_type"] == "project_specific" and stage["document_date"]
+                        and stage["verification_tier"] != "derived_lead"):
+                    events.append({
+                        "id": f"{case['case_id']}:{stage['stage_id']}",
+                        "case_id": case["case_id"],
+                        "project": case["project_title"],
+                        "label": stage["stage_label"],
+                        "date": stage["document_date"],
+                        "fiscal_year": stage["fiscal_year"],
+                        "amount_centavos": stage["amount"]["centavos"] if stage["amount"]["status"] == "documented" else None,
+                        "instrument": stage["instrument_ref"],
+                        "source_url": stage["citations"][0]["url"] if stage["citations"] else None,
+                    })
+    events.sort(key=lambda event: (event["date"], event["id"]))
+    return {
+        "canonical_id": recipient["id"],
+        "years": agency_history(root, recipient),
+        "project_events": events,
+        "attached_agencies": attached_agencies_for(root, recipient),
+    }
+
+
+@router.get("/agency/{recipient_id}")
+def get_agency_destinations(
+    request: Request, recipient_id: str, q: Annotated[str, Query(max_length=160)] = "",
+    page: Annotated[int, Query(ge=1)] = 1, program: Annotated[str, Query(max_length=24)] = "",
+    scope: Literal["all", "new", "automatic"] | None = None,
+    fiscal_year: Annotated[int, Query(ge=2020, le=2026)] | None = None,
+):
+    root, recipient = _budget_recipient(request, recipient_id)
+    year = fiscal_year if fiscal_year is not None else max(recipient["totals"])
+    if year not in recipient["totals"]:
+        raise HTTPException(404, "No GAA line items for this recipient and fiscal year.")
+    if scope is None:
+        scope = "new" if year in FUND_SPLIT_YEARS else "all"
+    if year not in FUND_SPLIT_YEARS and scope != "all":
+        raise HTTPException(422, "This GAA extract uses a different fund classification for the selected year.")
+    result = agency_destinations(root, recipient, year, scope, q, page, program)
+    if result is None:
+        raise HTTPException(503, "The bundled GAA line-item dataset is unavailable.")
+    if program and result["detail"] is None:
+        raise HTTPException(404, "Appropriation line not found.")
+    return result
 
 
 def shared_budget_flow():

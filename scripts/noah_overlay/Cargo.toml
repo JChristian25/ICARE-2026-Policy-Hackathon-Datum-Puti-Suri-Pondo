@@ -1,0 +1,8 @@
+[package]
+name = "noah-overlay"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+
+[dependencies]
+i_overlay = { version = "=9.2.0", default-features = false }

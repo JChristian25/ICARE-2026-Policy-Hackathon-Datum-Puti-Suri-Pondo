@@ -25,16 +25,45 @@ REPORTS = (
     ("June", "2026-06-30", "3e60a5fd1c7dd531240cd21b639729c41ee096f6c9050c525e12bfa329ebd313"),
     ("October", "2026-10-31", "5f75d3ff07c06878137d3ab84a6a46290d7af8c5b2ea69a43b888ae26577209e"),
 )
-DEPARTMENTS = {
-    "DA": "Department of Agriculture",
-    "DepEd": "Department of Education",
-    "DENR": "Department of Environment and Natural Resources",
-    "DOH": "Department of Health",
-    "DILG": "Department of the Interior and Local Government",
-    "DPWH": "Department of Public Works and Highways",
-    "DSWD": "Department of Social Welfare and Development",
-    "DOTr": "Department of Transportation",
-}
+DEPARTMENTS = [
+    ("CONGRESS", "Congress of the Philippines", ("COP",)),
+    ("OP", "Office of the President", ("OP",)),
+    ("OVP", "Office of the Vice-President", ("OVP",)),
+    ("DAR", "Department of Agrarian Reform", ("DAR",)),
+    ("DA", "Department of Agriculture", ("DA",)),
+    ("DBM", "Department of Budget and Management", ("DBM",)),
+    ("DepEd", "Department of Education", ("DepEd",)),
+    ("SUCs", "State Universities and Colleges", ("SUCS",)),
+    ("DOE", "Department of Energy", ("DOE",)),
+    ("DENR", "Department of Environment and Natural Resources", ("DENR",)),
+    ("DOF", "Department of Finance", ("DOF",)),
+    ("DFA", "Department of Foreign Affairs", ("DFA",)),
+    ("DOH", "Department of Health", ("DOH",)),
+    ("DHSUD", "Department of Human Settlements and Urban Development", ("DHSUD",)),
+    ("DICT", "Department of Information and Communications Technology", ("DICT",)),
+    ("DILG", "Department of the Interior and Local Government", ("DILG",)),
+    ("DOJ", "Department of Justice", ("DOJ",)),
+    ("DOLE", "Department of Labor and Employment", ("DOLE",)),
+    ("DMW", "Department of Migrant Workers", ("DMW",)),
+    ("DND", "Department of National Defense", ("DND",)),
+    ("DPWH", "Department of Public Works and Highways", ("DPWH",)),
+    ("DOST", "Department of Science and Technology", ("DOST",)),
+    ("DSWD", "Department of Social Welfare and Development", ("DSWD",)),
+    ("DOT", "Department of Tourism", ("DOT",)),
+    ("DTI", "Department of Trade and Industry", ("DTI",)),
+    ("DOTr", "Department of Transportation", ("DOTr",)),
+    ("DEPDev", "Department of Economy, Planning, and Development", ("DEPDev (formerly NEDA)", "DEPDev")),
+    ("PCO", "Presidential Communications Office", ("PCO",)),
+    ("JUD", "The Judiciary", ("Judiciary",)),
+    ("CSC", "Civil Service Commission", ("CSC",)),
+    ("COA", "Commission on Audit", ("COA",)),
+    ("COMELEC", "Commission on Elections", ("COMELEC",)),
+    ("OMB", "Office of the Ombudsman", ("OMBUDSMAN",)),
+    ("CHR", "Commission on Human Rights", ("CHR",)),
+    ("OEOs", "Other Executive Offices", ("OEOs",)),
+    ("BSGC", "Budgetary Support to Government Corporations", ("Budgetary Support to Government Corporations",)),
+    ("ALGU", "Allocations to Local Government Units", ("Allocation to Local Government Units",)),
+]
 
 
 def require_checksum(path, expected):
@@ -88,20 +117,46 @@ def read_nta(path):
     return sorted(entities, key=lambda entity: (entity["name"].casefold(), entity["id"]))
 
 
+def _extract_gaa_rows(text):
+    section = text.split("B. AUTOMATIC APPROPRIATIONS", 1)[0]
+    rows = {}
+    previous = ""
+    row_pattern = re.compile(r"^[ \t]*(.+?)[ \t]{2,}([0-9,().\-]+(?:[ \t]+[0-9,().\-]+){4})[ \t]+\d+\.\d+%[ \t]*$")
+    for raw_line in section.splitlines():
+        line = raw_line.strip()
+        if not line:
+            continue
+        match = row_pattern.match(raw_line)
+        if not match:
+            previous = line
+            continue
+        label, values = match.groups()
+        label = label.strip()
+        if label == "Corporations" and previous == "Budgetary Support to Government":
+            label = "Budgetary Support to Government Corporations"
+        previous = label
+        rows.setdefault(label, []).append(values)
+    return rows
+
+
 def read_agencies(directory):
     entities = {
         code: {"id": code, "name": name, "initial": None, "amounts": [], "adjusted": []}
-        for code, name in DEPARTMENTS.items()
+        for code, name, _ in DEPARTMENTS
     }
+    aliases_by_id = {code: aliases for code, _, aliases in DEPARTMENTS}
     for month, _, checksum in REPORTS:
         path = directory / f"{month}.pdf"
         require_checksum(path, checksum)
-        first_page = check_output(["pdftotext", "-layout", "-f", "1", "-l", "1", path, "-"], text=True)
+        pages = check_output(["pdftotext", "-layout", "-f", "1", "-l", "3", path, "-"], text=True)
+        parsed = _extract_gaa_rows(pages)
         for code, entity in entities.items():
-            line, = re.findall(rf"^[ \t]*{code}[ \t]+(.+?)[ \t]+\d+\.\d+%[ \t]*$", first_page, re.MULTILINE)
+            matched = [row for alias in aliases_by_id[code] for row in parsed.get(alias, ())]
+            if len(matched) != 1:
+                raise ValueError(f"Expected 1 row for {code} in {month}, found {len(matched)}.")
             initial, adjustment, adjusted, releases, balance = [
                 0 if value == "-" else int(value.replace(",", "").replace("(", "-").replace(")", "")) * 1000
-                for value in line.split()
+                for value in matched[0].split()
             ]
             if initial + adjustment != adjusted or adjusted - releases != balance or entity["initial"] not in (None, initial):
                 raise ValueError(f"Failed to reconcile {code} in {month}.")

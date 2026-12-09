@@ -12,7 +12,7 @@ import uuid
 from fastapi import APIRouter, Header, HTTPException, Request
 from pydantic import BaseModel, Field
 
-Authority = Literal["local", "national"]
+Authority = Literal["local", "national", "budget"]
 Role = Literal["viewer", "analyst", "secretariat", "chair"]
 DispositionStatus = Literal["queued", "requested", "responded", "verified_closed", "escalated"]
 ExplanationCategory = Literal[

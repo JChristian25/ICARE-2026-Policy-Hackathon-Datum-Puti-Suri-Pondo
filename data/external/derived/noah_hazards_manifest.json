@@ -1,0 +1,781 @@
+{
+  "source_repo": "bettergovph/project-noah-hazard-maps",
+  "source_url": "https://huggingface.co/datasets/bettergovph/project-noah-hazard-maps",
+  "license": "ODC-ODbL (UP NOAH / DOST / UP NIGS / PAGASA via BetterGov.PH)",
+  "retrieved_date": "2026-12-10",
+  "elapsed_seconds": 239.32,
+  "lgu_hazards": {
+    "file": "data/external/derived/lgu_hazards.parquet",
+    "sha256": "33ab7e0f7ed3a73f41368d053f60f134749b0b373199244d5da16b89ee11a3f0",
+    "rows": 1722,
+    "flood_100yr_covered_lgus": 1677,
+    "flood_100yr_uncovered_lgus": 45,
+    "flood_100yr_missing_provinces": [
+      "Guimaras",
+      "Siquijor",
+      "Sulu",
+      "Tawi-Tawi"
+    ],
+    "storm_surge_ssa4_covered_lgus": 1480
+  },
+  "flood_contract_hazards": {
+    "file": "data/external/derived/flood_contract_hazards.parquet",
+    "sha256": "1c2928dc1dddd3515015cd7fcd6a6ac3beb3cef51b095a51152f1af1ca762719",
+    "rows": 9698,
+    "flood_100yr_covered_contracts": 9684
+  },
+  "archives": {
+    "flood_100yr_count": 79,
+    "flood_100yr_skipped_duplicates": [
+      {
+        "skipped": "Flood/100yr/Misamis Oriental.zip",
+        "kept": "Flood/100yr/MisamisOriental.zip"
+      }
+    ],
+    "flood_100yr_empty_upstream": [
+      "Flood/100yr/TawiTawi.zip"
+    ],
+    "flood_100yr_files": [
+      {
+        "path": "Flood/100yr/Abra.zip",
+        "size": 48549182,
+        "oid": "adbdb7fac09a04960819e99c1d20704530b398ea"
+      },
+      {
+        "path": "Flood/100yr/AgusanDelNorte.zip",
+        "size": 24706147,
+        "oid": "2f1c22b288ad5e4a173d0a475a1fb1c0ec5edc25"
+      },
+      {
+        "path": "Flood/100yr/AgusanDelSur.zip",
+        "size": 4475829,
+        "oid": "5bc41b99a28859878f44883c1f94011c09727568"
+      },
+      {
+        "path": "Flood/100yr/Aklan.zip",
+        "size": 23811057,
+        "oid": "4ddf432377802d3bea3642371ee57c232922c1c3"
+      },
+      {
+        "path": "Flood/100yr/Albay.zip",
+        "size": 74922090,
+        "oid": "657108cf4c0853206ff012e288ef6b62426b2a70"
+      },
+      {
+        "path": "Flood/100yr/Antique.zip",
+        "size": 75742334,
+        "oid": "bc57e1b04f29b25ed7ac6467e286cccb00fe8c5a"
+      },
+      {
+        "path": "Flood/100yr/Apayao.zip",
+        "size": 21408627,
+        "oid": "797f879f994dc95d50370051febd46292a2841dd"
+      },
+      {
+        "path": "Flood/100yr/Aurora.zip",
+        "size": 79045562,
+        "oid": "248e26ddbd78b183414aeba4f311a39f2e658a93"
+      },
+      {
+        "path": "Flood/100yr/Basilan.zip",
+        "size": 1341946,
+        "oid": "5a6ad91425334dc01576d8b2fd05098649649a15"
+      },
+      {
+        "path": "Flood/100yr/Bataan.zip",
+        "size": 28836271,
+        "oid": "93143470964b7f0fa4b2f5bde8cde24da8781d5b"
+      },
+      {
+        "path": "Flood/100yr/Batanes.zip",
+        "size": 6851466,
+        "oid": "30b32797262cdb5dd9bb610703fb4f38bcb5d077"
+      },
+      {
+        "path": "Flood/100yr/Batangas.zip",
+        "size": 76543618,
+        "oid": "6a4f4d138ae3f4857a4a4a5b9098baa2dcca0db5"
+      },
+      {
+        "path": "Flood/100yr/Benguet.zip",
+        "size": 48403006,
+        "oid": "0b775fa8f69faf986a4314106423f8b70625e9d7"
+      },
+      {
+        "path": "Flood/100yr/Biliran.zip",
+        "size": 15478774,
+        "oid": "d4597bef6a0fc62fd8d2104d4768d826cb19558e"
+      },
+      {
+        "path": "Flood/100yr/Bohol.zip",
+        "size": 47018816,
+        "oid": "644495c3bf69c86aa067ec9ce9d3b39b0ace9b31"
+      },
+      {
+        "path": "Flood/100yr/Bukidnon.zip",
+        "size": 143569541,
+        "oid": "eed5fdf65311ee97e8bafd5b32fd2b4c87357f50"
+      },
+      {
+        "path": "Flood/100yr/Bulacan.zip",
+        "size": 71762738,
+        "oid": "12beb4ccb6a7eadcc270f62dbf9bdd66db2a0457"
+      },
+      {
+        "path": "Flood/100yr/Cagayan.zip",
+        "size": 67857501,
+        "oid": "5eb69c434a386ee866e51249ff5841e650170854"
+      },
+      {
+        "path": "Flood/100yr/CamarinesNorte.zip",
+        "size": 98923159,
+        "oid": "c1439e0a36f9d3f0d0a97e51d0fbe7fb757edf94"
+      },
+      {
+        "path": "Flood/100yr/CamarinesSur.zip",
+        "size": 55663514,
+        "oid": "a9dcc333f0f69786a9e8543535e2ae024f133d7b"
+      },
+      {
+        "path": "Flood/100yr/Camiguin.zip",
+        "size": 5975772,
+        "oid": "cad9d3a8d6482e7d6e99b072a8faf2ad598863d4"
+      },
+      {
+        "path": "Flood/100yr/Capiz.zip",
+        "size": 71207823,
+        "oid": "91ebdc27851d5a9257ce157e13091a695f8ab858"
+      },
+      {
+        "path": "Flood/100yr/Catanduanes.zip",
+        "size": 10005374,
+        "oid": "1c844b5508670413649db31f2d3034a00937e912"
+      },
+      {
+        "path": "Flood/100yr/Cavite.zip",
+        "size": 55180546,
+        "oid": "c656befe66060cb80385266bada1781cb129a55f"
+      },
+      {
+        "path": "Flood/100yr/Cebu.zip",
+        "size": 103288999,
+        "oid": "93e42bb52add30758d42b5a61da49aa70bab7fa8"
+      },
+      {
+        "path": "Flood/100yr/Compostella Valley.zip",
+        "size": 15866705,
+        "oid": "0655f1d70e0fdda9d316f25173e81072ee81eaf0"
+      },
+      {
+        "path": "Flood/100yr/Cotabato.zip",
+        "size": 79315991,
+        "oid": "2510df919780e6d512ca4d7581696c32abbb0037"
+      },
+      {
+        "path": "Flood/100yr/DavaoDelNorte.zip",
+        "size": 38772980,
+        "oid": "54b968d6a9891adf862901542ce978131b2e6d41"
+      },
+      {
+        "path": "Flood/100yr/DavaoDelSur.zip",
+        "size": 74824569,
+        "oid": "dc8c0f53d93edbbdd3ca4313d92d63b51617b1b3"
+      },
+      {
+        "path": "Flood/100yr/DavaoOccidental.zip",
+        "size": 8135578,
+        "oid": "5056ca546513a9c1194736b6c9ce6f01fb56b1be"
+      },
+      {
+        "path": "Flood/100yr/DavaoOriental.zip",
+        "size": 23079432,
+        "oid": "c6656a12acbedc67369e7577cc08ab6832dbbe6b"
+      },
+      {
+        "path": "Flood/100yr/DinagatIslands.zip",
+        "size": 8495638,
+        "oid": "fe4c90e1e5e896970cd4d1146785fa5119151fbf"
+      },
+      {
+        "path": "Flood/100yr/EasternSamar.zip",
+        "size": 129742049,
+        "oid": "5d829e091af6b04421b3b78bf4f1ff6aecde9c10"
+      },
+      {
+        "path": "Flood/100yr/Ifugao.zip",
+        "size": 3180539,
+        "oid": "4b7be71d32097c0cbae63e4c6bf666707b0fb032"
+      },
+      {
+        "path": "Flood/100yr/IlocosNorte.zip",
+        "size": 120307781,
+        "oid": "4910868b35b8e878d0a69a50bc38153958922100"
+      },
+      {
+        "path": "Flood/100yr/IlocosSur.zip",
+        "size": 79602491,
+        "oid": "1baa4efdfb0a9a387b48a07e725f55d2a773d1ba"
+      },
+      {
+        "path": "Flood/100yr/Iloilo.zip",
+        "size": 99273612,
+        "oid": "601d7d5e03853c869079d808c28df8aed168091b"
+      },
+      {
+        "path": "Flood/100yr/Isabela.zip",
+        "size": 41140396,
+        "oid": "1e5c592e8e1c8b293b3944f7b59c170999e8d851"
+      },
+      {
+        "path": "Flood/100yr/Kalinga.zip",
+        "size": 5589206,
+        "oid": "27818deea20cd4b1053ee9cd42a45b2044accefb"
+      },
+      {
+        "path": "Flood/100yr/LaUnion.zip",
+        "size": 59086650,
+        "oid": "200f567185ac28e136c3d440f65530c24c9b7b07"
+      },
+      {
+        "path": "Flood/100yr/Laguna.zip",
+        "size": 49887297,
+        "oid": "b2a8b9f2d16a4cf98e70b13ffe2881b5bd0ab254"
+      },
+      {
+        "path": "Flood/100yr/LanaoDelNorte.zip",
+        "size": 31611483,
+        "oid": "2e74dbdbf041070a2731a1fbcd695be2759dd384"
+      },
+      {
+        "path": "Flood/100yr/LanaoDelSur.zip",
+        "size": 26574202,
+        "oid": "fbd251a922c07052bda0f5824e25b465d49e8a4b"
+      },
+      {
+        "path": "Flood/100yr/Leyte.zip",
+        "size": 132465552,
+        "oid": "5a54ed3303f21d1e1702f1f6e4eb0e54c64524cc"
+      },
+      {
+        "path": "Flood/100yr/Maguindanao.zip",
+        "size": 71737689,
+        "oid": "709501dca44260e3da33928d3fccbee69421c798"
+      },
+      {
+        "path": "Flood/100yr/Marinduque.zip",
+        "size": 8969207,
+        "oid": "e66138b0ce3cea27f81e47b8cf00e3568da112cd"
+      },
+      {
+        "path": "Flood/100yr/Masbate.zip",
+        "size": 93033351,
+        "oid": "2234178dba8031bbf4f298bd218ad156d9393c9e"
+      },
+      {
+        "path": "Flood/100yr/Metro Manila.zip",
+        "size": 24855864,
+        "oid": "1c5d7b68340225157edf52c51c4387ad5b89caeb"
+      },
+      {
+        "path": "Flood/100yr/MisamisOccidental.zip",
+        "size": 26683144,
+        "oid": "fd5ff10c1b0ae7d5c54a8916a76b9b7e8f173f26"
+      },
+      {
+        "path": "Flood/100yr/MisamisOriental.zip",
+        "size": 102584370,
+        "oid": "c0cdbabd1fd3d9c1ada2404c3984e913bc1f06cd"
+      },
+      {
+        "path": "Flood/100yr/MountainProvince.zip",
+        "size": 7752557,
+        "oid": "14448dd04dfefc654e68b8dd9d521f4a963a6fcf"
+      },
+      {
+        "path": "Flood/100yr/NegrosOccidental.zip",
+        "size": 131142573,
+        "oid": "63b5868439cb15c58bbc8fc5e493b238ba527ba5"
+      },
+      {
+        "path": "Flood/100yr/NegrosOriental.zip",
+        "size": 60934917,
+        "oid": "48e71368fd4281269021c2d5de0eff0483cc58aa"
+      },
+      {
+        "path": "Flood/100yr/NorthernSamar.zip",
+        "size": 83953845,
+        "oid": "6a14c48077aa69bdbbe1373e9b1302081f87b8a3"
+      },
+      {
+        "path": "Flood/100yr/NuevaEcija.zip",
+        "size": 53742453,
+        "oid": "5df20a41294278fded8c418c9d3bc380693f7dff"
+      },
+      {
+        "path": "Flood/100yr/NuevaVizcaya.zip",
+        "size": 4061713,
+        "oid": "9395a9e15ca78b3500a80c877a9b9d90981e3cff"
+      },
+      {
+        "path": "Flood/100yr/OccidentalMindoro.zip",
+        "size": 55176351,
+        "oid": "12d2282532958d16c1f57f557320347ce076f0fe"
+      },
+      {
+        "path": "Flood/100yr/OrientalMindoro.zip",
+        "size": 48848905,
+        "oid": "caa4c34ed271cec3e3213832647b9c4a8e69d3b2"
+      },
+      {
+        "path": "Flood/100yr/Palawan.zip",
+        "size": 120536442,
+        "oid": "d1e96859160b3c5fd79c7a62bcc132f1b255ba5f"
+      },
+      {
+        "path": "Flood/100yr/Pampanga.zip",
+        "size": 102910177,
+        "oid": "deaf0331d94c96dd05537cf3dd3d6352cd8f5a5f"
+      },
+      {
+        "path": "Flood/100yr/Pangasinan.zip",
+        "size": 56328909,
+        "oid": "9b9b74cd6e08a3692f05c6ec32877bc8c0f0ed50"
+      },
+      {
+        "path": "Flood/100yr/Quezon.zip",
+        "size": 124430805,
+        "oid": "5b874a52b5f616c40bb5792328f7e1247e4aa278"
+      },
+      {
+        "path": "Flood/100yr/Quirino.zip",
+        "size": 12449141,
+        "oid": "6ebdbe72f70cb869f7f399f8df0a9766e8c9b297"
+      },
+      {
+        "path": "Flood/100yr/Rizal.zip",
+        "size": 19190391,
+        "oid": "99fa98bf1e619052ca343271b9869d3cffcebe15"
+      },
+      {
+        "path": "Flood/100yr/Romblon.zip",
+        "size": 4892545,
+        "oid": "bc99548698441bc6a3cae66942dcdb4f4ba0f0f4"
+      },
+      {
+        "path": "Flood/100yr/Samar.zip",
+        "size": 111004720,
+        "oid": "37de74f67dfc97d6ddc1c5ff789589ce1e5db338"
+      },
+      {
+        "path": "Flood/100yr/Sarangani.zip",
+        "size": 38002785,
+        "oid": "30cd190152abac520e46fa7425c57272845469f1"
+      },
+      {
+        "path": "Flood/100yr/Sorsogon.zip",
+        "size": 24495721,
+        "oid": "45d72be965bb7f50cfb025a91cd9da723c5bf6c4"
+      },
+      {
+        "path": "Flood/100yr/SouthCotabato.zip",
+        "size": 33269349,
+        "oid": "30aef3dd415ede3f2f854fb571b8aeaac6a797f7"
+      },
+      {
+        "path": "Flood/100yr/SouthernLeyte.zip",
+        "size": 37260689,
+        "oid": "7bdfd85e12276034e81c01b03d18fa33a83a1bb3"
+      },
+      {
+        "path": "Flood/100yr/SultanKudarat.zip",
+        "size": 31132937,
+        "oid": "dbf1008a99b2fef4dd7750d96bfe41410faf849b"
+      },
+      {
+        "path": "Flood/100yr/SurigaoDelNorte.zip",
+        "size": 22082962,
+        "oid": "ddc0c835d4e7565b68fca68b68ba027bf2380288"
+      },
+      {
+        "path": "Flood/100yr/SurigaoDelSur.zip",
+        "size": 103407125,
+        "oid": "2015db7fd493c030895909a57277a81aea020310"
+      },
+      {
+        "path": "Flood/100yr/Tarlac.zip",
+        "size": 30662515,
+        "oid": "a0f4e328578b78e48f659b3594af1d604bde300c"
+      },
+      {
+        "path": "Flood/100yr/TawiTawi.zip",
+        "size": 22,
+        "oid": "fe3604a050f4e18fd91ea76d570185e2caeb65cd"
+      },
+      {
+        "path": "Flood/100yr/Zambales.zip",
+        "size": 104224313,
+        "oid": "919cf6a359f3ea73df9b05ec76df14d33e80633d"
+      },
+      {
+        "path": "Flood/100yr/ZamboangaDelNorte.zip",
+        "size": 79635837,
+        "oid": "ac20bdf42f835bc5e25263990ac1dc91c9a9f904"
+      },
+      {
+        "path": "Flood/100yr/ZamboangaDelSur.zip",
+        "size": 114874904,
+        "oid": "4d50c4521e8221ae7a06bb785f8220b88cdce68c"
+      },
+      {
+        "path": "Flood/100yr/ZamboangaSibugay.zip",
+        "size": 31376933,
+        "oid": "c6c7d654e9b95471a92b00a0ecb8ae380b3fc355"
+      }
+    ],
+    "storm_surge_ssa4_count": 68,
+    "storm_surge_ssa4_skipped_duplicates": [],
+    "storm_surge_ssa4_empty_upstream": [],
+    "storm_surge_ssa4_files": [
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/AgusanDelNorte.zip",
+        "size": 1670647,
+        "oid": "258f592a4518819703ba35293d19b2212bc89c7c"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/Aklan.zip",
+        "size": 3530355,
+        "oid": "8c1ccac7303e7718885eb349b1014238606011d4"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/Albay.zip",
+        "size": 4133771,
+        "oid": "2d8839e6f34985b3b3ff4d564910bff153370f8e"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/Antique.zip",
+        "size": 2981225,
+        "oid": "c1742d6523daba5b31fc5dd38b3eabd3777cb560"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/Aurora.zip",
+        "size": 5544068,
+        "oid": "e1cd5344cf55528e8e5191518032ee294dca1740"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/Basilan.zip",
+        "size": 6390628,
+        "oid": "40ce70c29d6107512f50a44f90534b0e2a1915f2"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/Bataan.zip",
+        "size": 2010228,
+        "oid": "94b210cd569f461ae25fd150054f4a6b86b4d053"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/Batanes.zip",
+        "size": 1449485,
+        "oid": "34ca79e0b0f2e239351bbfc54c7ffbdc0b2d9daf"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/Batangas.zip",
+        "size": 7120640,
+        "oid": "84888d7067c713542cb64f28289a7e84185c436e"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/Biliran.zip",
+        "size": 2364781,
+        "oid": "50f7a7dd58c1e84fd4468236857bdc9521cf49e4"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/Bohol.zip",
+        "size": 11891619,
+        "oid": "1b7cb3086200a7a55ec91491ccd860420f3ec8cf"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/Bulacan.zip",
+        "size": 1699709,
+        "oid": "0d5d443914e05643d05a00c350e7e9224d3baeb0"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/Cagayan.zip",
+        "size": 9699117,
+        "oid": "99647a1c81f12451ed3eef4e714d7e66dcb5e769"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/CamarinesNorte.zip",
+        "size": 5739784,
+        "oid": "09cc9ff8e78c20f93079e23b0f2cfd61975d4498"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/CamarinesSur.zip",
+        "size": 13660678,
+        "oid": "d438b54c01635bb0346f37d701a41be82ed8d7f1"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/Camiguin.zip",
+        "size": 809185,
+        "oid": "a45a890f42bb61df717c146678bfeb136ed94921"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/Capiz.zip",
+        "size": 2398135,
+        "oid": "08c8086d283efbbc9f8586e0a4c7856b2fad7b2e"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/Catanduanes.zip",
+        "size": 5672409,
+        "oid": "06ec72d591edaca6934b19bc943b4d4129928ff6"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/Cavite.zip",
+        "size": 2374146,
+        "oid": "faace20b0fa9fd41ff7a3e11cf3f3e9583b6a8d6"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/Cebu.zip",
+        "size": 19108658,
+        "oid": "49b152053a0d32b9a11db03b56c0dd34fada32ca"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/CompostelaValley.zip",
+        "size": 906857,
+        "oid": "3ccf60978eefbab8b04f1c7936772fbefbf195e0"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/Cotabato.zip",
+        "size": 591314,
+        "oid": "862afb903e17794fb9717772121d14d3c9d0f80d"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/DavaoDelNorte.zip",
+        "size": 2314610,
+        "oid": "15ae52d1da5305403ca452130bd95da66b68fcb4"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/DavaoDelSur.zip",
+        "size": 2983336,
+        "oid": "c2c5b6cb53d3905c3ebc67e028934d1dd85ba86e"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/DavaoOccidental.zip",
+        "size": 2719456,
+        "oid": "e41f71a4816e99e8a2706f0d627a34f2960dc9f7"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/DavaoOriental.zip",
+        "size": 7036654,
+        "oid": "7e816f06fb94e024da9748c8a897673c7e0564fe"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/DinagatIslands.zip",
+        "size": 6049923,
+        "oid": "f4e2f233f38a36e1732c91fa9d1c8f0ce10e7e07"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/EasternSamar.zip",
+        "size": 12440578,
+        "oid": "43edc8716380dc04956e207c201910885e1a03eb"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/Guimaras.zip",
+        "size": 2601090,
+        "oid": "2766c881ba464875884c9f2d98b8e0264503ce61"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/IlocosNorte.zip",
+        "size": 2736521,
+        "oid": "4657684ff851d0df3445a083494bdccc25f58ea7"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/IlocosSur.zip",
+        "size": 3374699,
+        "oid": "d4896657899451288e24ed4b6190ee3c1115a118"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/Iloilo.zip",
+        "size": 11490596,
+        "oid": "bf3758fcc2398dce23856873a6a3de38366b911b"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/Isabela.zip",
+        "size": 3522149,
+        "oid": "14522459596fe9d8453a5b294f19c0ad527ff5d2"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/LaUnion.zip",
+        "size": 2860661,
+        "oid": "1ad57b6989015c2ac1b98e7d3f120279a7c9bc16"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/LanaoDelNorte.zip",
+        "size": 2797022,
+        "oid": "fd8e1d19d265ae272bfeedc287c688810840c48e"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/LanaoDelSur.zip",
+        "size": 1155628,
+        "oid": "ea173becef420f1efc574ab881e4f3386e49db19"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/Leyte.zip",
+        "size": 13543092,
+        "oid": "b65c004734fae1e3706f69baabf1644719fb172b"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/Maguindanao.zip",
+        "size": 3399424,
+        "oid": "284adb6b0ea23521facf00e12a8e75dd89bc5030"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/Marinduque.zip",
+        "size": 3401934,
+        "oid": "259b2dec6229003534a39e9d813f972c78f3de2d"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/Masbate.zip",
+        "size": 17069381,
+        "oid": "afb9f2fccd9a2523be0c1fa02b012fcbc73cc0de"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/MetroManila.zip",
+        "size": 3033384,
+        "oid": "0a2d8904bb09131b958ec770ed3b24ce8039c569"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/MisamisOccidental.zip",
+        "size": 3592026,
+        "oid": "1395988ef84279effa5bd59b04131ddc3a8b0493"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/MisamisOriental.zip",
+        "size": 4743536,
+        "oid": "b87ac5e108d7d596e63f4815b65bc25be83204a3"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/NegrosOccidental.zip",
+        "size": 10056278,
+        "oid": "e69595e2e70bbcfb0899427b02502fe9a39b9b89"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/NegrosOriental.zip",
+        "size": 3996052,
+        "oid": "9c82c18696ce613158366279a786917b3b8772d5"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/NorthernSamar.zip",
+        "size": 9584039,
+        "oid": "ac8d76324e8ac4d70e0d0ff1b4f802ca771b1236"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/OccidentalMindoro.zip",
+        "size": 8204361,
+        "oid": "d1d44df93e39da5c464ed1a16cf183cb05996f8b"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/OrientalMindoro.zip",
+        "size": 5651771,
+        "oid": "e066d0df197e8b5ac2af99947d43a306b4cd0452"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/Palawan.zip",
+        "size": 73870167,
+        "oid": "2c04970fcedd51cf0fa832ac1c02e7b53f951f72"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/Pampanga.zip",
+        "size": 1075730,
+        "oid": "02c2eb158bab1441855f0e5680e192b445282c8b"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/Pangasinan.zip",
+        "size": 7113240,
+        "oid": "f59a90a483fc10920a159140729b282663994772"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/Quezon.zip",
+        "size": 17876030,
+        "oid": "4fd8fd07e085be19fec40b9bd39d03634b9b1799"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/Romblon.zip",
+        "size": 6013483,
+        "oid": "274f9678f096cb8165836fd8834efbc6d77e5916"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/Samar.zip",
+        "size": 37027092,
+        "oid": "dba3937debf80860220a2e17dd5ef5ad6e505b8a"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/Sarangani.zip",
+        "size": 2791870,
+        "oid": "3b64b09998eb29df5239c93e451ad3cb89e0ba66"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/Siquijor.zip",
+        "size": 1239754,
+        "oid": "b30b48f4c26908124ad8f9abd1025f031e91ab44"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/Sorsogon.zip",
+        "size": 8268034,
+        "oid": "6f78c4dbc4c26f338115af4dbe45982f54f338fe"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/SouthCotabato.zip",
+        "size": 591314,
+        "oid": "862afb903e17794fb9717772121d14d3c9d0f80d"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/SouthernLeyte.zip",
+        "size": 3746987,
+        "oid": "b617793e01ecaccb9d5b6f90bd91749f0d95224a"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/SultanKudarat.zip",
+        "size": 1466014,
+        "oid": "cef90332cc90b1ec9101dfa049bd9973cd704ebc"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/Sulu.zip",
+        "size": 19892706,
+        "oid": "f33255321665917a4cf0ac65cd2b5421485b581e"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/SurigaoDelNorte.zip",
+        "size": 15906960,
+        "oid": "518f90b2f30a2e79166d033ac3fa6c30b8554a11"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/SurigaoDelSur.zip",
+        "size": 8659462,
+        "oid": "3219290739522613e8f35285aeb7693be8eca4f3"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/TawiTawi.zip",
+        "size": 15388542,
+        "oid": "0ba99b7c194c1d1cb80e9fdd51ceed908672de4c"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/Zambales.zip",
+        "size": 4429082,
+        "oid": "f20fd6496e4460a3b9a9f69b0ca9a5255f11dc75"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/ZamboangaDelNorte.zip",
+        "size": 6833651,
+        "oid": "2b255b4e6828c273392fa7e67520fea7227c7fb9"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/ZamboangaDelSur.zip",
+        "size": 10499601,
+        "oid": "633b70ff8040c39361b57fdc2a3df9f6ab409abe"
+      },
+      {
+        "path": "Storm Surge/StormSurgeAdvisory4/ZamboangaSibugay.zip",
+        "size": 10883398,
+        "oid": "0089ede1775e174610523f77f435c94064d50313"
+      }
+    ]
+  }
+}

@@ -21,6 +21,15 @@ RANK_BASES = {
     "gap_php": "Program gap (PHP)", "gap_ari": "Gap / ARI (%)", "gap_per_resident": PER_RESIDENT[0],
 }
 HAZARD_NOTE = "LGU hazard indicators are deferred pending a documented, comparable PSGC-level dataset."
+HAZARD_ACTIVE_NOTE = (
+    "UP NOAH 100-year flood and Storm Surge Advisory 4 (>5m) modeled hazard exposure intersected against "
+    "NAMRIA/PSA boundaries (4 provinces uncovered in NOAH 100-yr flood: Guimaras, Siquijor, Sulu, and Tawi-Tawi)."
+)
+NOAH_PORTAL_URL = "https://noah.up.edu.ph/"
+NOAH_SOURCE = {
+    "label": "UP NOAH / DOST / PAGASA via BetterGov.PH (ODC-ODbL)",
+    "url": "https://huggingface.co/datasets/bettergovph/project-noah-hazard-maps",
+}
 MAP_SOURCE = "NAMRIA and PSA via OCHA and James Faeldon v1.1.1 (CC BY 3.0 IGO)"
 PROCUREMENT_QUESTIONS = [
     "Which notices correspond to activities in the approved disaster risk reduction and management plan?",
@@ -49,6 +58,7 @@ class Supplemental:
         self.root = Path(root) if root is not None else EXTERNAL
         self.boundary_path = boundaries
         self._parsed_boundaries: dict[str, tuple[str, dict]] = {}
+        self._override_hazards_cache: tuple[str, int, dict[str, dict]] | None = None
 
     @cached_property
     def snapshot_root(self):
@@ -103,6 +113,41 @@ class Supplemental:
         return {row["contract_id"]: row for row in self._parquet("dpwh_cross_source")}
 
     @cached_property
+    def bundled_hazards(self):
+        path = self._resolve_file("derived/lgu_hazards.parquet")
+        if path is None:
+            return {}
+        from .connectors import load_hazard_table
+
+        return load_hazard_table(path)
+
+    @cached_property
+    def contract_hazards(self):
+        path = self._resolve_file("derived/flood_contract_hazards.parquet")
+        if path is None:
+            return {}
+        from .connectors import load_contract_hazard_table
+
+        return load_contract_hazard_table(path)
+
+    def _active_hazards(self):
+        override = os.environ.get("TATAG_PONDO_HAZARD_PATH", "").strip()
+        if not override:
+            return self.bundled_hazards
+        target = Path(override)
+        if not target.is_file():
+            return {}
+        mtime_ns = target.stat().st_mtime_ns
+        cached = self._override_hazards_cache
+        if cached is not None and cached[0] == override and cached[1] == mtime_ns:
+            return cached[2]
+        from .connectors import load_hazard_table
+
+        loaded = load_hazard_table(target)
+        self._override_hazards_cache = (override, mtime_ns, loaded)
+        return loaded
+
+    @cached_property
     def boundaries(self):
         path = self.boundary_path or (shared_budget_flow().snapshot / "boundaries.parquet")
         if not path.is_file():
@@ -131,6 +176,7 @@ class Supplemental:
         app, spent = (None, None) if issue else (filing[AMOUNTS[0]], filing[AMOUNTS[1]])
         metrics = per_resident(app, spent, population) if not issue else (None, None, None)
         procurement = self.procurement.get(psgc) if year == 2024 else None
+        hazard = self._active_hazards().get(psgc) if psgc else None
         return {
             "Program appropriation (PHP)": float(app) if app is not None else None,
             "Program expenditure (PHP)": float(spent) if spent is not None else None,
@@ -143,6 +189,11 @@ class Supplemental:
             **dict(zip(PER_RESIDENT, metrics)),
             "has_procurement_pilot": procurement is not None,
             "procurement_related_count": procurement["related_count"] if procurement else None,
+            "hazard_flood_high_med_pct": hazard.get("flood_100yr_high_med_pct") if hazard else None,
+            "hazard_flood_high_pct": hazard.get("flood_100yr_high_pct") if hazard else None,
+            "hazard_flood_any_pct": hazard.get("flood_100yr_any_pct") if hazard else None,
+            "hazard_storm_surge_pct": hazard.get("storm_surge_ssa4_any_pct") if hazard else None,
+            "hazard_exposure_tier": hazard.get("exposure_tier") if hazard else None,
         }
 
     def population_context(self, key, selected):
@@ -188,14 +239,24 @@ class Supplemental:
         }
 
     def hazard_context(self, psgc=None):
-        hazard_path = os.environ.get("TATAG_PONDO_HAZARD_PATH", "").strip()
-        if hazard_path and psgc:
-            from .connectors import load_hazard_table
-
-            records = load_hazard_table(hazard_path)
+        records = self._active_hazards()
+        if records and psgc:
             entry = records.get(psgc)
             if entry:
-                return {
+                flood_cov = entry.get("flood_100yr_covered")
+                surge_cov = entry.get("storm_surge_ssa4_covered")
+                # Explicitly surface unavailability when a province has neither NOAH 100-yr flood nor SSA4 coverage
+                if flood_cov is False and not surge_cov:
+                    return {
+                        "status": "unavailable",
+                        "note": entry.get("note") or HAZARD_NOTE,
+                        "source": {
+                            "label": entry["source_label"],
+                            "url": entry["source_url"],
+                        },
+                        "noah_portal_url": NOAH_PORTAL_URL,
+                    }
+                payload = {
                     "status": "available",
                     "indicator_label": entry["indicator_label"],
                     "value": entry["value"],
@@ -205,8 +266,95 @@ class Supplemental:
                         "label": entry["source_label"],
                         "url": entry["source_url"],
                     },
+                    "noah_portal_url": NOAH_PORTAL_URL,
                 }
+                if flood_cov is not None:
+                    payload["flood_100yr"] = {
+                        "covered": bool(flood_cov),
+                        "high_pct": entry.get("flood_100yr_high_pct"),
+                        "med_pct": entry.get("flood_100yr_med_pct"),
+                        "low_pct": entry.get("flood_100yr_low_pct"),
+                        "high_med_pct": entry.get("flood_100yr_high_med_pct"),
+                        "any_pct": entry.get("flood_100yr_any_pct"),
+                        "high_km2": entry.get("flood_100yr_high_km2"),
+                        "med_km2": entry.get("flood_100yr_med_km2"),
+                        "low_km2": entry.get("flood_100yr_low_km2"),
+                    }
+                if surge_cov is not None:
+                    payload["storm_surge_ssa4"] = {
+                        "covered": bool(surge_cov),
+                        "high_pct": entry.get("storm_surge_ssa4_high_pct"),
+                        "med_pct": entry.get("storm_surge_ssa4_med_pct"),
+                        "low_pct": entry.get("storm_surge_ssa4_low_pct"),
+                        "any_pct": entry.get("storm_surge_ssa4_any_pct"),
+                    }
+                if entry.get("exposure_tier") is not None:
+                    payload["exposure_tier"] = entry["exposure_tier"]
+                if entry.get("lgu_area_km2") is not None:
+                    payload["lgu_area_km2"] = entry["lgu_area_km2"]
+                return payload
         return {"status": "unavailable", "note": HAZARD_NOTE}
+
+    def contract_hazard_context(self, contract_id: str):
+        row = self.contract_hazards.get(contract_id)
+        if not row:
+            return {
+                "status": "unavailable",
+                "siting_class": "NOAH Layer Unavailable",
+                "note": "Project NOAH spatial siting cross-check is unavailable for this contract.",
+                "source": NOAH_SOURCE,
+                "noah_portal_url": NOAH_PORTAL_URL,
+            }
+        covered = bool(row.get("flood_100yr_covered"))
+        siting_class = row["siting_class"]
+        if not covered:
+            note = (
+                "Project NOAH 100-year flood polygons are unavailable for this province; "
+                "Storm Surge Advisory 4 and engineering plans should be verified locally."
+            )
+        elif siting_class == "Inside High/Med Flood Zone":
+            note = (
+                "Published DPWH coordinates plot directly inside a mapped UP NOAH 100-year High/Medium flood zone "
+                "(scenario hazard model; verify project alignment and design return period against engineering plans)."
+            )
+        elif siting_class == "Inside Low Flood Zone":
+            note = (
+                "Published DPWH coordinates plot inside a mapped UP NOAH 100-year Low flood zone."
+            )
+        elif siting_class in ("Within 250m of Flood Zone", "250m–500m from Flood Zone"):
+            dist = row.get("nearest_flood_m")
+            dist_str = f"{dist:.0f}m" if dist is not None else "nearby"
+            note = (
+                f"Published DPWH coordinates sit {dist_str} from the nearest mapped UP NOAH 100-year flood polygon "
+                "(riverbank/road-pin offsets within ~500m are common; verify stationing in project plans)."
+            )
+        else:
+            ssa4_hit = (row.get("storm_surge_ssa4_exact_level") or 0) > 0 or (row.get("storm_surge_ssa4_buf250_level") or 0) > 0
+            if ssa4_hit:
+                note = (
+                    "Published DPWH coordinates sit more than 500m outside mapped UP NOAH 100-year riverine flood polygons, "
+                    "but plot inside or within 250m of a UP NOAH Storm Surge Advisory 4 (>5m) coastal zone."
+                )
+            else:
+                note = (
+                    "Published DPWH coordinates sit more than 500m outside mapped UP NOAH 100-year flood polygons "
+                    "(may reflect upland drainage, slope protection, or coordinate pin offset; verify project site coordinates)."
+                )
+        return {
+            "status": "available" if covered else "unavailable",
+            "siting_class": siting_class,
+            "flood_100yr_covered": covered,
+            "flood_100yr_exact_level": row.get("flood_100yr_exact_level"),
+            "flood_100yr_buf250_level": row.get("flood_100yr_buf250_level"),
+            "flood_100yr_buf500_level": row.get("flood_100yr_buf500_level"),
+            "nearest_flood_m": row.get("nearest_flood_m"),
+            "nearest_high_flood_m": row.get("nearest_high_flood_m"),
+            "storm_surge_ssa4_exact_level": row.get("storm_surge_ssa4_exact_level"),
+            "storm_surge_ssa4_buf250_level": row.get("storm_surge_ssa4_buf250_level"),
+            "note": note,
+            "source": NOAH_SOURCE,
+            "noah_portal_url": NOAH_PORTAL_URL,
+        }
 
     def continuity_screen(self, panels, year, threshold=50):
         """Link exact-key split filings across adjacent years via unambiguous 10-digit PSGCs."""
@@ -295,12 +443,28 @@ class Supplemental:
         }
 
     def coverage(self, frame):
+        hazards = self._active_hazards()
+        if hazards and "psgc" in frame.columns:
+            matched_psgcs = {
+                psgc for psgc in frame["psgc"].dropna().unique()
+                if psgc in hazards
+                and (hazards[psgc].get("flood_100yr_covered") is not False or hazards[psgc].get("storm_surge_ssa4_covered"))
+            }
+            hazard_matched = int(frame["psgc"].isin(matched_psgcs).sum())
+            hazard_status = "available" if matched_psgcs or hazards else "unavailable"
+            hazard_note = HAZARD_ACTIVE_NOTE if hazard_status == "available" else HAZARD_NOTE
+        else:
+            hazard_matched = 0
+            hazard_status = "unavailable"
+            hazard_note = HAZARD_NOTE
         return {
             "population_matched_in_scope": int(frame.population.notna().sum()),
             "population_total_in_scope": len(frame),
             "population_reference_year": POPULATION_YEAR if self.populations else None,
             "procurement_pilot_lgus_in_scope": int(frame.loc[frame.has_procurement_pilot, "psgc"].nunique()),
-            "hazard_status": "unavailable", "hazard_note": HAZARD_NOTE,
+            "hazard_matched_in_scope": hazard_matched,
+            "hazard_status": hazard_status,
+            "hazard_note": hazard_note,
         }
 
     def cross_source_context(self, contract_id):
@@ -335,10 +499,18 @@ class Supplemental:
             boundary_matched=sum(row["boundary_id"] in self.boundaries for row in self.populations.values()),
             by_year={str(year): self.coverage(explore_frame(panels, year, self)) for year in panels.periods},
         )
+        hazards = self._active_hazards()
+        if hazards:
+            summary.setdefault("hazards", {}).update(
+                lgu_total=len(hazards),
+                flood_100yr_covered=sum(1 for r in hazards.values() if r.get("flood_100yr_covered") is True),
+                storm_surge_covered=sum(1 for r in hazards.values() if r.get("storm_surge_ssa4_covered") is True),
+                contracts_checked=len(self.contract_hazards),
+            )
         derived_awards = self._resolve_file("derived/philgeps_pilot_awards.parquet")
         registry["reproducibility"]["offline_ready"] = bool(
             self.populations and self.procurement and self.dpwh and self.boundaries
-            and derived_awards is not None)
+            and derived_awards is not None and self.bundled_hazards and self.contract_hazards)
         return registry
 
 
