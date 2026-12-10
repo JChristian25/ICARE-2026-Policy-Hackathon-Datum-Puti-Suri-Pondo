@@ -8,6 +8,7 @@ import {
 import "./preloader.css";
 
 interface PreloaderProps {
+  preloadDatasets: boolean;
   onRevealStart?: () => void;
   onComplete: () => void;
 }
@@ -46,7 +47,7 @@ function buildWavePath(
   return path;
 }
 
-export function Preloader({ onRevealStart, onComplete }: PreloaderProps) {
+export function Preloader({ preloadDatasets, onRevealStart, onComplete }: PreloaderProps) {
   const rawId = useId();
   const clipId = `tatag-wordmark-${rawId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
 
@@ -65,7 +66,9 @@ export function Preloader({ onRevealStart, onComplete }: PreloaderProps) {
   onRevealStartRef.current = onRevealStart;
   onCompleteRef.current = onComplete;
 
-  const [statusLabel, setStatusLabel] = useState("Initializing TATAG-PONDO datasets…");
+  const [statusLabel, setStatusLabel] = useState(
+    preloadDatasets ? "Initializing TATAG-PONDO datasets…" : "Preparing workspace typography…",
+  );
 
   useEffect(() => {
     const root = rootRef.current;
@@ -108,47 +111,42 @@ export function Preloader({ onRevealStart, onComplete }: PreloaderProps) {
         reduceMotion: "(prefers-reduced-motion: reduce)",
       },
       (context) => {
-        const reduceMotion = Boolean(context.conditions?.reduceMotion);
+        if (context.conditions?.reduceMotion) {
+          onRevealStartRef.current?.();
+          onCompleteRef.current();
+          return;
+        }
+
+        let active = true;
         const isDesktopViewport = () => window.innerWidth >= 1025;
-        const currentWaveAmp = () =>
-          reduceMotion ? 0 : isDesktopViewport() ? 16 : 11;
 
         const renderProgress = (pct: number) => {
           const ratio = Math.max(0, Math.min(1, pct / 100));
           const rounded = Math.round(pct);
-          const waveAmp = currentWaveAmp();
+          const waveAmp = isDesktopViewport() ? 16 : 11;
           digits.textContent = String(rounded);
           progressBar.value = rounded;
           waveFront.setAttribute("d", buildWavePath(ratio, wavePhase, waveAmp, 0));
-          if (!reduceMotion) {
-            waveBack.setAttribute(
-              "d",
-              buildWavePath(ratio, wavePhase, waveAmp * 1.15, 1.35),
-            );
-          } else {
-            waveBack.setAttribute("d", "");
-          }
+          waveBack.setAttribute("d", buildWavePath(ratio, wavePhase, waveAmp * 1.15, 1.35));
         };
 
         renderProgress(0);
 
         const tickWave = () => {
-          if (exitStarted || reduceMotion) return;
+          if (exitStarted) return;
           wavePhase += 0.055;
           renderProgress(progressState.value);
         };
 
         gsap.ticker.add(tickWave);
 
-        if (!reduceMotion) {
-          gsap.from([eyebrow, mark, telemetryWrap], {
-            autoAlpha: 0,
-            y: 12,
-            duration: 0.36,
-            stagger: 0.05,
-            ease: "power2.out",
-          });
-        }
+        gsap.from([eyebrow, mark, telemetryWrap], {
+          autoAlpha: 0,
+          y: 12,
+          duration: 0.36,
+          stagger: 0.05,
+          ease: "power2.out",
+        });
 
         const runExitTimeline = () => {
           if (exitStarted) return;
@@ -163,55 +161,47 @@ export function Preloader({ onRevealStart, onComplete }: PreloaderProps) {
           }
           gsap.killTweensOf(progressState);
           renderProgress(100);
-          gsap.set(root, { pointerEvents: "none" });
+          root.inert = true;
           document.documentElement.style.overflow = prevOverflow;
           onRevealStartRef.current?.();
 
-          if (reduceMotion) {
-            gsap.to(root, {
-              autoAlpha: 0,
-              duration: 0.12,
-              ease: "none",
+          context.add(() => {
+            const tl = gsap.timeline({
               onComplete: () => onCompleteRef.current(),
             });
-            return;
-          }
 
-          const tl = gsap.timeline({
-            onComplete: () => onCompleteRef.current(),
+            tl.to([eyebrow, telemetryWrap], {
+              autoAlpha: 0,
+              y: 6,
+              duration: 0.18,
+              ease: "power2.out",
+            })
+              .to(
+                mark,
+                {
+                  scale: isDesktopViewport() ? 2.15 : 1.65,
+                  autoAlpha: 0,
+                  duration: 0.44,
+                  ease: "power2.in",
+                },
+                "<0.04",
+              )
+              .to(
+                root,
+                {
+                  autoAlpha: 0,
+                  duration: 0.28,
+                  ease: "power1.out",
+                },
+                "<55%",
+              );
           });
-
-          tl.to([eyebrow, telemetryWrap], {
-            autoAlpha: 0,
-            y: 6,
-            duration: 0.18,
-            ease: "power2.out",
-          })
-            .to(
-              mark,
-              {
-                scale: isDesktopViewport() ? 2.15 : 1.65,
-                autoAlpha: 0,
-                duration: 0.44,
-                ease: "power2.in",
-              },
-              "<0.04",
-            )
-            .to(
-              root,
-              {
-                autoAlpha: 0,
-                duration: 0.28,
-                ease: "power1.out",
-              },
-              "<55%",
-            );
         };
 
         skipRef.current = runExitTimeline;
 
         const handleKeyDown = (event: KeyboardEvent) => {
-          if (event.key === "Escape") {
+          if (!exitStarted && event.key === "Escape") {
             event.preventDefault();
             runExitTimeline();
           }
@@ -221,9 +211,7 @@ export function Preloader({ onRevealStart, onComplete }: PreloaderProps) {
         const finishFill = () => {
           if (exitStarted) return;
           const remaining = Math.max(0, 100 - progressState.value);
-          const fillDuration = reduceMotion
-            ? 0.05
-            : Math.min(0.32, Math.max(0.18, remaining * 0.008));
+          const fillDuration = Math.min(0.32, Math.max(0.18, remaining * 0.008));
 
           gsap.to(progressState, {
             value: 100,
@@ -237,15 +225,21 @@ export function Preloader({ onRevealStart, onComplete }: PreloaderProps) {
 
         maxTimer = window.setTimeout(runExitTimeline, MAX_PRELOAD_MS);
 
+        const scheduleFill = () => {
+          if (!active || exitStarted || settleTimer !== null) return;
+          const waitMs = Math.max(0, MIN_FILL_MS - (performance.now() - mountTime));
+          settleTimer = window.setTimeout(finishFill, waitMs);
+        };
+
         const syncToPreload = (snapshot: PreloadProgress) => {
-          setStatusLabel(snapshot.label);
           if (exitStarted) return;
+          setStatusLabel(snapshot.label);
 
           if (!snapshot.essentialDone && !snapshot.done) {
             const target = Math.max(12, Math.round(snapshot.essentialRatio * 92));
             gsap.to(progressState, {
               value: target,
-              duration: reduceMotion ? 0.08 : 0.28,
+              duration: 0.28,
               ease: "power1.out",
               overwrite: "auto",
               onUpdate: () => renderProgress(progressState.value),
@@ -253,25 +247,23 @@ export function Preloader({ onRevealStart, onComplete }: PreloaderProps) {
             return;
           }
 
-          const elapsed = performance.now() - mountTime;
-          const waitMs = reduceMotion ? 0 : Math.max(0, MIN_FILL_MS - elapsed);
-
-          if (waitMs > 0) {
-            if (settleTimer === null) {
-              settleTimer = window.setTimeout(finishFill, waitMs);
-            }
-          } else {
-            finishFill();
-          }
+          scheduleFill();
         };
 
-        startDatasetPreload();
-        const unsubscribe = subscribePreload(syncToPreload);
+        let unsubscribe: (() => void) | undefined;
+        if (preloadDatasets) {
+          startDatasetPreload();
+          unsubscribe = subscribePreload(syncToPreload);
+        } else {
+          void Promise.resolve(document.fonts?.ready).then(scheduleFill, scheduleFill);
+        }
 
         return () => {
-          unsubscribe();
+          active = false;
+          unsubscribe?.();
           window.removeEventListener("keydown", handleKeyDown);
           gsap.ticker.remove(tickWave);
+          gsap.killTweensOf(progressState);
           if (settleTimer !== null) {
             window.clearTimeout(settleTimer);
             settleTimer = null;
@@ -289,7 +281,7 @@ export function Preloader({ onRevealStart, onComplete }: PreloaderProps) {
       mm.revert();
       document.documentElement.style.overflow = prevOverflow;
     };
-  }, []);
+  }, [preloadDatasets]);
 
   return (
     <div
@@ -297,7 +289,7 @@ export function Preloader({ onRevealStart, onComplete }: PreloaderProps) {
       className="tatag-preloader"
       role="dialog"
       aria-modal="true"
-      aria-label="Loading TATAG-PONDO workspace and datasets"
+      aria-label="Loading TATAG-PONDO workspace"
     >
       <div className="tatag-preloader-stage">
         <div ref={eyebrowRef} className="tatag-preloader-eyebrow">
@@ -354,7 +346,7 @@ export function Preloader({ onRevealStart, onComplete }: PreloaderProps) {
             className="tatag-preloader-progress"
             max={100}
             value={0}
-            aria-label="Dataset preload progress"
+            aria-label="Workspace loading progress"
           />
           <div className="tatag-preloader-telemetry">
             <p className="tatag-preloader-status" role="status" aria-live="polite">

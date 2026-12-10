@@ -1,6 +1,27 @@
 .simulator {
   display: grid;
   gap: var(--space-5);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.simulator .animated-num {
+  display: inline-grid;
+  font-variant-numeric: tabular-nums;
+  vertical-align: baseline;
+}
+
+.simulator .animated-num > span,
+.simulator .animated-num::after {
+  grid-area: 1 / 1;
+}
+
+.simulator .animated-num::after {
+  content: attr(data-width-text) / "";
+  visibility: hidden;
+}
+
+.sim-modules {
+  min-width: 0;
 }
 
 .sim-toolbar {
@@ -14,7 +35,13 @@
 
 .sim-tab-panel {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
+}
+
+.sim-tab-panel[hidden],
+.sim-rail-scenario[hidden] {
+  display: none;
 }
 
 .sim-workspace {
@@ -68,7 +95,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .sim-live-pill[data-fetching="true"] .sim-live-dot {
-    animation: sim-dot-pulse 900ms ease-in-out infinite;
+    animation: sim-dot-pulse 900ms ease-in-out 2;
   }
 
   .sim-param:has(.ui-range-slider[data-dragging="true"]) .sim-param-value {
@@ -210,6 +237,34 @@
   color: var(--ink-secondary);
 }
 
+.sim-basis-title::before,
+.sim-chart-legend li::before {
+  content: "";
+  display: inline-block;
+  inline-size: 12px;
+  margin-inline-end: 6px;
+  vertical-align: middle;
+  border-top: 2px solid var(--sim-series-color, var(--ink-primary));
+}
+
+.simulator :is([data-basis="gap_ari"], [data-series="gap_ari"], [data-series="schedule"], [data-series="gop_reserve"]) {
+  --sim-series-color: var(--warn-bar);
+}
+
+.simulator :is([data-basis="gap_per_resident"], [data-series="gap_per_resident"]) {
+  --sim-series-color: var(--ok-bar);
+}
+
+[data-basis="gap_ari"] .sim-basis-title::before,
+.sim-chart-legend :is([data-series="gap_ari"], [data-series="schedule"])::before {
+  border-top-style: dashed;
+}
+
+[data-basis="gap_per_resident"] .sim-basis-title::before,
+.sim-chart-legend [data-series="gap_per_resident"]::before {
+  border-top-style: dotted;
+}
+
 .sim-basis-tag {
   font-size: 11px;
   font-weight: 600;
@@ -243,25 +298,146 @@
 
 .sim-chart-card {
   display: grid;
-  gap: var(--space-2);
+  gap: var(--space-3);
+  min-inline-size: 0;
 }
 
 .sim-chart-head {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 6px 14px;
 }
 
-.sim-chart-head h3 {
-  margin: 0;
+.sim-chart-head :is(h2, h3) {
+  margin: 0 0 var(--space-1);
 }
 
 .sim-chart-note {
   margin: 0;
   font-size: var(--text-meta);
   color: var(--ink-secondary);
+}
+
+.sim-chart-reading {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 0;
+  align-self: start;
+  padding: 5px 12px;
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  color: var(--ink-secondary);
+  font-size: var(--text-micro);
+  line-height: 1.35;
+}
+
+.sim-chart-reading strong {
+  color: var(--sim-series-color, var(--ink-primary));
+  font-size: var(--text-kpi-md);
+  line-height: 1.25;
+}
+
+.sim-chart-axis-label {
+  margin: 0;
+  color: var(--ink-secondary);
+  font-size: var(--text-micro);
+  text-align: center;
+}
+
+.sim-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ink-secondary);
+  font-size: var(--text-meta);
+}
+
+.sim-chart-card .MuiChartsGrid-line {
+  stroke: var(--border-subtle);
+}
+
+.sim-chart-card .MuiChartsAxis-tickLabel {
+  fill: var(--ink-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.sim-chart-card .MuiLineChart-line {
+  stroke-width: 2.25px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sim-chart-card .MuiLineChart-line:is([data-series="gap_ari"], [data-series="schedule"]) {
+  stroke-dasharray: 6 4;
+}
+
+.sim-chart-card .MuiLineChart-line[data-series="gap_per_resident"] {
+  stroke-dasharray: 1 4;
+}
+
+.sim-chart-card .MuiLineChart-area {
+  fill-opacity: .07;
+}
+
+.sim-plot-guide {
+  stroke: var(--control-border-hover);
+  stroke-dasharray: 3 4;
+}
+
+.sim-rail-slot-outline rect {
+  fill: none;
+  stroke: var(--control-border-hover);
+  stroke-dasharray: 3 4;
+}
+
+.sim-regional-plot {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sim-regional-plot li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-1) var(--space-3);
+  align-items: baseline;
+  font-size: var(--text-meta);
+}
+
+.sim-regional-track {
+  grid-column: 1 / -1;
+  display: block;
+  block-size: 7px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--bg-inset);
+}
+
+.sim-regional-track > span {
+  display: block;
+  height: 100%;
+  background: var(--ink-primary);
+  transform-origin: left center;
+  transform: scaleX(var(--sim-bar-scale, 0));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sim-chart-card :is(.sim-plot-guide, .sim-plot-dot, .sim-rail-slot-outline, .sim-regional-track > span) {
+    transition: transform 350ms var(--ease-out);
+  }
+
+  .sim-regional-track > span {
+    @starting-style {
+      transform: scaleX(0);
+    }
+  }
 }
 
 .sim-table-wrap {
@@ -290,6 +466,11 @@
   white-space: nowrap;
 }
 
+/* Keep headers legible without widening columns that only contain exact amounts. */
+.sim-table th.numeric {
+  white-space: normal;
+}
+
 .sim-table td small {
   display: block;
   color: var(--ink-secondary);
@@ -304,6 +485,288 @@
   gap: 10px;
 }
 
+.sim-metric-lines {
+  display: grid;
+  gap: 4px;
+}
+
+.sim-rail-scenario,
+.sim-rail-section,
+.sim-rail-print-draft {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.sim-rail-controls-head,
+.sim-rail-parameters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.sim-rail-parameters > .sim-param {
+  flex: 1 1 20rem;
+  min-width: 0;
+}
+
+.sim-rail-policy {
+  justify-self: start;
+  max-width: 100%;
+}
+
+.sim-rail-policy > button {
+  min-height: 44px;
+  white-space: normal;
+}
+
+.sim-rail-controls .sim-presets button {
+  min-height: 36px;
+}
+
+.sim-rail-section h2,
+.sim-rail-controls h2,
+.sim-rail-print-draft :is(h1, h2, p),
+.sim-rail-records :is(h2, h3, p, ul) {
+  margin: 0;
+}
+
+.sim-rail-controls h2 + p {
+  margin-top: var(--space-1);
+}
+
+.sim-rail-section > .sim-chart-note {
+  max-width: 62ch;
+  text-wrap: pretty;
+}
+
+.sim-rail-section .sim-table-wrap {
+  max-height: none;
+  border: 0;
+  border-top: 1px solid var(--border-subtle);
+  border-radius: 0;
+  box-shadow: none;
+  background-color: transparent;
+}
+
+.sim-rail-table {
+  font-size: var(--text-meta);
+}
+
+.sim-rail-table :is(th, td) {
+  padding: 8px;
+  vertical-align: top;
+  white-space: normal;
+}
+
+.sim-rail-table th.numeric {
+  white-space: normal;
+}
+
+.sim-rail-table td.numeric {
+  white-space: nowrap;
+}
+
+.sim-rail-table th[scope="row"] {
+  min-width: 7rem;
+  max-width: 11.5rem;
+  text-align: start;
+}
+
+.sim-rail-table th[scope="row"] small {
+  display: block;
+  font-weight: 400;
+}
+
+.sim-rail-table .btn {
+  white-space: nowrap;
+}
+
+.sim-rail-table .btn-sm {
+  height: 28px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+
+.sim-rail-table .badge {
+  white-space: nowrap;
+}
+
+.sim-rail-sensitivity {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 6fr);
+  align-items: start;
+  gap: var(--space-4);
+}
+
+.sim-rail-sensitivity .sim-rail-table th[scope="row"] {
+  min-width: 4.75rem;
+  white-space: nowrap;
+}
+
+.sim-rail-applied-row {
+  background: var(--bg-inset);
+}
+
+.sim-rail-plot {
+  min-width: 0;
+}
+
+.sim-rail-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ink-secondary);
+  font-size: var(--text-meta);
+}
+
+.sim-rail-legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sim-rail-legend li::before {
+  content: "";
+  inline-size: 10px;
+  block-size: 10px;
+  flex: none;
+  border-radius: 2px;
+  background: var(--ink-primary);
+}
+
+.sim-rail-legend [data-policy="gop_reserve"]::before {
+  background: var(--warn-bar);
+}
+
+.sim-rail-records ul {
+  display: grid;
+  gap: var(--space-2);
+  padding-inline-start: 1.35em;
+}
+
+.sim-rail-records li {
+  overflow-wrap: anywhere;
+}
+
+.sim-rail-records li > span {
+  display: block;
+  color: var(--ink-secondary);
+  font-size: var(--text-meta);
+}
+
+.sim-rail-scenario :is(code, small),
+.sim-rail-print-draft small {
+  overflow-wrap: anywhere;
+}
+
+.sim-rail-records .sim-rail-print-url,
+.simulator:has(.sim-rail-print-draft) > .page-header,
+.simulator:has(.sim-rail-print-draft) .sim-toolbar,
+.simulator:has(.sim-rail-print-draft) .sim-rail-question-banner {
+  display: none;
+}
+
+.sim-question-banner {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  color: var(--ink-primary);
+}
+
+.sim-question-banner > svg {
+  margin-block-start: 0.15rem;
+  color: var(--ink-secondary);
+}
+
+.sim-question-banner > div {
+  display: grid;
+  gap: 0.2rem;
+  min-inline-size: 0;
+}
+
+.sim-question-banner strong {
+  font-size: var(--text-card);
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.sim-question-banner span {
+  color: var(--ink-secondary);
+  font-size: var(--text-meta);
+}
+
+.sim-rail-drawer-body {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.sim-rail-draft-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+}
+
+.sim-rail-draft-strip > div {
+  display: grid;
+  gap: 0.15rem;
+  min-inline-size: 0;
+}
+
+.sim-rail-draft-strip dt {
+  color: var(--ink-secondary);
+  font-size: var(--text-micro);
+  font-weight: 650;
+}
+
+.sim-rail-draft-strip dd {
+  margin: 0;
+  color: var(--ink-primary);
+  font-size: var(--text-meta);
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+
+@media (max-width: 640px) {
+  .sim-rail-draft-strip {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.sim-rail-print-draft {
+  width: min(100%, 210mm);
+  justify-self: center;
+  padding: clamp(16px, 3vw, 36px);
+}
+
+.sim-rail-print-draft header {
+  display: grid;
+  gap: var(--space-2);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+@media (max-width: 1180px) {
+  .sim-rail-sensitivity {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media (max-width: 1080px) {
   .sim-workspace {
     grid-template-columns: minmax(0, 1fr);
@@ -314,6 +777,22 @@
   .sim-comparison-grid {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+@media (max-width: 480px) {
+  .sim-rail-scenario .metric-strip {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sim-rail-scenario .metric-strip > div + div {
+    border-inline-start: 0;
+    border-top: 1px solid var(--border-subtle);
+  }
+}
+
+@page rail-agenda {
+  size: A4 portrait;
+  margin: 14mm;
 }
 
 @media print {
@@ -329,5 +808,51 @@
   .sim-table-wrap {
     max-height: none;
     overflow: visible;
+  }
+
+  .simulator:has(.sim-rail-print-draft) :is(.sim-modules, .sim-tab-panel),
+  .simulator:has(.sim-rail-print-draft) {
+    display: block;
+  }
+
+  .simulator:has(.sim-rail-print-draft) :is(.sim-rail-scenario, .sim-tab-panel[hidden]) {
+    display: none !important;
+  }
+
+  .sim-rail-print-draft {
+    page: rail-agenda;
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+    font-size: 10pt;
+  }
+
+  .sim-rail-print-draft > * + * {
+    margin-top: 4mm;
+  }
+
+  .sim-rail-print-draft h2 {
+    break-after: avoid;
+    font-size: 11pt;
+  }
+
+  .sim-rail-print-draft :is(tr, li) {
+    break-inside: avoid;
+  }
+
+  .sim-rail-print-draft .sim-table {
+    font-size: 9pt;
+  }
+
+  .sim-rail-print-draft .sim-table :is(th, td) {
+    padding: 1.5mm 2mm;
+  }
+
+  .sim-rail-print-draft .sim-rail-print-url {
+    display: block;
+    font-size: 8pt;
+    overflow-wrap: anywhere;
   }
 }

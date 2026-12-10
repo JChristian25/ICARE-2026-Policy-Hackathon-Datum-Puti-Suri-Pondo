@@ -16,6 +16,25 @@ export default function About() {
       <PageHeader title="About TATAG-PONDO" />
 
       <div className="surface about-details">
+        <section className="about-purpose" aria-labelledby="about-purpose-title">
+          <h2 id="about-purpose-title">How TATAG-PONDO works</h2>
+          <ol className="about-workflow-list">
+            <li><strong>01 Screen</strong> — Flag local disaster funds and flood-control contracts using statutory cutoffs.</li>
+            <li><strong>02 Verify</strong> — Trace every flagship figure directly to original BLGF, DPWH, DBM, or GAA filings.</li>
+            <li><strong>03 Prepare packets</strong> — Turn findings into printable hearing agendas and official document requests.</li>
+          </ol>
+
+          <h2 className="about-subheading">Project purpose</h2>
+          <p>
+            TATAG-PONDO helps Philippine local officials and oversight teams review
+            reported disaster fund spending, trace figures to public records, and
+            prepare questions for hearings.
+          </p>
+          <a className="about-methods-link" href={dataMethodsHref()}>
+            Explore Data &amp; Methods <ArrowRight size={16} aria-hidden="true" />
+          </a>
+        </section>
+
         <section className="about-team" aria-labelledby="about-team-title">
           <h2 id="about-team-title">Team Datum Puti</h2>
           <p className="about-credit">ICARE 2026 Policy Hackathon · Student Track</p>
@@ -27,18 +46,6 @@ export default function About() {
             <span>Faculty adviser</span>
             <strong>Royette H. Vergara</strong>
           </p>
-        </section>
-
-        <section className="about-purpose" aria-labelledby="about-purpose-title">
-          <h2 id="about-purpose-title">Project purpose</h2>
-          <p>
-            TATAG-PONDO helps Philippine local officials and oversight teams review
-            reported disaster fund spending, trace figures to public records, and
-            prepare questions for hearings.
-          </p>
-          <a className="about-methods-link" href={dataMethodsHref()}>
-            Explore Data &amp; Methods <ArrowRight size={16} aria-hidden="true" />
-          </a>
         </section>
       </div>
     </>

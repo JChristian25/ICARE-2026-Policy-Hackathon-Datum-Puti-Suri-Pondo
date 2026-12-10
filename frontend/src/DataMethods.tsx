@@ -10,6 +10,8 @@ import "./budget-flow.css";
 import { BarChart } from "@mui/x-charts/BarChart";
 import { LineChart } from "@mui/x-charts/LineChart";
 import { ArrowDownToLine } from "lucide-react";
+import { Button } from "./components/ui/button";
+import { CopyIdButton, EvidenceDrawer } from "./components/ui/EvidenceDrawer";
 import { PageHeader } from "./components/ui/PageHeader";
 import { AuthorityTag } from "./components/ui/StatusBadge";
 import { Tooltip } from "./components/ui/Tooltip";
@@ -782,7 +784,8 @@ const methodTabs = {
 type MethodsTab = keyof typeof methodTabs;
 
 function RegistryCard({ dataset }: { dataset: RegistryDataset }) {
-  const fields: [string, ReactNode][] = [
+  const [open, setOpen] = useState(false);
+  const fullFields: [string, ReactNode][] = [
     ["Category and status", `${dataset.category} · ${dataset.status}`],
     ["Original agency", dataset.original_agency],
     ["Intermediary", dataset.intermediary ?? "No intermediary recorded"],
@@ -791,7 +794,7 @@ function RegistryCard({ dataset }: { dataset: RegistryDataset }) {
     ["Retrieval date", dataset.retrieval_date],
     ["Snapshot version", dataset.snapshot_version],
     ["License & attribution", dataset.license_and_attribution],
-    ["SHA-256 checksum", dataset.sha256 ? <code>{dataset.sha256}</code> : "Unavailable"],
+    ["SHA-256 checksum", dataset.sha256 ? <span className="methods-sha-dd"><code>{dataset.sha256}</code> <CopyIdButton value={dataset.sha256} label="Copy SHA-256" /></span> : "Unavailable"],
     ["Fields used", dataset.fields_used.join(" · ")],
     ["Join method", dataset.join_methodology],
     ["Match coverage", dataset.match_coverage],
@@ -799,10 +802,54 @@ function RegistryCard({ dataset }: { dataset: RegistryDataset }) {
     ["Integration reason", dataset.reason_for_integration],
     ["Required disclosure", dataset.required_disclosure_or_approval],
   ];
+
   return (
     <article className="surface methods-registry-card">
-      <h3>{dataset.dataset_name}</h3>
-      <dl>{fields.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || "Unavailable"}</dd></div>)}</dl>
+      <div className="methods-registry-head">
+        <div>
+          <h3>{dataset.dataset_name}</h3>
+          <p className="methods-registry-summary">{dataset.category} · {dataset.status}</p>
+        </div>
+        <EvidenceDrawer
+          open={open}
+          onOpenChange={setOpen}
+          title={dataset.dataset_name}
+          subtitle={`${dataset.original_agency} · Reference ${dataset.reference_year}`}
+          maxWidth="620px"
+          trigger={
+            <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
+              Open details
+            </Button>
+          }
+        >
+          <dl className="methods-registry-drawer-dl">
+            {fullFields.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || "Unavailable"}</dd></div>)}
+          </dl>
+        </EvidenceDrawer>
+      </div>
+      <dl>
+        <div>
+          <dt>Original agency</dt>
+          <dd>{dataset.original_agency || "Unavailable"}</dd>
+        </div>
+        <div>
+          <dt>Reference &amp; retrieval</dt>
+          <dd>{dataset.reference_year || "Unavailable"} · Retrieved {dataset.retrieval_date || "Unavailable"}</dd>
+        </div>
+        <div>
+          <dt>Snapshot &amp; source</dt>
+          <dd>
+            {dataset.snapshot_version || "Unavailable"}
+            {dataset.source_url && <> · <a href={dataset.source_url}>Source link</a></>}
+          </dd>
+        </div>
+        <div>
+          <dt>SHA-256 checksum</dt>
+          <dd className="methods-sha-dd">
+            {dataset.sha256 ? <><code>{dataset.sha256}</code> <CopyIdButton value={dataset.sha256} label="Copy hash" /></> : "Unavailable"}
+          </dd>
+        </div>
+      </dl>
     </article>
   );
 }

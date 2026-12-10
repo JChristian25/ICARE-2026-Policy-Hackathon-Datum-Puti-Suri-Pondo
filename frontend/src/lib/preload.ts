@@ -1,4 +1,5 @@
-import { fetchJson, queryClient, queryKeys } from "./api";
+import { fetchJson, infrastructureQuery, queryClient, queryKeys } from "./api";
+import { isFloodReview } from "./router";
 
 export interface PreloadProgress {
   loaded: number;
@@ -17,21 +18,22 @@ interface PreloadTask {
   run: () => Promise<unknown>;
 }
 
-const VALID_YEARS = new Set([2019, 2020, 2021, 2022, 2023, 2024, 2025]);
 const BACKGROUND_WARM_IDS = new Set([
   "overview-2024",
   "agenda-2024",
   "flood-contracts",
 ]);
 
-function essentialIdsForPath(pathname: string, activeYear: number): Set<string> {
+function essentialIdsForPath(pathname: string, params: URLSearchParams): Set<string> {
   const ids = new Set<string>(["fonts"]);
-  if (pathname === "/" || pathname === "") {
-    ids.add(`overview-${activeYear}`);
+  if (pathname === "/decision-overview") {
+    ids.add("national-budget-cases");
   } else if (pathname === "/explore" || pathname === "/agenda") {
     ids.add("agenda-2024");
-  } else if (pathname === "/infrastructure" || pathname === "/flood-contracts") {
+  } else if (isFloodReview(pathname, params)) {
     ids.add("flood-contracts");
+  } else if (pathname === "/infrastructure" && !params.has("contract")) {
+    ids.add("public-infrastructure");
   } else if (pathname === "/simulator") {
     ids.add("simulator-default");
   } else if (pathname === "/fiscal-context" || pathname === "/budget-flow") {
@@ -51,11 +53,19 @@ function buildTasks(): PreloadTask[] {
       : new URLSearchParams();
   const pathname =
     typeof window !== "undefined" ? window.location.pathname : "/";
-  const requestedYear = Number(params.get("year"));
-  const activeYear = VALID_YEARS.has(requestedYear) ? requestedYear : 2024;
-  const essentialIds = essentialIdsForPath(pathname, activeYear);
+  const essentialIds = essentialIdsForPath(pathname, params);
+  const catalogQuery = infrastructureQuery(params.toString());
 
   const tasks: PreloadTask[] = [
+    {
+      id: "national-budget-cases",
+      label: "Loading documented national budget cases…",
+      run: () =>
+        queryClient.prefetchQuery({
+          queryKey: queryKeys.nationalBudgetList(""),
+          queryFn: ({ signal }) => fetchJson("/api/national-budget/cases", signal),
+        }),
+    },
     {
       id: "overview-2024",
       label: "Loading LDRRMF screening baseline…",
@@ -111,6 +121,15 @@ function buildTasks(): PreloadTask[] {
           : Promise.resolve(),
     },
     {
+      id: "public-infrastructure",
+      label: "Loading public infrastructure records…",
+      run: () =>
+        queryClient.prefetchQuery({
+          queryKey: queryKeys.infrastructure(catalogQuery),
+          queryFn: ({ signal }) => fetchJson(`/api/infrastructure?${catalogQuery}`, signal),
+        }),
+    },
+    {
       id: "flood-contracts",
       label: "Loading DPWH flood-control contracts…",
       run: () =>
@@ -135,19 +154,6 @@ function buildTasks(): PreloadTask[] {
         }),
     },
   ];
-
-  if (activeYear !== 2024) {
-    tasks.unshift({
-      id: `overview-${activeYear}`,
-      label: `Loading FY${activeYear - 1}–FY${activeYear} overview…`,
-      run: () =>
-        queryClient.prefetchQuery({
-          queryKey: queryKeys.overview(activeYear, 50),
-          queryFn: ({ signal }) =>
-            fetchJson(`/api/overview?year=${activeYear}&threshold=50`, signal),
-        }),
-    });
-  }
 
   const tagged = tasks
     .map((task) => ({

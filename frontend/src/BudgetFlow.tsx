@@ -1,7 +1,8 @@
 import { lazy, Suspense, useEffect, useState } from "react";
+import useMediaQuery from "@mui/material/useMediaQuery";
 import { BarChart } from "@mui/x-charts/BarChart";
 import { PieChart } from "@mui/x-charts/PieChart";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, List as ListIcon, Map as MapIcon, SlidersHorizontal } from "lucide-react";
 import BudgetMap, {
   mapLegend,
   pesos,
@@ -13,19 +14,24 @@ import BudgetMap, {
   type MapScopeKind,
   type Metric,
 } from "./BudgetMap";
+import { Button } from "./components/ui/button";
+import { EvidenceDrawer } from "./components/ui/EvidenceDrawer";
 import { PageHeader } from "./components/ui/PageHeader";
+import { Popover, PopoverContent, PopoverTrigger } from "./components/ui/Popover";
+import { SegmentedControl } from "./components/ui/SegmentedControl";
 import { SourceCitationPill } from "./components/ui/SourceCitationPill";
 import { ErrorState, LoadingState } from "./components/ui/StatePanel";
-import { AuthorityTag, ComplianceBadge } from "./components/ui/StatusBadge";
+import { AuthorityTag, ComplianceBadge, displayScreeningResult } from "./components/ui/StatusBadge";
 import { Tooltip } from "./components/ui/Tooltip";
 import { queryClient, queryKeys } from "./lib/api";
 import { formatCountLabel } from "./lib/format";
-import { navigate, useLocationState } from "./lib/router";
+import { fiscalContextHref, navigate, useLocationState } from "./lib/router";
 import "./budget-flow.css";
 import "./explore.css";
 import "./flood-contracts.css";
 
 const BudgetReplay = lazy(() => import("./budget-replay/BudgetReplay"));
+const LguBudgetDestinations = lazy(() => import("./budget-replay/BudgetDestinations").then((module) => ({ default: module.LguBudgetDestinations })));
 const ExploreMap = lazy(() => import("./ExploreMap"));
 const FloodRegionMap = lazy(() => import("./FloodRegionMap"));
 
@@ -397,6 +403,10 @@ function LGUDetail({
         </div>
       </dl>
 
+      <Suspense fallback={<LoadingState label="Loading LGU filings…" />}>
+        <LguBudgetDestinations key={detail.id} rowId={detail.id} fiscalYear={2026} />
+      </Suspense>
+
       {detail.transfers.length > 0 && (
         <div className="bf-transfers">
           <h3>Documented inter-LGU transfers</h3>
@@ -417,7 +427,8 @@ function LGUDetail({
 
 export default function BudgetFlow() {
   const { search } = useLocationState();
-  return new URLSearchParams(search).get("view") === "replay" ? <BudgetReplay /> : <FiscalMapWorkspace />;
+  const view = new URLSearchParams(search).get("view");
+  return view === "replay" || view === "breakdown" ? <BudgetReplay view={view} /> : <FiscalMapWorkspace />;
 }
 
 function FiscalMapWorkspace() {
@@ -440,6 +451,8 @@ function FiscalMapWorkspace() {
   if (get("page")) filters.set("page", get("page"));
 
   const [attempt, setAttempt] = useState(0);
+  const isMobileMap = useMediaQuery("(max-width: 760px)");
+  const [mobilePane, setMobilePane] = useState<"map" | "list">("map");
   const list = useData<List>(
     `${endpoint}?${filters}`,
     `${endpoint}?${filters}`,
@@ -469,6 +482,7 @@ function FiscalMapWorkspace() {
   const options = data?.options || emptyOptions;
   const selectedDetail = detail?.data;
   const kind = get("kind") || "Province";
+  const showMobileMapUi = isMobileMap && !map?.error;
 
   function change(
     values: Record<string, string>,
@@ -516,9 +530,12 @@ function FiscalMapWorkspace() {
 
   const rawLayer = get("layer");
   const layer: MapLayerTab = rawLayer === "ldrrmf" || rawLayer === "dpwh" ? rawLayer : "nta";
-  const [ldrrmfYear, setLdrrmfYear] = useState(2024);
-  const [ldrrmfTier, setLdrrmfTier] = useState("Province");
-  const [ldrrmfCohort, setLdrrmfCohort] = useState("All results");
+  const requestedYear = Number(get("year"));
+  const ldrrmfYear = Number.isInteger(requestedYear) && requestedYear >= 2019 && requestedYear <= 2025 ? requestedYear : 2024;
+  const requestedThreshold = Number(get("threshold"));
+  const ldrrmfThreshold = Number.isInteger(requestedThreshold) && requestedThreshold >= 10 && requestedThreshold <= 90 ? requestedThreshold : 50;
+  const ldrrmfSingleYear = get("years_required") === "1";
+  const ldrrmfCohort = get("result") || "All results";
 
   function setLayer(nextLayer: MapLayerTab) {
     const next = new URLSearchParams();
@@ -535,7 +552,7 @@ function FiscalMapWorkspace() {
             {layer === "dpwh"
               ? "National DPWH · FY2021–FY2024"
               : layer === "ldrrmf"
-                ? `Local LDRRMF · FY${ldrrmfYear - 1}–FY${ldrrmfYear}`
+                ? `Local LDRRMF · ${ldrrmfSingleYear ? `FY${ldrrmfYear}` : `FY${ldrrmfYear - 1}–FY${ldrrmfYear}`}`
                 : "FY2026 DBM NTA · Statutory allotment context"}
           </AuthorityTag>
         }
@@ -543,11 +560,15 @@ function FiscalMapWorkspace() {
           layer === "dpwh"
             ? "Regional flood control allocations, flagged projects, and all-sector DPWH budget mix."
             : layer === "ldrrmf"
-              ? "Local disaster fund utilization, reported program gaps, and per-resident scale."
+              ? undefined
               : "FY2026 National Tax Allotment · Statutory LGU allotments (DBM COMPASS / LBM No. 92-B)"
         }
         actions={
-          layer === "nta" && data ? (
+          layer === "dpwh" ? (
+            <Button asChild variant="outline" size="sm" className="h-auto min-h-8 max-w-full whitespace-normal py-1 text-start">
+              <a href="/national-budget">Trace national budgets (NEP → GAA → SARO) →</a>
+            </Button>
+          ) : layer === "nta" && data ? (
             <a className="btn" href={data.memo}>
               DBM final allotment memorandum{" "}
               <ArrowUpRight size={14} aria-hidden="true" />
@@ -560,21 +581,24 @@ function FiscalMapWorkspace() {
         <div className="bf-layer-switch" role="group" aria-label="Map dataset layer">
           <Tooltip content="Map the FY2026 National Tax Allotment shares published by DBM.">
             <button type="button" aria-pressed={layer === "nta"} onClick={() => setLayer("nta")}>
-              NTA Statutory Allotments
+              NTA allotments
             </button>
           </Tooltip>
-          <Tooltip content="Map how much LGUs reported spending from their local disaster funds and how much remained unspent.">
+          <Tooltip content="View local disaster fund screening and Project NOAH hazard exposure.">
             <button type="button" aria-pressed={layer === "ldrrmf"} onClick={() => setLayer("ldrrmf")}>
-              Local Disaster Funds (LDRRMF)
+              Disaster funds
             </button>
           </Tooltip>
           <Tooltip content="Compare regional flood-control allocations, flagged contracts, and the DPWH budget by sector.">
             <button type="button" aria-pressed={layer === "dpwh"} onClick={() => setLayer("dpwh")}>
-              DPWH Flood Control &amp; Sectors
+              DPWH
             </button>
           </Tooltip>
         </div>
-        <a className="btn" href="/fiscal-context?view=replay">Budget Replay <ArrowUpRight size={14} aria-hidden="true" /></a>
+        <nav className="bf-budget-links" aria-label="Budget views">
+          <a className="btn" href={fiscalContextHref({ view: "breakdown" })}>Budget Breakdown <ArrowUpRight size={14} aria-hidden="true" /></a>
+          <a className="btn" href={fiscalContextHref({ view: "replay" })}>Budget Replay <ArrowUpRight size={14} aria-hidden="true" /></a>
+        </nav>
       </div>
 
       {layer === "dpwh" ? (
@@ -585,38 +609,52 @@ function FiscalMapWorkspace() {
           />
         </Suspense>
       ) : layer === "ldrrmf" ? (
-        <div className="bf-ldrrmf-wrap">
-          <div className="filter-bar" aria-label="LDRRMF map filters">
-            <label className="field">
-              Review period
-              <select value={ldrrmfYear} onChange={(e) => setLdrrmfYear(Number(e.target.value))}>
-                {[2019, 2020, 2021, 2022, 2023, 2024, 2025].map((y) => (
-                  <option key={y} value={y}>FY{y - 1}–FY{y}</option>
-                ))}
-              </select>
-            </label>
-            <label className="field">
-              Result cohort
-              <select value={ldrrmfCohort} onChange={(e) => setLdrrmfCohort(e.target.value)}>
-                {["All results", "Meets review rule", "Does not meet review rule", "Unable to assess", "Fell below 50%"].map((c) => (
-                  <option key={c} value={c}>{c}</option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <Suspense fallback={<LoadingState label="Loading LGU disaster fund map…" />}>
-            <ExploreMap
-              year={ldrrmfYear}
-              threshold={50}
-              scope={new URLSearchParams({ year: String(ldrrmfYear), lgu_type: ldrrmfTier })}
-              cohort={ldrrmfCohort}
-              search=""
-              onTier={(tier) => setLdrrmfTier(tier)}
-              restoreId={null}
-              clearRestore={() => undefined}
-            />
-          </Suspense>
-        </div>
+        <Suspense fallback={<LoadingState label="Loading LGU disaster fund map…" />}>
+          <ExploreMap
+            year={ldrrmfYear}
+            threshold={ldrrmfThreshold}
+            scope={url}
+            cohort={ldrrmfCohort}
+            search={get("q")}
+            onTier={(tier) => change({ lgu_type: tier })}
+            onMetric={(map_metric) => change({ map_metric: map_metric === "screening" ? "" : map_metric }, false)}
+            restoreId={null}
+            clearRestore={() => undefined}
+            filters={
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button variant={ldrrmfCohort === "All results" ? "outline" : "secondary"}>
+                    <SlidersHorizontal aria-hidden="true" /> {ldrrmfCohort === "All results" ? "Filters" : "Filters (1)"}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent aria-label="LGU map filters">
+                  <div className="explore-filter-fields">
+                    <label className="field">
+                      Review period
+                      <select value={ldrrmfYear} onChange={(e) => change({ year: e.target.value })}>
+                        {[2019, 2020, 2021, 2022, 2023, 2024, 2025].map((y) => (
+                          <option key={y} value={y}>{ldrrmfSingleYear ? `FY${y}` : `FY${y - 1}–FY${y}`}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="field">
+                      Result cohort
+                      <select value={ldrrmfCohort} onChange={(e) => change({ result: e.target.value })}>
+                        {["All results", "Meets review rule", "Does not meet review rule", "Unable to assess", "Assessable", "Fell below 50%"].map((c) => (
+                          <option key={c} value={c}>
+                            {c === "Meets review rule" || c === "Does not meet review rule"
+                              ? displayScreeningResult(c, ldrrmfThreshold)
+                              : c}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
+                </PopoverContent>
+              </Popover>
+            }
+          />
+        </Suspense>
       ) : (
         <>
 
@@ -670,11 +708,29 @@ function FiscalMapWorkspace() {
         </label>
       </div>
 
-      {selectedDetail && (
+      {selectedDetail && !showMobileMapUi && (
         <div className="bf-view-bar">
           <a href="#budget-detail" className="btn btn-sm">
             Open {selectedDetail.name} details
           </a>
+        </div>
+      )}
+
+      {showMobileMapUi && (
+        <div className="bf-mobile-view-bar">
+          <SegmentedControl activeKey={mobilePane} role="group" aria-label="NTA map or LGU list">
+            <button type="button" aria-pressed={mobilePane === "map"} onClick={() => setMobilePane("map")}>
+              <MapIcon size={15} aria-hidden="true" /> Map
+            </button>
+            <button type="button" aria-pressed={mobilePane === "list"} onClick={() => setMobilePane("list")}>
+              <ListIcon size={15} aria-hidden="true" /> List
+            </button>
+          </SegmentedControl>
+          {selectedDetail && (
+            <Button variant="outline" size="sm" onClick={() => change({ lgu: "" }, false)}>
+              Clear selection
+            </Button>
+          )}
         </div>
       )}
 
@@ -687,85 +743,126 @@ function FiscalMapWorkspace() {
         </div>
       )}
 
-      <div className="bf-workspace">
-        <section className="surface bf-map-card" aria-label="Budget Flow map">
-          <div className="bf-map-head">
-            <div>
-              <h2>LGU map</h2>
-              {mapKind === "All LGU types" && !get("locality") && !get("search") && (
-                <p className="bf-map-scope-note">
-                  Showing provinces, cities, and municipalities. Filter by locality or search to map barangays.
-                </p>
+      <div className="bf-workspace" data-mobile-pane={showMobileMapUi ? mobilePane : undefined}>
+        <div className="bf-overview-column">
+          <section
+            className="data-table-card bf-list-card"
+            aria-label="LGU breakdown table"
+          >
+            <div className="data-table-head">
+              <h2>LGU breakdown</h2>
+              {data && (
+                <span className="data-table-meta">
+                  {formatCountLabel(data.total, "record")}
+                </span>
               )}
             </div>
-            <label className="bf-metric-select">
-              Map shows
-              <select
-                value={metric}
-                onChange={(event) =>
-                  change({ metric: event.target.value }, false)
-                }
-              >
-                {metrics.map(([key, label]) => (
-                  <option key={key} value={key}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          {legend.length > 0 && (
-            <ul className="bf-legend" aria-label="Map legend">
-              {legend.map(([color, label]) => (
-                <li key={label}>
-                  <i style={{ backgroundColor: color }} />
-                  {label}
-                </li>
-              ))}
-            </ul>
-          )}
-          {mapData?.features.length ? (
-            <BudgetMap
-              data={mapData}
-              kind={mapKind}
-              metric={metric}
-              selected={selected}
-              onSelect={(lgu, page) =>
-                change({ lgu, page: String(page) }, false)
-              }
-            />
-          ) : (
-            <div className="budget-map-placeholder" role="status">
-              {map?.error
-                ? "Boundaries are unavailable. Select an LGU in the table below."
-                : mapData?.needs_locality
-                  ? "Choose a region and a city or municipality to map its barangays."
-                  : mapData
-                    ? "No matched boundaries for these filters."
-                    : "Loading boundaries…"}
-            </div>
-          )}
-          {data && (
-            <div className="bf-map-foot">
-              <span>
-                {data.unmapped.toLocaleString()} records without a matched
-                boundary
-              </span>
-              <SourceCitationPill
-                label="Sources: DBM & OCHA HDX"
-                content={
-                  <span>
-                    DBM COMPASS FY2027 NTA Export / LBM No. 92-B; Boundaries:
-                    NAMRIA/PSA via OCHA HDX (CC BY 3.0 IGO) · J. Faeldon (MIT).
-                  </span>
-                }
-              />
-            </div>
-          )}
-        </section>
-
-        <aside className="bf-overview-column" aria-label="Selection overview and LGU ranking">
-          <section className="surface bf-overview-card">
+            {!list ? (
+              <div style={{ padding: 16 }}>
+                <LoadingState label="Loading allotments…" />
+              </div>
+            ) : (
+              data && (
+                <>
+                  <div className="table-scroll" role="region" aria-label="Scrollable LGU allotments" tabIndex={0}>
+                    <table className="bf-table">
+                      <thead>
+                        <tr>
+                          <th scope="col">LGU</th>
+                          <th scope="col" className="numeric">
+                            FY2026 Allotment
+                          </th>
+                          <th scope="col">Evidence status</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {data.rows.map((row) => (
+                          <tr
+                            key={row.id}
+                            className={
+                              row.id === selected ? "bf-row-selected" : undefined
+                            }
+                          >
+                            <th scope="row">
+                              <button
+                                type="button"
+                                className="bf-row-btn"
+                                aria-pressed={row.id === selected}
+                                onClick={() => change({ lgu: row.id }, false)}
+                              >
+                                {row.name}
+                              </button>
+                              <small>
+                                {row.kind === "Barangay"
+                                  ? `${row.locality}, ${row.province}`
+                                  : row.kind === "Province"
+                                    ? row.region
+                                    : row.geographic_province || row.region}
+                              </small>
+                            </th>
+                            <td className="numeric">
+                              {pesos.format(row.allotment)}
+                              {hasEvidence && (
+                                <>
+                                  <small>
+                                    Released:{" "}
+                                    {row.release ? pesos.format(row.release.centavos / 100) : "—"}
+                                  </small>
+                                  <small>
+                                    Received:{" "}
+                                    {row.receipt ? pesos.format(row.receipt.centavos / 100) : "—"}
+                                  </small>
+                                </>
+                              )}
+                            </td>
+                            <td>
+                              <ComplianceBadge status={row.status} />
+                            </td>
+                          </tr>
+                        ))}
+                        {!data.rows.length && (
+                          <tr>
+                            <td colSpan={3} className="muted">
+                              No LGU records match these filters.
+                            </td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                  <div className="table-footer">
+                    <span>
+                      Page {data.page} of{" "}
+                      {Math.max(1, Math.ceil(data.total / data.page_size))}
+                    </span>
+                    <div className="pager">
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        disabled={data.page <= 1}
+                        onClick={() =>
+                          change({ page: String(data.page - 1) }, false)
+                        }
+                      >
+                        Previous
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        disabled={data.page * data.page_size >= data.total}
+                        onClick={() =>
+                          change({ page: String(data.page + 1) }, false)
+                        }
+                      >
+                        Next
+                      </button>
+                    </div>
+                  </div>
+                </>
+              )
+            )}
+          </section>
+          <section className="surface bf-overview-card" aria-label="Budget Flow visual summary">
             {data ? (
               <>
                 <div className="bf-overview-head">
@@ -944,7 +1041,7 @@ function FiscalMapWorkspace() {
                   <p className="bf-overview-note">
                     No release or receipt records are included for this selection (0 of{" "}
                     {(evidence?.total_records ?? data.total).toLocaleString()} LGUs with evidence).
-                    Zero confirmed findings does not establish compliance.
+                    This count covers dated FY2026 evidence. Select an LGU to see available annual BLGF filings.
                   </p>
                 )}
               </>
@@ -952,222 +1049,84 @@ function FiscalMapWorkspace() {
               <LoadingState label="Loading selection summary…" />
             )}
           </section>
+        </div>
 
-          <section className="surface bf-ranking-card" aria-label="Compact LGU ranking">
-            <div className="bf-ranking-head">
-              <h3>LGU ranking</h3>
-              {data && (
-                <span className="bf-ranking-meta">
-                  Page {data.page} · {data.total.toLocaleString()} total
-                </span>
+        <section className="surface bf-map-card" aria-label="Budget Flow map">
+          <div className="bf-map-head">
+            <div>
+              <h2>LGU map</h2>
+              {mapKind === "All LGU types" && !get("locality") && !get("search") && (
+                <p className="bf-map-scope-note">
+                  Showing provinces, cities, and municipalities. Filter by locality or search to map barangays.
+                </p>
               )}
             </div>
-            {!list ? (
-              <div style={{ padding: 12 }}>
-                <LoadingState label="Loading ranking…" />
-              </div>
-            ) : data && data.rows.length > 0 ? (
-              <>
-                {(() => {
-                  const maxAllotment = Math.max(
-                    1,
-                    ...data.rows.map((r) => r.allotment),
-                  );
-                  return (
-                    <ul className="bf-compact-list">
-                      {data.rows.map((row) => {
-                        const pct = Math.max(
-                          4,
-                          Math.round((row.allotment / maxAllotment) * 100),
-                        );
-                        const subtitle =
-                          row.kind === "Barangay"
-                            ? `${row.locality}, ${row.province}`
-                            : row.kind === "Province"
-                              ? row.region
-                              : row.geographic_province || row.region;
-                        return (
-                          <li key={row.id}>
-                            <button
-                              type="button"
-                              className={`bf-compact-row${row.id === selected ? " is-selected" : ""}`}
-                              aria-pressed={row.id === selected}
-                              onClick={() => change({ lgu: row.id }, false)}
-                            >
-                              <div className="bf-compact-top">
-                                <span className="bf-compact-name">
-                                  <strong>{row.name}</strong>
-                                  <small>{subtitle}</small>
-                                </span>
-                                <span className="bf-compact-amount">
-                                  {pesos.format(row.allotment)}
-                                </span>
-                              </div>
-                              <div className="bf-bar-track" aria-hidden="true">
-                                <span style={{ width: `${pct}%` }} />
-                              </div>
-                            </button>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  );
-                })()}
-                <div className="bf-ranking-foot">
-                  <span>
-                    Page {data.page} of{" "}
-                    {Math.max(1, Math.ceil(data.total / data.page_size))}
-                  </span>
-                  <div className="pager">
-                    <button
-                      type="button"
-                      className="btn btn-sm"
-                      disabled={data.page <= 1}
-                      onClick={() =>
-                        change({ page: String(data.page - 1) }, false)
-                      }
-                    >
-                      Previous
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-sm"
-                      disabled={data.page * data.page_size >= data.total}
-                      onClick={() =>
-                        change({ page: String(data.page + 1) }, false)
-                      }
-                    >
-                      Next
-                    </button>
-                  </div>
-                </div>
-              </>
-            ) : (
-              <p className="muted" style={{ fontSize: 12.5, margin: 0 }}>
-                No LGU records match these filters.
-              </p>
-            )}
-          </section>
-        </aside>
-      </div>
-
-      <section
-        className="data-table-card bf-list-card"
-        aria-label="LGU breakdown table"
-      >
-        <div className="data-table-head">
-          <h2>LGU breakdown</h2>
-          {data && (
-            <span className="data-table-meta">
-              {formatCountLabel(data.total, "record")}
-            </span>
-          )}
-        </div>
-        {!list ? (
-          <div style={{ padding: 16 }}>
-            <LoadingState label="Loading allotments…" />
+            <label className="bf-metric-select">
+              Map shows
+              <select
+                value={metric}
+                onChange={(event) =>
+                  change({ metric: event.target.value }, false)
+                }
+              >
+                {metrics.map(([key, label]) => (
+                  <option key={key} value={key}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
           </div>
-        ) : (
-          data && (
-            <>
-              <div className="table-scroll">
-                <table className="bf-table">
-                  <thead>
-                    <tr>
-                      <th scope="col">LGU</th>
-                      <th scope="col" className="numeric">
-                        FY2026 Allotment
-                      </th>
-                      <th scope="col">Evidence status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.rows.map((row) => (
-                      <tr
-                        key={row.id}
-                        className={
-                          row.id === selected ? "bf-row-selected" : undefined
-                        }
-                      >
-                        <th scope="row">
-                          <button
-                            type="button"
-                            className="bf-row-btn"
-                            aria-pressed={row.id === selected}
-                            onClick={() => change({ lgu: row.id }, false)}
-                          >
-                            {row.name}
-                          </button>
-                          <small>
-                            {row.kind === "Barangay"
-                              ? `${row.locality}, ${row.province}`
-                              : row.kind === "Province"
-                                ? row.region
-                                : row.geographic_province || row.region}
-                          </small>
-                        </th>
-                        <td className="numeric">
-                          {pesos.format(row.allotment)}
-                          {hasEvidence && (
-                            <>
-                              <small>
-                                Released:{" "}
-                                {row.release ? pesos.format(row.release.centavos / 100) : "—"}
-                              </small>
-                              <small>
-                                Received:{" "}
-                                {row.receipt ? pesos.format(row.receipt.centavos / 100) : "—"}
-                              </small>
-                            </>
-                          )}
-                        </td>
-                        <td>
-                          <ComplianceBadge status={row.status} />
-                        </td>
-                      </tr>
-                    ))}
-                    {!data.rows.length && (
-                      <tr>
-                        <td colSpan={3} className="muted">
-                          No LGU records match these filters.
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-              <div className="table-footer">
-                <span>
-                  Page {data.page} of{" "}
-                  {Math.max(1, Math.ceil(data.total / data.page_size))}
-                </span>
-                <div className="pager">
-                  <button
-                    type="button"
-                    className="btn btn-sm"
-                    disabled={data.page <= 1}
-                    onClick={() =>
-                      change({ page: String(data.page - 1) }, false)
-                    }
-                  >
-                    Previous
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-sm"
-                    disabled={data.page * data.page_size >= data.total}
-                    onClick={() =>
-                      change({ page: String(data.page + 1) }, false)
-                    }
-                  >
-                    Next
-                  </button>
-                </div>
-              </div>
-            </>
-          )
-        )}
-      </section>
+          {legend.length > 0 && (
+            <ul className="bf-legend" aria-label="Map legend">
+              {legend.map(([color, label]) => (
+                <li key={label}>
+                  <i style={{ backgroundColor: color }} />
+                  {label}
+                </li>
+              ))}
+            </ul>
+          )}
+          {mapData?.features.length ? (
+            <BudgetMap
+              data={mapData}
+              kind={mapKind}
+              metric={metric}
+              selected={selected}
+              onSelect={(lgu, page) =>
+                change({ lgu, page: String(page) }, false)
+              }
+            />
+          ) : (
+            <div className="budget-map-placeholder" role="status">
+              {map?.error
+                ? "Boundaries are unavailable. Select an LGU in the table."
+                : mapData?.needs_locality
+                  ? "Choose a region and a city or municipality to map its barangays."
+                  : mapData
+                    ? "No matched boundaries for these filters."
+                    : "Loading boundaries…"}
+            </div>
+          )}
+          {data && (
+            <div className="bf-map-foot">
+              <span>
+                {data.unmapped.toLocaleString()} records without a matched
+                boundary
+              </span>
+              <SourceCitationPill
+                label="Sources: DBM & OCHA HDX"
+                content={
+                  <span>
+                    DBM COMPASS FY2027 NTA Export / LBM No. 92-B; Boundaries:
+                    NAMRIA/PSA via OCHA HDX (CC BY 3.0 IGO) · J. Faeldon (MIT).
+                  </span>
+                }
+              />
+            </div>
+          )}
+        </section>
+      </div>
 
       {detail?.error && (
         <div style={{ marginTop: 16 }}>
@@ -1182,13 +1141,30 @@ function FiscalMapWorkspace() {
           <LoadingState label="Loading LGU detail…" />
         </div>
       )}
-      {selectedDetail && (
+      {selectedDetail && !showMobileMapUi && (
         <LGUDetail
           key={selected}
           detail={selectedDetail}
           drill={drill}
         />
       )}
+      <EvidenceDrawer
+        open={Boolean(showMobileMapUi && selectedDetail)}
+        onOpenChange={(open) => {
+          if (!open) change({ lgu: "" }, false);
+        }}
+        title={selectedDetail?.name ?? "Selected LGU"}
+        subtitle={selectedDetail ? `${selectedDetail.kind} · ${selectedDetail.region}` : undefined}
+        maxWidth="540px"
+      >
+        {selectedDetail && (
+          <LGUDetail
+            key={selected}
+            detail={selectedDetail}
+            drill={drill}
+          />
+        )}
+      </EvidenceDrawer>
         </>
       )}
     </div>

@@ -3,8 +3,9 @@ import * as Popover from "@radix-ui/react-popover";
 import { useQuery } from "@tanstack/react-query";
 import { flexRender } from "@tanstack/react-table";
 import { useLegacyTable, getCoreRowModel, type LegacyColumnDef } from "@tanstack/react-table/legacy";
-import { ArrowDownToLine, ArrowRight, ChevronDown, Info, Plus, Search } from "lucide-react";
+import { ArrowDownToLine, ArrowRight, ChevronDown, Clock, Info, Plus, Receipt, Search } from "lucide-react";
 import { Button } from "./components/ui/button";
+import { EvidenceDrawer } from "./components/ui/EvidenceDrawer";
 import { EmptyState, ErrorState, LoadingState } from "./components/ui/StatePanel";
 import { PageHeader } from "./components/ui/PageHeader";
 import { AuthorityTag, UnavailableTag } from "./components/ui/StatusBadge";
@@ -147,7 +148,9 @@ function ContractQueue({ rows, threshold }: { rows: ContractRow[]; threshold: st
       header: "Project",
       cell: ({ row: { original: row } }) => (
         <div className="flood-project">
-          <strong>{row.project_description ?? row.typeof_work ?? "Project description unavailable"}</strong>
+          <strong className="flood-project-title" title={row.project_description ?? undefined}>
+            {row.project_description ?? row.typeof_work ?? "Project description unavailable"}
+          </strong>
           <span>{caseLocation(row)}</span>
           <span><code>{row.contract_id}</code> <span className="flood-year-chip">FY{row.fiscal_year}</span></span>
         </div>
@@ -161,12 +164,22 @@ function ContractQueue({ rows, threshold }: { rows: ContractRow[]; threshold: st
       id: "metrics", header: "Screening metrics",
       cell: ({ row: { original: row } }) => (
         <div className="flood-row-metrics">
-          <span>{row.schedule_check.status !== "eligible" || row.max_variance_days == null
-            ? "Schedule unavailable"
-            : `${row.max_variance_days > 0 ? "+" : ""}${formatInt(row.max_variance_days)}d vs original target`}</span>
-          <span title={row.price_check.reason ?? undefined}>{row.award_to_abc == null
-            ? "Award / ABC unavailable"
-            : `${formatPct(row.award_to_abc * 100)} of ABC${row.price_check.status === "eligible" ? "" : " · peer cutoff unavailable"}`}</span>
+          <span className="flood-metric-item">
+            <Clock size={13} aria-hidden="true" />
+            <span>
+              {row.schedule_check.status !== "eligible" || row.max_variance_days == null
+                ? "Schedule unavailable"
+                : `${row.max_variance_days > 0 ? "+" : ""}${formatInt(row.max_variance_days)}d vs original target`}
+            </span>
+          </span>
+          <span className="flood-metric-item" title={row.price_check.reason ?? undefined}>
+            <Receipt size={13} aria-hidden="true" />
+            <span>
+              {row.award_to_abc == null
+                ? "Award / ABC unavailable"
+                : `${formatPct(row.award_to_abc * 100)} of ABC${row.price_check.status === "eligible" ? "" : " · peer cutoff unavailable"}`}
+            </span>
+          </span>
         </div>
       ),
     },
@@ -216,6 +229,7 @@ export default function FloodContracts() {
   const threshold = params.get("threshold_days") ?? "90";
   const submittedSearch = params.get("q") ?? "";
   const [searchText, setSearchText] = useState(submittedSearch);
+  const [methodologyOpen, setMethodologyOpen] = useState(false);
   const returnSelection = useRef<string | null>(null);
   const { data, error, isPending, refetch } = useQuery({
     queryKey: queryKeys.floodList(query),
@@ -223,11 +237,11 @@ export default function FloodContracts() {
     enabled: viewMode === "pilot",
   }, queryClient);
 
-  const [activeRegion, setActiveRegion] = useState("");
-  const [activeStatus, setActiveStatus] = useState("");
-  const [activeYear, setActiveYear] = useState("");
-  const [activeQuery, setActiveQuery] = useState("");
-  const [activePage, setActivePage] = useState(1);
+  const [activeRegion, setActiveRegion] = useState(() => viewMode === "active" ? params.get("region") ?? "" : "");
+  const [activeStatus, setActiveStatus] = useState(() => viewMode === "active" ? params.get("status") ?? "" : "");
+  const [activeYear, setActiveYear] = useState(() => viewMode === "active" ? params.get("year") ?? "" : "");
+  const [activeQuery, setActiveQuery] = useState(() => viewMode === "active" ? submittedSearch : "");
+  const [activePage, setActivePage] = useState(() => viewMode === "active" ? Math.max(1, Number(params.get("page")) || 1) : 1);
   const activeParams = new URLSearchParams();
   if (activeRegion) activeParams.set("region", activeRegion);
   if (activeStatus) activeParams.set("status", activeStatus);
@@ -265,7 +279,7 @@ export default function FloodContracts() {
     if (key === "region" || key === "office" || key === "year") next.delete("typeof_work");
     if (value) next.set(key, value);
     else next.delete(key);
-    navigate(next.size ? `/infrastructure?${next}` : "/infrastructure");
+    navigate(infrastructureHref(Object.fromEntries(next)));
   }
 
   function applyPilot() {
@@ -288,41 +302,54 @@ export default function FloodContracts() {
   return (
     <section className="flood-queue">
       <PageHeader
-        title="Infrastructure Review"
+        title="DPWH Flood Control Review"
         authority={<AuthorityTag>National DPWH</AuthorityTag>}
         period={viewMode === "pilot" ? "FY2021–FY2024 Pilot" : "All Years · Active & Terminated"}
         actions={<>
+          <Button asChild variant="outline" size="sm"><a href="/infrastructure">Public Infrastructure catalog</a></Button>
           <div className="flood-view-switch" role="group" aria-label="Infrastructure scope">
             <button
               type="button"
               aria-pressed={viewMode === "pilot"}
-              onClick={() => navigate("/infrastructure")}
+              onClick={() => navigate("/flood-contracts")}
             >
               Pilot Queue
             </button>
             <button
               type="button"
               aria-pressed={viewMode === "active"}
-              onClick={() => navigate("/infrastructure?view=active")}
+              onClick={() => navigate("/flood-contracts?view=active")}
             >
               Active &amp; Terminated
             </button>
           </div>
+          <Button asChild variant="outline" size="sm" className="h-auto min-h-8 max-w-full whitespace-normal py-1 text-start">
+            <a href="/national-budget">Trace national budgets (NEP → GAA → SARO) →</a>
+          </Button>
           {viewMode === "pilot" && (
             <>
-              <Popover.Root>
-                <Popover.Trigger asChild><Button variant="ghost" size="sm"><Info aria-hidden="true" /> Methodology &amp; caveats</Button></Popover.Trigger>
-                <Popover.Portal>
-                  <Popover.Content className="flood-popover" align="end" sideOffset={8} aria-label="Methodology and caveats">
-                    <h2>Methodology &amp; caveats</h2>
-                    <p>Schedule variance measures recorded completion against the original target for completed contracts. Consult approved extensions, suspensions and resume orders.</p>
-                    <p>The price screen compares Award / ABC with the upper Tukey fence (Q3 + 1.5 × IQR) for eligible contracts in the same work type across FY2021–FY2024.</p>
-                    <p>Totals describe the selected region, office, fiscal year and work type. Schedule and price counts can overlap. Recorded amounts are contract values. Payment data unavailable.</p>
-                    {data && <p>BetterGov flood-control extract edited {data.portfolio_audit.flood_snapshot_date} · DPWH contract snapshot {data.portfolio_audit.dpwh_snapshot_date}.</p>}
-                    <p>Use screening results to prioritize documentary verification. Current site conditions and any findings of fault require primary records.</p>
-                  </Popover.Content>
-                </Popover.Portal>
-              </Popover.Root>
+              <Button variant="ghost" size="sm" onClick={() => setMethodologyOpen(true)}>
+                <Info aria-hidden="true" /> Methodology &amp; caveats
+              </Button>
+              <EvidenceDrawer
+                open={methodologyOpen}
+                onOpenChange={setMethodologyOpen}
+                title="Methodology and caveats"
+                subtitle="How DPWH flood-control contracts are screened for documentary verification."
+                footer={<Button size="sm" onClick={() => setMethodologyOpen(false)}>Close</Button>}
+              >
+                <div className="flood-methodology-body">
+                  <p><strong>Schedule variance.</strong> Measures recorded completion against the original target for completed contracts. Consult approved extensions, suspensions, and resume orders.</p>
+                  <p><strong>Price screening.</strong> Compares Award / ABC with the upper Tukey fence (Q3 + 1.5 × IQR) for eligible contracts in the same work type across FY2021–FY2024.</p>
+                  <p><strong>Scope &amp; payment boundary.</strong> Totals describe the selected region, office, fiscal year, and work type. Schedule and price counts can overlap. Recorded amounts are contract values; Payment data unavailable.</p>
+                  {data && (
+                    <p className="muted">
+                      BetterGov flood-control extract edited {data.portfolio_audit.flood_snapshot_date} · DPWH contract snapshot {data.portfolio_audit.dpwh_snapshot_date}.
+                    </p>
+                  )}
+                  <p className="muted">Use screening results to prioritize documentary verification. Current site conditions and any findings of fault require primary records.</p>
+                </div>
+              </EvidenceDrawer>
               <Button asChild variant="outline" size="sm"><a download href={`/api/flood-contracts.csv?${exportParams}`}><ArrowDownToLine aria-hidden="true" /> Export CSV</a></Button>
             </>
           )}
@@ -417,28 +444,39 @@ export default function FloodContracts() {
 
                 {ap.rows.length ? (
                   <div className="flood-table-scroll" role="region" aria-label="Active and terminated DPWH flood contracts" tabIndex={0}>
-                    <table className="flood-queue-table" aria-label="Active and terminated DPWH flood contracts">
+                    <table className="flood-queue-table flood-active-table" aria-label="Active and terminated DPWH flood contracts">
                       <thead>
                         <tr>
-                          <th scope="col">Project</th>
-                          <th scope="col">Status</th>
-                          <th scope="col">Progress</th>
-                          <th scope="col">Budget</th>
-                          <th scope="col">Implementing office</th>
+                          <th scope="col" className="flood-column-project">Project</th>
+                          <th scope="col" className="flood-column-status">Status</th>
+                          <th scope="col" className="flood-column-progress">Progress</th>
+                          <th scope="col" className="flood-column-amount">Budget</th>
+                          <th scope="col" className="flood-column-office">Implementing office</th>
                         </tr>
                       </thead>
                       <tbody>
                         {ap.rows.map((row) => (
                           <tr key={row.contract_id}>
-                            <td className="flood-project">
-                              <strong>{row.description ?? "Description unavailable"}</strong>
-                              <span>{[row.province_norm, row.region].filter(Boolean).join(", ")}</span>
-                              <span><code>{row.contract_id}</code> <span className="flood-year-chip">FY{row.fiscal_year}</span></span>
+                            <td className="flood-column-project">
+                              <div className="flood-project">
+                                <strong>{row.description ?? "Description unavailable"}</strong>
+                                <span>{[row.province_norm, row.region].filter(Boolean).join(", ")}</span>
+                                <span><code>{row.contract_id}</code> <span className="flood-year-chip">FY{row.fiscal_year}</span></span>
+                                <a
+                                  className="flood-project-imagery-link"
+                                  aria-label={`View project imagery for ${row.contract_id}`}
+                                  href={infrastructureHref({
+                                    ...Object.fromEntries(activeParams),
+                                    view: "active",
+                                    contract: row.contract_id,
+                                  })}
+                                >View project imagery <ArrowRight size={13} aria-hidden="true" /></a>
+                              </div>
                             </td>
-                            <td><span className={row.status === "Terminated" ? "badge badge-danger" : "badge badge-neutral"}>{row.status}</span></td>
-                            <td>{row.progress_pct != null ? formatPct(row.progress_pct, 1) : "—"}</td>
-                            <td>{formatPhp(row.budget_php)}</td>
-                            <td>{row.deo_name ?? "Unavailable"}</td>
+                            <td className="flood-column-status"><span className={row.status === "Terminated" ? "badge badge-danger" : "badge badge-neutral"}>{row.status}</span></td>
+                            <td className="flood-column-progress">{row.progress_pct != null ? formatPct(row.progress_pct, 1) : "—"}</td>
+                            <td className="flood-column-amount">{formatPhp(row.budget_php)}</td>
+                            <td className="flood-column-office">{row.deo_name ?? "Unavailable"}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -526,7 +564,7 @@ export default function FloodContracts() {
                 <Popover.Close asChild><Button variant="secondary" size="sm" disabled={!data} onClick={applyPilot}>Capiz 2nd DEO pilot</Button></Popover.Close>
                 <Popover.Close asChild><Button variant="outline" size="sm" onClick={() => {
                   setSearchText("");
-                  navigate("/infrastructure");
+                  navigate("/flood-contracts");
                 }}>Reset</Button></Popover.Close>
               </div>
             </Popover.Content>

@@ -45,7 +45,7 @@ test.use({ actionTimeout: 12_000 });
 test("contextual tooltips describe tabs on hover and keyboard focus", async ({ page, workspace }) => {
   test.setTimeout(60_000);
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto(workspace);
+  await page.goto(workspace + "/decision-overview");
   const cutoff = page.getByRole("tab", { name: "Spending cutoffs" });
   const tooltip = page.getByRole("tooltip");
   await cutoff.hover({ position: { x: 5, y: 15 }, timeout: 30_000 });
@@ -69,7 +69,7 @@ test("contextual tooltips describe tabs on hover and keyboard focus", async ({ p
 
 test("overview rankings, scenario sensitivity, and map preserve the population denominator", async ({ page, workspace }) => {
   test.setTimeout(90_000);
-  await page.goto(workspace);
+  await page.goto(workspace + "/decision-overview");
   await expect(page.getByRole("heading", { name: "Decision Overview" })).toBeVisible();
   const baseline = page.getByLabel(/Published screening baseline/);
   for (const value of ["213", "1,686", "37", "₱11.07B"]) {
@@ -81,9 +81,9 @@ test("overview rankings, scenario sensitivity, and map preserve the population d
   await page.getByRole("button", { name: "Gap / ARI (%)", exact: true }).click();
   await expect(leads).toHaveCount(5);
   await expect(leads).not.toHaveText(pesoLeads);
-  const spotlightOpener = page.getByRole("button", { name: "Search LGU (LDRRMF)…" });
+  const spotlightOpener = page.getByRole("button", { name: "Search LGUs" });
   await spotlightOpener.press("Enter");
-  await expect(page.getByRole("combobox", { name: "Search LGU (LDRRMF)…" })).toBeFocused();
+  await expect(page.getByRole("combobox", { name: "Search LGUs" })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(spotlightOpener).toBeFocused();
   await page.getByRole("link", { name: "Open Priority Explorer" }).click();
@@ -123,14 +123,75 @@ test("overview rankings, scenario sensitivity, and map preserve the population d
   await expect(page.getByRole("status").filter({ hasText: "40% cutoff" })).toContainText("published baseline remains 50%");
   await expect(population).toContainText("1,723");
 
-  await page.getByRole("button", { name: "Geographic map" }).click();
+  const mapResponse = page.waitForResponse((response) => {
+    const url = new URL(response.url());
+    return url.pathname === "/api/explore/map" && url.searchParams.get("threshold") === "40";
+  });
+  const rankedUrl = page.url();
+  await page.getByRole("link", { name: "Geographic map", exact: true }).click();
+  expect((await mapResponse).ok()).toBe(true);
   await expect(page.locator(".leaflet-container path.leaflet-interactive").first()).toBeVisible();
-  await expect(page.getByLabel(/^Legend for /)).toBeVisible();
-  await expect(population).toContainText("1,723");
-  await page.getByRole("button", { name: "Ranked list", exact: true }).click();
+  const legend = page.getByLabel(/^Legend for /);
+  await expect(legend).toBeVisible();
+  await expect(legend).toContainText("Needs review (<40%)");
+  await page.getByRole("link", { name: "Open Priority Explorer", exact: true }).click();
+  await expect(page).toHaveURL(rankedUrl);
   await expect(ranked).toBeVisible();
   await expect(page.getByRole("button", { name: "Gap per resident (PHP)", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(population).toContainText("1,723");
+});
+
+test("single-year simulator sends the same cohort to Explorer and its map", async ({ page, workspace }) => {
+  test.setTimeout(90_000);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(workspace + "/simulator?years_required=1");
+  await expect(page.getByText("349 LGUs reported spending below 50% in FY2024.")).toBeVisible({ timeout: 30_000 });
+  await page.getByRole("link", { name: "Open in Priority Explorer" }).click();
+  await expect(page).toHaveURL(/\/explore\?.*years_required=1/);
+  await expect(page.getByLabel("Population in the selected geography")).toContainText("349");
+  await expect(page.getByRole("link", { name: "Export CSV" })).toHaveAttribute("href", /years_required=1/);
+  const map = page.waitForResponse((response) => {
+    const url = new URL(response.url());
+    return url.pathname === "/api/explore/map" && url.searchParams.get("years_required") === "1";
+  });
+  await page.getByRole("link", { name: "Geographic map" }).click();
+  expect((await map).ok()).toBe(true);
+  await expect(page.getByRole("heading", { name: "LGU map" })).toBeVisible();
+});
+
+test("NOAH map controls shade hazards, show coverage gaps, and preserve the selected layer", async ({ page, workspace }) => {
+  await page.goto(workspace + "/fiscal-context?year=2024&layer=ldrrmf");
+  const mode = page.getByRole("button", { name: "NOAH hazards" });
+  const isabela = page.getByRole("button", { name: "Inspect Isabela, Isabela", exact: true });
+  await expect(isabela).toHaveAttribute("fill", "#bd7620");
+  await mode.click();
+  await expect(mode).toHaveAttribute("aria-pressed", "true");
+  await expect(isabela).toHaveAttribute("fill", "#dc5324");
+  await expect(page.getByRole("button", { name: "Inspect Guimaras, Guimaras", exact: true })).toHaveAttribute("fill", "#B7C1CE");
+  await expect(page.getByLabel(/^Legend for /)).toContainText("No data");
+
+  await isabela.focus();
+  await page.keyboard.press("Enter");
+  const inspector = page.getByRole("complementary", { name: "Selected jurisdiction" });
+  await expect(inspector.getByText("17.95%", { exact: true })).toBeVisible();
+  await expect(inspector.getByText("Gap per resident (PHP)", { exact: true })).toBeHidden();
+  await inspector.getByText("Details", { exact: true }).click();
+  await expect(inspector.getByText("Gap per resident (PHP)", { exact: true })).toBeVisible();
+
+  await page.getByLabel("Map shows").selectOption("hazard_storm_surge_pct");
+  await expect(inspector.getByText("0.39%", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Filters", exact: true }).click();
+  await expect(page.getByLabel("Review period")).toHaveValue("2024");
+  await expect(page.getByLabel("Result cohort")).toHaveValue("All results");
+  await page.keyboard.press("Escape");
+  await page.reload();
+  await expect(page.getByLabel("Map shows")).toHaveValue("hazard_storm_surge_pct");
+
+  await page.goto(workspace + "/decision-overview?year=2024");
+  await page.getByRole("link", { name: "Open NOAH hazard map" }).click();
+  await expect(mode).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByLabel("Map shows")).toHaveValue("hazard_flood_high_med_pct");
+  await expect(isabela).toHaveAttribute("fill", "#dc5324");
 });
 
 test("comparison preset and selection limits follow the shareable URL", async ({ page, workspace }) => {
@@ -213,7 +274,7 @@ test("three LGUs move from comparison through case evidence to a persisted two-a
     .getByRole("link", { name: "Open Case Workspace" }).click();
   await expect(page).toHaveURL(/\/case\?id=/);
   await expect(page.getByRole("heading", { name: "Cebu City", exact: true })).toBeVisible();
-  await page.getByRole("heading", { name: "Detailed Fiscal Figures, Population & ARI Tables" }).click();
+  await page.getByText("Detailed Fiscal Figures, Population & ARI Tables").click();
   await expect(page.getByRole("heading", { name: "Population Context" })).toBeVisible();
   await expect(page.getByRole("region", { name: "At a glance insights" }).getByText(/residents · PSA 2024/i)).toBeVisible();
   await expect(page.getByRole("heading", { name: "ARI Fiscal Composition" })).toBeVisible();
@@ -225,7 +286,7 @@ test("three LGUs move from comparison through case evidence to a persisted two-a
   await expect(awards.getByRole("columnheader", { name: "Funding-source status" })).toBeVisible();
 
   await page.getByRole("navigation", { name: "Workspace" }).getByRole("link", { name: /^Hearing Agenda/ }).click();
-  await expect(page.getByText("Saved in this browser")).toBeVisible();
+  await expect(page.getByText("Saved on this device")).toBeVisible();
   const localTab = page.getByRole("tab", { name: "Local LDRRMF" });
   const nationalTab = page.getByRole("tab", { name: "National DPWH" });
   await expect(localTab).toHaveAttribute("aria-selected", "true");
@@ -326,7 +387,7 @@ test("three LGUs move from comparison through case evidence to a persisted two-a
   expect(entries.map(({ lguName }: { lguName: string }) => lguName)).toContain(promoted);
   expect(entries[0].notes).toBe(notes);
 
-  const formats = [["Markdown (.md)", ".md"], ["JSON data", ".json"], ["CSV spreadsheet", ".csv"]] as const;
+  const formats = [["Markdown (.md)", ".md"], ["JSON summary (read-only)", ".json"], ["CSV spreadsheet", ".csv"]] as const;
   async function downloadPacket(label: string, filename: string) {
     const moreFormats = page.getByRole("button", { name: "More formats" });
     await moreFormats.click();
@@ -367,7 +428,8 @@ test("three LGUs move from comparison through case evidence to a persisted two-a
   await expect(caseRow(promoted)).toBeFocused();
   await page.setViewportSize({ width: 1366, height: 768 });
 
-  await page.getByRole("link", { name: "Infrastructure Review", exact: true }).click();
+  await page.getByRole("link", { name: "Public Infrastructure", exact: true }).click();
+  await page.getByRole("link", { name: "DPWH Flood Control Review", exact: true }).click();
   const search = page.getByRole("searchbox", { name: "Search contracts" });
   await search.fill("22GP0062");
   await search.press("Enter");
@@ -420,6 +482,13 @@ test("three LGUs move from comparison through case evidence to a persisted two-a
   await page.getByRole("button", { name: "Defer", exact: true }).click();
   await expect(page.getByText("All cases are deferred.", { exact: false })).toBeVisible();
   await expect(page.getByRole("button", { name: "Review packet" })).toHaveCount(0);
+  const deferredDownload = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Editable packet JSON (.json)", exact: true }).click();
+  const draft = await deferredDownload;
+  expect(draft.suggestedFilename()).toBe("national-dpwh-review-packet-editable.json");
+  const editable = JSON.parse(await readFile((await draft.path())!, "utf8"));
+  expect(editable.nationalContracts).toEqual([expect.objectContaining({ contractId: "22GP0062", deferred: true })]);
+  await draft.delete();
   await page.getByRole("button", { name: "Restore to packet" }).click();
   await expect(page.getByRole("button", { name: "Review packet" })).toBeEnabled();
 });
@@ -478,10 +547,10 @@ test("hearing shortlist handles long and duplicate names, missing values and fai
   await editor.getByText("Analyst notes", { exact: true }).click();
   await notes.fill(note);
   await expect(page.getByRole("alert")).toContainText("Changes are unsaved");
-  await expect(page.getByText("Saved in this browser")).toHaveCount(0);
+  await expect(page.getByText("Saved on this device")).toHaveCount(0);
   await page.evaluate(() => { delete document.documentElement.dataset.failAgendaSave; });
   await page.getByRole("button", { name: "Retry save" }).click();
-  await expect(page.getByText("Saved in this browser")).toBeVisible();
+  await expect(page.getByText("Saved on this device")).toBeVisible();
   await page.reload();
   await filter.fill("Davao del Norte");
   await samal.click();

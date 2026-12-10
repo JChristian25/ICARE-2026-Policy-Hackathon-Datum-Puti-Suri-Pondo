@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import gsap from "gsap";
 import { useWorkspaceMotion } from "../lib/gsapMotion";
 import { useSlidingIndicator } from "../lib/useSlidingIndicator";
 import {
+  LayoutDashboard,
   CalendarDays,
+  FileSearch,
   GitCompareArrows,
   Database,
   FileText,
@@ -14,13 +16,15 @@ import {
   Map,
   Menu,
   ScanSearch,
+  Scale,
   Search,
   SlidersHorizontal,
-  Waves,
+  Building2,
   X,
 } from "lucide-react";
 import Spotlight from "../Spotlight";
 import { useHearingAgenda } from "../lib/agendaStore";
+import { useProcurementDrafts } from "../lib/procurementAgenda";
 import { plural } from "../lib/format";
 import { useLocationState } from "../lib/router";
 import { AuthorityTag } from "./ui/StatusBadge";
@@ -31,6 +35,7 @@ interface AppShellProps {
   path: string;
   onBrief?: boolean;
   onContract?: boolean;
+  onNationalBudgetCase?: boolean;
   motionReady?: boolean;
   routeKey?: string;
   children: ReactNode;
@@ -40,15 +45,18 @@ function NavLinks({
   path,
   caseActive,
   contractActive,
+  budgetCaseActive,
   onSelect,
 }: {
   path: string;
   caseActive: boolean;
   contractActive: boolean;
+  budgetCaseActive: boolean;
   onSelect?: () => void;
 }) {
-  const { localCases, nationalContracts } = useHearingAgenda();
-  const count = localCases.length + nationalContracts.length;
+  const { localCases, nationalContracts, nationalBudgetCases } = useHearingAgenda();
+  const procurementDrafts = useProcurementDrafts();
+  const count = localCases.length + nationalContracts.length + nationalBudgetCases.length + procurementDrafts.length;
   const countRef = useRef<HTMLSpanElement>(null);
   const mountedRef = useRef(false);
   const prevCountRef = useRef(count);
@@ -92,9 +100,11 @@ function NavLinks({
     return () => window.clearTimeout(timer);
   }, [count]);
   const workflow = [
-    { href: "/", title: "Decision Overview", icon: ScanSearch, active: path === "/" },
+    { href: "/decision-overview", title: "Decision Overview", icon: ScanSearch, active: path === "/decision-overview" },
+    { href: "/early-warnings", title: "Early Warnings", icon: FileSearch, active: path === "/early-warnings" },
     { href: "/explore", title: "Priority Explorer", icon: ListChecks, active: ["/explore", "/agenda"].includes(path) },
-    { href: "/infrastructure", title: "Infrastructure Review", icon: Waves, active: !contractActive && ["/infrastructure", "/flood-contracts"].includes(path) },
+    { href: "/infrastructure", title: "Public Infrastructure", icon: Building2, active: !contractActive && ["/infrastructure", "/flood-contracts"].includes(path) },
+    { href: "/national-budget", title: "National Budget", icon: Scale, active: !budgetCaseActive && path === "/national-budget" },
     { href: "/simulator", title: "Policy Simulator", icon: SlidersHorizontal, active: path === "/simulator" },
     { href: "/hearing-agenda", title: "Hearing Agenda", icon: CalendarDays, active: path === "/hearing-agenda", count },
   ];
@@ -105,22 +115,34 @@ function NavLinks({
   ];
   return (
     <>
+      <a href="/" className="sidebar-link" aria-current={path === "/" ? "page" : undefined} onClick={onSelect} lang="fil">
+        <LayoutDashboard size={16} aria-hidden="true" />
+        <span>Badyet para sa Bayan</span>
+      </a>
       <div className="sidebar-group">
         <span className="sidebar-group-label">Decision workflow</span>
         {workflow.map(({ href, title, icon: Icon, active, count }) => (
-          <a key={href} href={href} className="sidebar-link" aria-current={active ? "page" : undefined} onClick={onSelect}>
-            <Icon size={16} aria-hidden="true" />
-            <span>{title}</span>
-            {count !== undefined && count > 0 && (
-              <span
-                ref={countRef}
-                className="sidebar-count"
-                aria-label={`${count} agenda ${plural(count, "item")}`}
-              >
-                {count > 99 ? "99+" : count}
+          <Fragment key={href}>
+            <a href={href} className="sidebar-link" aria-current={active ? "page" : undefined} onClick={onSelect}>
+              <Icon size={16} aria-hidden="true" />
+              <span>{title}</span>
+              {count !== undefined && count > 0 && (
+                <span
+                  ref={countRef}
+                  className="sidebar-count"
+                  aria-label={`${count} agenda ${plural(count, "item")}`}
+                >
+                  {count > 99 ? "99+" : count}
+                </span>
+              )}
+            </a>
+            {href === "/national-budget" && budgetCaseActive && (
+              <span className="sidebar-link sidebar-link-nested" aria-current="page">
+                <FileText size={15} aria-hidden="true" />
+                <span>Budget Case <AuthorityTag authority="national">National Budget</AuthorityTag></span>
               </span>
             )}
-          </a>
+          </Fragment>
         ))}
         {path === "/compare" && (
           <span className="sidebar-link sidebar-link-nested" aria-current="page">
@@ -158,12 +180,14 @@ function SidebarNav({
   path,
   caseActive,
   contractActive,
+  budgetCaseActive,
   label,
   onSelect,
 }: {
   path: string;
   caseActive: boolean;
   contractActive: boolean;
+  budgetCaseActive: boolean;
   label: string;
   onSelect?: () => void;
 }) {
@@ -171,7 +195,7 @@ function SidebarNav({
   const indicatorRef = useSlidingIndicator(
     navRef,
     '.sidebar-link[aria-current="page"]',
-    [path, caseActive, contractActive],
+    [path, caseActive, contractActive, budgetCaseActive],
     { duration: 0.22 },
   );
 
@@ -191,6 +215,7 @@ function SidebarNav({
         path={path}
         caseActive={caseActive}
         contractActive={contractActive}
+        budgetCaseActive={budgetCaseActive}
         onSelect={onSelect}
       />
     </nav>
@@ -201,6 +226,7 @@ export function AppShell({
   path,
   onBrief,
   onContract = false,
+  onNationalBudgetCase = false,
   motionReady = true,
   routeKey = path,
   children,
@@ -219,6 +245,12 @@ export function AppShell({
     actionToast.dismiss();
   }, [routeKey]);
 
+  useEffect(() => {
+    const openSearch = () => setSearchOpen(true);
+    window.addEventListener("tatag:open-search", openSearch);
+    return () => window.removeEventListener("tatag:open-search", openSearch);
+  }, []);
+
   return (
     <div className="app-shell">
       <a className="skip" href="#workspace">
@@ -226,7 +258,7 @@ export function AppShell({
       </a>
 
       <aside className="sidebar brief-no-print">
-        <Tooltip content="Targeted Accountability, Transparency, and Administrative Governance for Local Disaster Funds">
+        <Tooltip content="Targeted Accountability, Transparency, and Administrative Governance for Public Funds">
           <a className="sidebar-brand" href="/">
             <span className="brand-mark" aria-hidden="true">
               <Landmark size={16} />
@@ -242,12 +274,12 @@ export function AppShell({
         <button
           type="button"
           className="spotlight-trigger"
-          aria-label="Search LGU (LDRRMF)…"
+          aria-label="Search LGUs"
           onClick={() => setSearchOpen(true)}
         >
           <span className="spotlight-trigger-inner">
             <Search size={14} aria-hidden="true" />
-            <span className="spotlight-trigger-text">Search LGU (LDRRMF)…</span>
+            <span className="spotlight-trigger-text">Search LGUs</span>
           </span>
           <kbd aria-hidden="true">⌘K</kbd>
         </button>
@@ -256,11 +288,12 @@ export function AppShell({
           path={path}
           caseActive={caseActive}
           contractActive={contractActive}
+          budgetCaseActive={onNationalBudgetCase}
           label="Workspace"
         />
 
         <div className="sidebar-footer">
-          Sources · BLGF, DBM &amp; BetterGov DPWH
+          Sources · BLGF, BetterGov DPWH, DBM COMPASS, NEP/GAA/SARO &amp; Open Budget extracts
         </div>
       </aside>
 
@@ -294,6 +327,7 @@ export function AppShell({
                   path={path}
                   caseActive={caseActive}
                   contractActive={contractActive}
+                  budgetCaseActive={onNationalBudgetCase}
                   label="Mobile navigation"
                   onSelect={() => setNavDrawerOpen(false)}
                 />
@@ -311,11 +345,11 @@ export function AppShell({
         <button
           type="button"
           className="mobile-search-btn"
-          aria-label="Search LGU (LDRRMF)…"
+          aria-label="Search LGUs"
           onClick={() => setSearchOpen(true)}
         >
           <Search size={15} aria-hidden="true" />
-          <span className="mobile-search-label">Search LGU (LDRRMF)…</span>
+          <span className="mobile-search-label">Search LGUs</span>
         </button>
       </header>
 
@@ -329,7 +363,7 @@ export function AppShell({
         <div className="page-container">
           {children}
           <footer className="app-footer brief-no-print">
-            Data sources: ICARE 2026 Policy Hackathon Open Data Repository (UP-NCPAG GRIT Labs) — BLGF LIFT &amp; eSRE, BetterGov.PH Flood Control (Aug 2025), and DPWH Contracts (Nov 2025). Budget Flow supplemental data: DBM COMPASS / LBM No. 92-B; boundaries © NAMRIA &amp; PSA via OCHA HDX (CC BY 3.0 IGO) and philippines-json-maps (MIT).
+            Data sources include BLGF LIFT &amp; eSRE, BetterGov.PH Flood Control (Aug 2025), and DPWH Contracts (Nov 2025) via the ICARE 2026 Policy Hackathon Open Data Repository (UP-NCPAG GRIT Labs). Budget sources include DBM COMPASS / LBM No. 92-B, DBM NEP/GAA/SARO, and Open Budget extracts. Boundaries © NAMRIA &amp; PSA via OCHA HDX (CC BY 3.0 IGO) and philippines-json-maps (MIT).
           </footer>
         </div>
       </main>

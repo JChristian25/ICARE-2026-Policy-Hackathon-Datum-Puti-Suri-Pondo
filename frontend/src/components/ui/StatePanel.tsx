@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { AlertCircle, SearchX } from "lucide-react";
 
 export function LoadingState({
   label = "Loading…",
@@ -25,7 +26,10 @@ export function ErrorState({
 }) {
   return (
     <div className="surface state-panel state-error" role="alert">
-      <p>{message}</p>
+      <div className="state-message-row">
+        <AlertCircle size={18} aria-hidden="true" />
+        <p>{message}</p>
+      </div>
       <div className="state-actions">
         {onRetry && (
           <button type="button" className="btn" onClick={onRetry}>
@@ -47,7 +51,10 @@ export function EmptyState({
 }) {
   return (
     <div className="surface state-panel">
-      <p className="muted">{message}</p>
+      <div className="state-message-row">
+        <SearchX size={18} aria-hidden="true" className="muted" />
+        <p className="muted">{message}</p>
+      </div>
       {action && <div className="state-actions">{action}</div>}
     </div>
   );

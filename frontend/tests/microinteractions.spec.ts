@@ -64,7 +64,7 @@ test("sliding active indicators track navigation, segmented controls, tabs, and 
   workspace,
 }) => {
   await page.setViewportSize({ width: 1366, height: 820 });
-  await page.goto(workspace);
+  await page.goto(workspace + "/decision-overview");
 
   const sidebarPill = page.locator('nav[aria-label="Workspace"] .sidebar-active-pill');
   await expect
@@ -93,7 +93,7 @@ test("sliding active indicators track navigation, segmented controls, tabs, and 
     .poll(async () => (await tabsPill.boundingBox())?.x ?? 0)
     .toBeGreaterThan(initialTabX + 40);
 
-  await page.getByRole("button", { name: "Search LGU (LDRRMF)…" }).click();
+  await page.getByRole("button", { name: "Search LGUs" }).click();
   const listbox = page.getByRole("listbox", { name: "Matching LGUs" });
   await expect(listbox.getByRole("option").first()).toBeVisible();
   const spotlightPill = listbox.locator(".spotlight-active-pill");
@@ -101,7 +101,7 @@ test("sliding active indicators track navigation, segmented controls, tabs, and 
     .poll(async () => (await spotlightPill.boundingBox())?.height ?? 0)
     .toBeGreaterThan(20);
   const initialSpotlightY = (await spotlightPill.boundingBox())!.y;
-  await page.getByRole("combobox", { name: "Search LGU (LDRRMF)…" }).press("ArrowDown");
+  await page.getByRole("combobox", { name: "Search LGUs" }).press("ArrowDown");
   await expect
     .poll(async () => (await spotlightPill.boundingBox())?.y ?? 0)
     .toBeGreaterThan(initialSpotlightY + 20);
@@ -116,7 +116,7 @@ test("Policy Simulator uses precision range sliders and rolling GSAP telemetry",
   await page.goto(workspace + "/simulator");
 
   const capacitySlider = page.locator("#sim-capacity");
-  await expect(capacitySlider).toHaveClass(/ui-range-slider/);
+  await expect(capacitySlider).toHaveClass(/ui-range-slider/, { timeout: 20_000 });
   const initialPct = await capacitySlider.evaluate((el) =>
     el.style.getPropertyValue("--range-pct").trim(),
   );
@@ -142,7 +142,7 @@ test("Policy Simulator uses precision range sliders and rolling GSAP telemetry",
     .getByRole("button", { name: "60%", exact: true })
     .click();
   await expect(page.locator(".sim-live-pill .sim-live-dot")).toBeVisible();
-  await expect(page.locator(".sim-live-pill")).toContainText("Observed snapshot");
+  await expect(page.locator(".sim-live-pill")).toContainText("Scenario results from reported filings");
   await expect
     .poll(async () => (await flaggedNum.textContent())?.trim())
     .not.toBe(baselineFlagged);
@@ -150,7 +150,7 @@ test("Policy Simulator uses precision range sliders and rolling GSAP telemetry",
   const simTabs = page.getByRole("tablist", { name: "Simulation modules" });
   const simTabsPill = simTabs.locator(".tabs-indicator");
   const initialSimTabX = (await simTabsPill.boundingBox())!.x;
-  await simTabs.getByRole("tab", { name: "Utilization Recovery What-If" }).click();
+  await simTabs.getByRole("tab", { name: "Utilization What-If" }).click();
   await expect
     .poll(async () => (await simTabsPill.boundingBox())?.x ?? 0)
     .toBeGreaterThan(initialSimTabX + 40);
@@ -172,7 +172,7 @@ test("docket-building toast, sidebar count badge, and Hearing Agenda View Transi
   page.on("pageerror", (err) => pageErrors.push(err));
 
   await page.setViewportSize({ width: 1366, height: 820 });
-  await page.goto(workspace);
+  await page.goto(workspace + "/decision-overview");
 
   const rows = page.locator(".overview-leads > li");
   await expect(rows).toHaveCount(5);
@@ -261,6 +261,6 @@ test("Priority Explorer cutoff sweep and Simulator updates remain intact under r
     .getByRole("group", { name: "Spending cutoff presets" })
     .getByRole("button", { name: "60%", exact: true })
     .click();
-  await expect(page.locator(".sim-live-pill")).toContainText("Observed snapshot");
+  await expect(page.locator(".sim-live-pill")).toContainText("Scenario results from reported filings");
   await expect(flaggedNum).not.toHaveText("213");
 });

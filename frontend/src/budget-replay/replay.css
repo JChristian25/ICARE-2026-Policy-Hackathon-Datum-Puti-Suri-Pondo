@@ -28,6 +28,21 @@
   gap: var(--space-3);
 }
 
+.replay-entity > .metric-strip {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (max-width: 480px) {
+  .replay-entity > .metric-strip {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .replay-entity > .metric-strip > div + div {
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--border-subtle);
+  }
+}
+
 .replay-workspace,
 .replay-picker,
 .replay-summary {
@@ -69,6 +84,7 @@
 }
 
 .replay-search {
+  display: block;
   position: relative;
   min-width: 0;
 }

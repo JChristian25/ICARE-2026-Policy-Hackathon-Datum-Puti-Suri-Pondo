@@ -9,6 +9,7 @@ import {
 import * as Dialog from "@radix-ui/react-dialog";
 import { ArrowUpRight, Search, X } from "lucide-react";
 import { caseHref, navigate } from "./lib/router";
+import { formatPct } from "./lib/format";
 import { useSlidingIndicator } from "./lib/useSlidingIndicator";
 import { ScreeningBadge } from "./components/ui/StatusBadge";
 
@@ -179,11 +180,11 @@ export default function Spotlight({
           <button
             type="button"
             className="spotlight-trigger brief-no-print"
-            aria-label="Search LGU (LDRRMF)…"
+            aria-label="Search LGUs"
           >
             <span className="spotlight-trigger-inner">
               <Search size={14} aria-hidden="true" />
-              <span className="spotlight-trigger-text">Search LGU (LDRRMF)…</span>
+              <span className="spotlight-trigger-text">Search LGUs</span>
             </span>
             <kbd aria-hidden="true">⌘K</kbd>
           </button>
@@ -223,12 +224,12 @@ export default function Spotlight({
               type="search"
               className="spotlight-input"
               role="combobox"
-              aria-label="Search LGU (LDRRMF)…"
+              aria-label="Search LGUs"
               aria-autocomplete="list"
               aria-expanded={open}
               aria-controls={listId}
               aria-activedescendant={items[active] ? optionId(active) : undefined}
-              placeholder="Search LGU (LDRRMF)…"
+              placeholder="Search by LGU name, province, or region…"
               value={query}
               onChange={(e) => {
                 setResult(null);
@@ -244,7 +245,7 @@ export default function Spotlight({
             <span>
               {query.trim()
                 ? `Matches in FY${year - 1}–FY${year}`
-                : `Highest FY${year} program gaps meeting review rule`}
+                : `Top FY${year} LGUs needing document review`}
             </span>
             <span>{items.length} shown</span>
           </div>
@@ -258,9 +259,24 @@ export default function Spotlight({
                 Searching filings…
               </p>
             ) : items.length === 0 ? (
-              <p className="spotlight-empty">
-                No LGUs in FY{year - 1}–FY{year} match “{query.trim()}”.
-              </p>
+              <div className="spotlight-empty-wrap">
+                <p className="spotlight-empty">
+                  No LGUs in FY{year - 1}–FY{year} match “{query.trim()}”.
+                </p>
+                {query.trim() && (
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    onClick={() => {
+                      setResult(null);
+                      setQuery("");
+                      inputRef.current?.focus();
+                    }}
+                  >
+                    Clear search
+                  </button>
+                )}
+              </div>
             ) : null}
             <div
               ref={listboxRef}
@@ -304,6 +320,11 @@ export default function Spotlight({
                       </span>
                     </div>
                     <div className="spotlight-item-meta">
+                      {(item["Earlier %"] != null || item["Latest %"] != null) && (
+                        <span className="spotlight-util">
+                          {formatPct(item["Earlier %"])} → {formatPct(item["Latest %"])}
+                        </span>
+                      )}
                       <ScreeningBadge result={item.Result} flags={item["Statutory flags"]} />
                       <span className="spotlight-gap">
                         {item["Program gap (PHP)"] == null

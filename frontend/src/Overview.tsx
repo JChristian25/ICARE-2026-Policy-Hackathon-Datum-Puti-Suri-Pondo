@@ -1,7 +1,18 @@
 import { useEffect, useState } from "react";
 import { LineChart } from "@mui/x-charts/LineChart";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, Info } from "lucide-react";
+import {
+  ArrowRight,
+  Award,
+  ClipboardCheck,
+  FileText,
+  HelpCircle,
+  Info,
+  Mountain,
+  Search,
+  TrendingUp,
+} from "lucide-react";
+import { OverviewEvidence } from "./OverviewEvidence";
 import { Button } from "./components/ui/button";
 import { CaseActions } from "./components/ui/CaseActions";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "./components/ui/Collapsible";
@@ -13,13 +24,39 @@ import { Tabs, TabsList, TabsPanel, TabsTab } from "./components/ui/Tabs";
 import { Tooltip } from "./components/ui/Tooltip";
 import { UtilMeter } from "./components/ui/UtilMeter";
 import { useHearingAgenda } from "./lib/agendaStore";
+import { useProcurementDrafts } from "./lib/procurementAgenda";
 import { fetchJson, queryClient, queryKeys } from "./lib/api";
 import { formatCompactPhp, formatCountLabel, formatInt, formatPct, formatPerResident, formatPopulation } from "./lib/format";
-import { caseHref, compareHref, exploreHref, navigate, useLocationState } from "./lib/router";
+import { caseHref, compareHref, exploreHref, fiscalContextHref, navigate, useLocationState } from "./lib/router";
 import type { ExploreResponse, ExploreRow, PrioritizationBasis } from "./lib/types";
 import "./overview.css";
 
 type Basis = "gap_php" | "gap_ari" | "gap_per_resident";
+type ProgressMode = "highest_utilization" | "biggest_improvement";
+type ProgressLguFilter = "all" | "City" | "Province" | "Municipality";
+
+interface ProgressRow {
+  case_id: string;
+  "LGU NAME": string;
+  PROVINCE: string;
+  REGION: string;
+  "LGU TYPE": string;
+  "Earlier %": number;
+  "Latest %": number;
+  delta_pp: number;
+  "Program appropriation (PHP)": number | null;
+  "Program expenditure (PHP)": number | null;
+  exact_100: boolean;
+}
+
+interface ProgressLeaders {
+  highest_utilization: Record<ProgressLguFilter, ProgressRow[]>;
+  biggest_improvement: Record<ProgressLguFilter, ProgressRow[]>;
+  sustained_count: number;
+  improved_count: number;
+  over_100_excluded_count: number;
+  coverage_note: string;
+}
 
 const bases: { id: Basis; label: string; sort: PrioritizationBasis; description: string }[] = [
   {
@@ -54,6 +91,7 @@ interface Report {
   scenario_gap: number | null;
   rates?: { flagged_of_assessable_pct: number | null; unable_of_observed_pct: number | null };
   top_cases_by_basis?: Partial<Record<Basis, ExploreRow[]>>;
+  progress_leaders?: ProgressLeaders;
   regions: { region: string; assessable: number; meets: number; share: number | null }[];
   sharp_declines_count?: number;
   sharp_declines_gap?: number;
@@ -74,6 +112,14 @@ interface Report {
   }[];
   trend: { year: number; period: string; meets: number; assessable: number; unable: number; gap: number }[];
   changes: Pick<ExploreRow, "case_id" | "LGU NAME" | "PROVINCE" | "Earlier %" | "Latest %">[];
+  hazard_summary?: {
+    available: boolean;
+    covered_flagged: number;
+    high_exposure_flagged: number;
+    very_high_exposure_flagged: number;
+    high_exposure_gap_php: number;
+    source?: { label: string; url: string } | null;
+  };
 }
 
 interface ContinuityResponse {
@@ -119,6 +165,30 @@ function useOverview(year: number, threshold: number, enabled = true) {
 }
 
 export default function Overview() {
+  const { localCases, nationalContracts, nationalBudgetCases } = useHearingAgenda();
+  const procurementDrafts = useProcurementDrafts();
+  const agendaCount = localCases.length + nationalContracts.length + nationalBudgetCases.length + procurementDrafts.length;
+
+  return (
+    <div className="overview">
+      <PageHeader
+        title="Decision Overview"
+        subtitle="Review national budgets, agency spending, public projects, and local disaster funds."
+        actions={
+          <Button asChild>
+            <a href="/hearing-agenda">
+              <ClipboardCheck aria-hidden="true" /> Hearing Agenda{agendaCount > 0 ? ` (${agendaCount})` : ""}
+            </a>
+          </Button>
+        }
+      />
+      <OverviewEvidence />
+      <LocalDisasterFunds />
+    </div>
+  );
+}
+
+function LocalDisasterFunds() {
   const { search } = useLocationState();
   const requestedYear = Number(new URLSearchParams(search).get("year"));
   const year = years.includes(requestedYear) ? requestedYear : 2024;
@@ -145,22 +215,30 @@ export default function Overview() {
   const leads = ranked ?? fallback.data?.rows;
 
   return (
-    <div className="overview">
-      <PageHeader
-        title="Decision Overview"
-        subtitle={<strong>Where to focus the next policy review</strong>}
-        actions={
-          <>
-            <label className="field">
-              Review period
-              <select value={year} onChange={(event) => navigate(`/?year=${event.target.value}`)}>
-                {(data?.years ?? years).map((value) => <option key={value} value={value}>{period(value)}</option>)}
-              </select>
-            </label>
-            <Button asChild><a href={exploreHref({ year })}>Open Priority Explorer <ArrowRight aria-hidden="true" /></a></Button>
-          </>
-        }
-      />
+    <section className="overview-local" id="lgu-disaster-funds" aria-labelledby="overview-local-title">
+      <header className="overview-section-heading">
+        <div>
+          <h2 id="overview-local-title">Local disaster funds (LDRRMF)</h2>
+          <p className="muted">Compare adjacent years of BLGF filings for the Local Disaster Risk Reduction and Management Fund.</p>
+        </div>
+        <div className="page-header-actions brief-no-print">
+          <label className="field">
+            Review period
+            <select value={year} onChange={(event) => navigate(`/decision-overview?year=${event.target.value}`)}>
+              {(data?.years ?? years).map((value) => <option key={value} value={value}>{period(value)}</option>)}
+            </select>
+          </label>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => window.dispatchEvent(new CustomEvent("tatag:open-search"))}
+          >
+            <Search size={14} aria-hidden="true" /> Find an LGU
+          </Button>
+          <Button asChild><a href={exploreHref({ year })}>Open Priority Explorer <ArrowRight aria-hidden="true" /></a></Button>
+        </div>
+      </header>
+
       {report.isPending && <LoadingState label="Loading the published screening baseline…" />}
       {report.isError && <ErrorState message={report.error.message} onRetry={() => void report.refetch()} />}
       {data && (
@@ -171,10 +249,35 @@ export default function Overview() {
             { label: "Assessable LGUs", value: formatInt(data.assessable), detail: "LGUs with two usable years of financial filings" },
             { label: "Unable to assess", value: formatInt(data.unable), detail: `Missing or incomplete filings (${formatPct(data.rates?.unable_of_observed_pct ?? share(data.unable, data.assessable + data.unable))} of observed)` },
           ]} />
+          <div className="overview-basis-bar">
+            {data.hazard_summary?.available ? (
+              <p className="overview-note overview-hazard-note">
+                <Mountain size={14} aria-hidden="true" />
+                <span>
+                  <strong>{formatCompactPhp(data.hazard_summary.high_exposure_gap_php)}</strong> reported gap across{" "}
+                  {formatInt(data.hazard_summary.high_exposure_flagged)} recurring cases with ≥10% area in moderate or high flood zones.{" "}
+                  <a href={fiscalContextHref({ year, layer: "ldrrmf", map_metric: "hazard_flood_high_med_pct" })}>Open NOAH hazard map</a>
+                </span>
+              </p>
+            ) : <span />}
+            <div className="overview-basis-actions brief-no-print">
+              <a className="overview-basis-link" href="/data-methods?tab=methods">
+                <FileText size={13} aria-hidden="true" /> View filing basis
+              </a>
+              <button
+                type="button"
+                className="overview-basis-link"
+                onClick={() => document.getElementById("overview-signals")?.scrollIntoView({ behavior: "smooth" })}
+              >
+                <HelpCircle size={13} aria-hidden="true" /> How we flag cases
+              </button>
+            </div>
+          </div>
+
           <section className="overview-section" aria-labelledby="priority-leads">
             <div className="overview-section-heading">
               <div>
-                <h2 id="priority-leads">Priority leads</h2>
+                <h3 id="priority-leads">Priority leads</h3>
                 <p className="muted">Focus the next review on LGUs that reported spending less than half (50%) of their program budget in both years.</p>
               </div>
               {compareIds.length > 1 && (
@@ -251,13 +354,145 @@ export default function Overview() {
             )}
           </section>
 
+          {data.progress_leaders && (
+            <LguProgressSection leaders={data.progress_leaders} year={year} />
+          )}
+
           <div className="overview-bottom">
             <RegionalConcentration data={data} />
             <EvidenceSignals data={data} />
           </div>
         </>
       )}
-    </div>
+    </section>
+  );
+}
+
+const lguFilterLabels: { id: ProgressLguFilter; label: string }[] = [
+  { id: "all", label: "All LGUs" },
+  { id: "City", label: "Cities" },
+  { id: "Province", label: "Provinces" },
+  { id: "Municipality", label: "Municipalities" },
+];
+
+function LguProgressSection({ leaders, year }: { leaders: ProgressLeaders; year: number }) {
+  const [mode, setMode] = useState<ProgressMode>("highest_utilization");
+  const [lguFilter, setLguFilter] = useState<ProgressLguFilter>("all");
+  const rows = leaders[mode][lguFilter] ?? [];
+  const cohortCount = mode === "highest_utilization" ? leaders.sustained_count : leaders.improved_count;
+  const cohortCaption = mode === "highest_utilization"
+    ? `${formatInt(cohortCount)} LGUs ≥50% in both years`
+    : `${formatInt(cohortCount)} LGUs rebounded to ≥50%`;
+
+  return (
+    <section className="overview-section overview-progress" aria-labelledby="lgu-progress">
+      <div className="overview-section-heading">
+        <div>
+          <div className="overview-progress-title-row">
+            <h3 id="lgu-progress">LGU Spending &amp; Progress</h3>
+            <span className="authority-pill">Public view · BLGF filings</span>
+          </div>
+          <p className="muted">
+            See LGUs reporting high sustained disaster-fund spending or the largest year-over-year rebounds.
+          </p>
+        </div>
+        <span className="badge badge-ok">{cohortCaption}</span>
+      </div>
+
+      <div className="overview-progress-controls brief-no-print">
+        <SegmentedControl activeKey={mode} role="group" aria-label="Progress ranking mode">
+          <button
+            type="button"
+            aria-pressed={mode === "highest_utilization"}
+            onClick={() => setMode("highest_utilization")}
+            style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+          >
+            <Award size={14} aria-hidden="true" /> Highest reported utilization
+          </button>
+          <button
+            type="button"
+            aria-pressed={mode === "biggest_improvement"}
+            onClick={() => setMode("biggest_improvement")}
+            style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+          >
+            <TrendingUp size={14} aria-hidden="true" /> Biggest improvement
+          </button>
+        </SegmentedControl>
+
+        <div className="overview-type-pills" role="group" aria-label="Filter by LGU type">
+          {lguFilterLabels.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className="overview-type-pill"
+              aria-pressed={lguFilter === item.id}
+              onClick={() => setLguFilter(item.id)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {rows.length > 0 ? (
+        <ol className="overview-progress-list">
+          {rows.slice(0, 6).map((row, index) => (
+            <li key={row.case_id}>
+              <div className="lead-head">
+                <span className="lead-rank" aria-label={`Rank ${index + 1}`}>{index + 1}</span>
+                <div className="progress-jurisdiction">
+                  <strong>{row["LGU NAME"]}</strong>
+                  <small>{row.PROVINCE} · {row["LGU TYPE"]}</small>
+                  {row.exact_100 && (
+                    <span className="badge badge-neutral" style={{ marginTop: 4 }}>
+                      Exact 100% · verify disbursement
+                    </span>
+                  )}
+                </div>
+              </div>
+              <div className="lead-utilization">
+                <span aria-label="Earlier to latest utilization">
+                  {formatPct(row["Earlier %"])} → {formatPct(row["Latest %"])}
+                </span>
+                <UtilMeter pct={row["Latest %"]} />
+              </div>
+              <div className="lead-gap">
+                <small>Reported spent (FY{year})</small>
+                <strong>{formatCompactPhp(row["Program expenditure (PHP)"])}</strong>
+              </div>
+              <div className="lead-norm">
+                <small>YoY change</small>
+                <span className={row.delta_pp > 0 ? "badge badge-ok" : "badge badge-neutral"}>
+                  {row.delta_pp >= 0 ? "+" : ""}{row.delta_pp.toFixed(1)} pp
+                </span>
+              </div>
+              <div className="case-quick-actions">
+                <Button asChild variant="outline" size="xs">
+                  <a href={caseHref(row.case_id)}>
+                    View filing <ArrowRight size={12} aria-hidden="true" />
+                  </a>
+                </Button>
+              </div>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <EmptyState message="No LGUs match this spending progress filter in the selected period." />
+      )}
+
+      <div className="overview-progress-foot">
+        <p className="overview-note overview-progress-caveat">
+          <Info size={14} aria-hidden="true" />
+          <span>{leaders.coverage_note}</span>
+        </p>
+        <a
+          className="overview-more brief-no-print"
+          href={exploreHref({ year, result: "Assessable", sort: "Latest %" })}
+        >
+          Explore all assessable LGUs <ArrowRight size={14} aria-hidden="true" />
+        </a>
+      </div>
+    </section>
   );
 }
 
@@ -266,8 +501,8 @@ function RegionalConcentration({ data }: { data: Report }) {
   const maximum = Math.max(1, ...data.regions.map((region) => region.share ?? 0));
   return (
     <section className="overview-section" aria-labelledby="regional-concentration">
-      <h2 id="regional-concentration">Regional review concentration</h2>
-      <p className="overview-note">Share of assessable LGUs meeting the published rule.</p>
+      <h3 id="regional-concentration">Regional review concentration</h3>
+      <p className="overview-note">Share of assessable LGUs needing document review.</p>
       {data.regions.length === 0 && <EmptyState message="No regional counts are available for this period." />}
       <ol className="overview-regions">
         {(expanded ? data.regions : data.regions.slice(0, 8)).map((region) => (
@@ -294,7 +529,7 @@ function EvidenceSignals({ data }: { data: Report }) {
     <section className="overview-section overview-signals" aria-labelledby="overview-signals">
       <div className="overview-signals-head">
         <div>
-          <h2 id="overview-signals">Thresholds &amp; review signals</h2>
+          <h3 id="overview-signals">How we flag cases &amp; review signals</h3>
           <p className="overview-note">Screening flags highlight where to verify records; they are not findings of fault.</p>
         </div>
       </div>

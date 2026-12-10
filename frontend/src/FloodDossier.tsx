@@ -3,10 +3,15 @@ import { useQuery } from "@tanstack/react-query";
 import { BarChart } from "@mui/x-charts/BarChart";
 import { PieChart } from "@mui/x-charts/PieChart";
 import {
+  AlertCircle,
   ArrowLeft,
+  ArrowUpRight,
+  CheckSquare,
   ChevronLeft,
   ChevronRight,
+  FileSignature,
   Info,
+  Mountain,
   Printer,
   Plus,
 } from "lucide-react";
@@ -17,11 +22,13 @@ import { PageHeader } from "./components/ui/PageHeader";
 import { AuthorityTag, UnavailableTag } from "./components/ui/StatusBadge";
 import { SourceCitationPill } from "./components/ui/SourceCitationPill";
 import { Tooltip } from "./components/ui/Tooltip";
+import { ProjectImagery } from "./ProjectImagery";
 import { agendaStore, useHearingAgenda } from "./lib/agendaStore";
-import { fetchJson, queryClient, queryKeys } from "./lib/api";
+import { fetchJson, HttpError, queryClient, queryKeys } from "./lib/api";
 import { formatInt, formatPct, formatPhp } from "./lib/format";
+import type { ProjectPhotoSummary } from "./lib/projectImagery";
 import { hearingAgendaHref, infrastructureHref, lastFloodDocketHref, useLocationState } from "./lib/router";
-import type { CrossSourceContext, StructuredPrompt } from "./lib/types";
+import type { ContractHazardSiting, CrossSourceContext, StructuredPrompt } from "./lib/types";
 import "./brief.css";
 import "./flood-contracts.css";
 
@@ -102,6 +109,8 @@ export interface ContractDossierData extends ContractAvailability {
     contract_cost: number | null;
   }[];
   cross_source_context?: CrossSourceContext | null;
+  hazard_siting?: ContractHazardSiting | null;
+  photo_summary?: ProjectPhotoSummary | null;
   structured_questions: StructuredPrompt[];
   structured_requests: StructuredPrompt[];
   review_questions: string[];
@@ -314,18 +323,92 @@ function SnapshotComparison({ contract, context }: {
   );
 }
 
+function hazardLevelLabel(level?: number | null) {
+  if (level === 3) return "High (Var=3)";
+  if (level === 2) return "Medium (Var=2)";
+  if (level === 1) return "Low (Var=1)";
+  if (level === 0) return "Outside mapped polygons";
+  return "Unavailable";
+}
+
+function sitingBadgeClass(sitingClass: string) {
+  if (sitingClass === "Inside High/Med Flood Zone" || sitingClass === "Inside Low Flood Zone") return "badge badge-ok";
+  if (sitingClass === "Within 250m of Flood Zone" || sitingClass === "250m–500m from Flood Zone") return "badge badge-info";
+  if (sitingClass === "Outside 500m of Mapped Flood Zone") return "badge badge-warn";
+  return "badge badge-neutral";
+}
+
+function HazardSitingPanel({ siting }: { siting: ContractHazardSiting }) {
+  return (
+    <section className="brief-evidence-section brief-no-print" aria-label="Project NOAH flood siting context">
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+        <h2 style={{ margin: 0, display: "inline-flex", alignItems: "center", gap: 6 }}>
+          <Mountain size={17} aria-hidden="true" /> Project NOAH Flood Siting Context
+        </h2>
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
+          <span className={sitingBadgeClass(siting.siting_class)}>{siting.siting_class}</span>
+          {siting.noah_portal_url && (
+            <a className="btn btn-sm" href={siting.noah_portal_url} target="_blank" rel="noreferrer">
+              UP NOAH Studio <ArrowUpRight size={13} aria-hidden="true" />
+            </a>
+          )}
+        </div>
+      </div>
+      <p style={{ marginTop: 8 }}>{siting.note}</p>
+      {siting.status === "available" && (
+        <dl className="brief-population-metrics">
+          <div>
+            <dt>Exact GPS point (100-yr Flood)</dt>
+            <dd>{hazardLevelLabel(siting.flood_100yr_exact_level)}</dd>
+          </div>
+          <div>
+            <dt>Within 250m buffer</dt>
+            <dd>
+              {hazardLevelLabel(siting.flood_100yr_buf250_level)}
+              {siting.nearest_flood_m != null ? ` · Nearest: ${formatInt(Math.round(siting.nearest_flood_m))}m` : ""}
+            </dd>
+          </div>
+          <div>
+            <dt>Storm Surge SSA4 (&gt;5m)</dt>
+            <dd>
+              {siting.storm_surge_ssa4_exact_level == null
+                ? "Inland / not mapped in SSA4"
+                : siting.storm_surge_ssa4_exact_level > 0
+                  ? hazardLevelLabel(siting.storm_surge_ssa4_exact_level)
+                  : siting.storm_surge_ssa4_buf250_level && siting.storm_surge_ssa4_buf250_level > 0
+                    ? `Within 250m (${hazardLevelLabel(siting.storm_surge_ssa4_buf250_level)})`
+                    : "Outside mapped SSA4"}
+            </dd>
+          </div>
+        </dl>
+      )}
+      {siting.source && (
+        <div style={{ marginTop: 8 }}>
+          <SourceCitationPill
+            label="Source: UP NOAH (ODC-ODbL)"
+            content={`${siting.source.label} — Spatial cross-check uses published DPWH WGS84 coordinates against 100-year flood and SSA4 polygons; verify site stationing against engineering plans.`}
+          />
+        </div>
+      )}
+    </section>
+  );
+}
+
 function ContractDossier({
   contractId,
   thresholdDays,
+  catalog,
 }: {
   contractId: string;
   thresholdDays: number;
+  catalog: string | null;
 }) {
   const { data: dossier, error, refetch } = useQuery({
     queryKey: queryKeys.floodDossier(contractId, thresholdDays),
     queryFn: ({ signal }) => fetchJson<ContractDossierData>(
       `/api/flood-contracts/${encodeURIComponent(contractId)}?threshold_days=${thresholdDays}`, signal,
     ),
+    retry: (failureCount, error) => !(error instanceof HttpError && error.status === 404) && failureCount < 1,
   }, queryClient);
   const { nationalContracts } = useHearingAgenda();
   const inPacket = nationalContracts.some((item) => item.contractId === contractId);
@@ -335,12 +418,17 @@ function ContractDossier({
     document.title = `${dossier.contract.contract_id} · Contract Evidence — TATAG-PONDO`;
   }, [dossier]);
 
-  const backHref = lastFloodDocketHref();
+  const backHref = catalog === null ? lastFloodDocketHref() : `/infrastructure${catalog ? `?${catalog}` : ""}`;
+  const backLabel = catalog === null ? "Back to DPWH Flood Control Review" : "Back to Public Infrastructure";
   const back = (
     <a href={backHref} className="brief-back">
-      <ArrowLeft size={15} aria-hidden="true" /> Back to Infrastructure Review
+      <ArrowLeft size={15} aria-hidden="true" /> {backLabel}
     </a>
   );
+
+  if (!dossier && error instanceof HttpError && error.status === 404) {
+    return <PortfolioImagery contractId={contractId} backHref={backHref} backLabel={backLabel} />;
+  }
 
   if (error) {
     return (
@@ -374,7 +462,7 @@ function ContractDossier({
     { label: "Award / ABC finding", records: priceFlagged ? dossier.requested_records.slice(scheduleFlagged ? 2 : 0) : [] },
   ];
   const neighborHref = (id: string) => infrastructureHref({
-    contract: id, threshold_days: thresholdDays === 90 ? undefined : thresholdDays,
+    contract: id, threshold_days: thresholdDays === 90 ? undefined : thresholdDays, catalog: catalog ?? undefined,
   });
 
   return (
@@ -536,12 +624,24 @@ function ContractDossier({
 
         <div className="surface flood-glance-card">
           <span className="flood-glance-label">Payment &amp; disbursement</span>
-          <strong className="flood-glance-value">Unavailable</strong>
+          <strong className="flood-glance-value flood-payment-flag">
+            <AlertCircle size={15} aria-hidden="true" />
+            <span>{payment.label}</span>
+          </strong>
           <span className="flood-glance-sub">
             DPWH paid amount is ₱0 across snapshot; verify primary disbursements
           </span>
         </div>
       </section>
+
+      <ProjectImagery
+        contractId={contract.contract_id}
+        latitude={contract.has_valid_coords_dpwh ? contract.latitude : null}
+        longitude={contract.has_valid_coords_dpwh ? contract.longitude : null}
+        startDate={schedule.start_date}
+        actualDate={schedule.actual_date}
+        photos={dossier.photo_summary}
+      />
 
       {(() => {
         const startMs = schedule.start_date ? Date.parse(schedule.start_date) : NaN;
@@ -594,8 +694,9 @@ function ContractDossier({
               ) : (
                 <p className="muted" style={{ fontSize: 13 }}>Complete start/target/actual dates unavailable.</p>
               )}
-              <p className="flood-chart-note">
-                Variance is measured against the original target date; confirm approved extensions or suspension orders.
+              <p className="flood-card-check">
+                <CheckSquare size={14} aria-hidden="true" />
+                <span>Next check: confirm approved time extension or suspension order</span>
               </p>
             </div>
 
@@ -623,6 +724,10 @@ function ContractDossier({
               ) : (
                 <p className="muted" style={{ fontSize: 13 }}>ABC or contract cost unavailable.</p>
               )}
+              <p className="flood-card-check">
+                <FileSignature size={14} aria-hidden="true" />
+                <span>Next check: confirm signed award or variation order</span>
+              </p>
             </div>
 
             <div className="surface flood-chart-card">
@@ -716,10 +821,15 @@ function ContractDossier({
           {generalReview && dossier.review_questions.map((question) => (
             <p key={question} className="flood-general-review brief-print-only">{question}</p>
           ))}
+          <p className="flood-dossier-payment"><strong>{payment.label}.</strong> {payment.detail}</p>
         </section>
 
         {dossier.cross_source_context && (
           <SnapshotComparison contract={contract} context={dossier.cross_source_context} />
+        )}
+
+        {dossier.hazard_siting && (
+          <HazardSitingPanel siting={dossier.hazard_siting} />
         )}
 
         {price.above_abc_note && (
@@ -800,33 +910,28 @@ function ContractDossier({
 
         <section className="brief-evidence-section flood-citations">
           <h2>Citations &amp; Methodological Caveats</h2>
-          <div className="brief-no-print" style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 8 }}>
-            <SourceCitationPill
-              label="Sources: BetterGov & DPWH"
-              content={
+          <details className="flood-citations-disclosure brief-no-print">
+            <summary>Sources (BetterGov &amp; DPWH) and screening caveats</summary>
+            <div className="flood-citations-body">
+              <div>
+                <h3>Source records</h3>
+                <ul className="flood-records-list">
+                  {dossier.citations.map((source) => <li key={source}>{source}</li>)}
+                  <li>ICARE 2026 Policy Hackathon Open Data Repository (UP-NCPAG GRIT Labs) / BetterGov.PH &amp; DPWH.</li>
+                </ul>
+              </div>
+              {dossier.caveats.filter((caveat) => !caveat.startsWith(payment.label)).length > 0 && (
                 <div>
-                  {dossier.citations.map((source) => (
-                    <div key={source}>{source}</div>
-                  ))}
-                  <div>ICARE 2026 Policy Hackathon Open Data Repository (UP-NCPAG GRIT Labs) / BetterGov.PH &amp; DPWH.</div>
-                </div>
-              }
-            />
-            {dossier.caveats.filter((caveat) => !caveat.startsWith(payment.label)).length > 0 && (
-              <SourceCitationPill
-                label="Methodological caveats"
-                content={
-                  <div>
+                  <h3>Methodological caveats</h3>
+                  <ul className="flood-records-list">
                     {dossier.caveats
                       .filter((caveat) => !caveat.startsWith(payment.label))
-                      .map((caveat) => (
-                        <div key={caveat}>{caveat}</div>
-                      ))}
-                  </div>
-                }
-              />
-            )}
-          </div>
+                      .map((caveat) => <li key={caveat}>{caveat}</li>)}
+                  </ul>
+                </div>
+              )}
+            </div>
+          </details>
           <div className="brief-provenance brief-print-only">
             <div className="brief-sources">
               {dossier.citations.map((source) => <p key={source}>{source}</p>)}
@@ -842,16 +947,79 @@ function ContractDossier({
   );
 }
 
+interface PortfolioImageryProject {
+  contract_id: string;
+  description: string | null;
+  fiscal_year: number | null;
+  status: string | null;
+  region: string | null;
+  province_norm: string | null;
+  deo_name: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  start_date: string | null;
+  actual_date: string | null;
+  photo_summary: ProjectPhotoSummary | null;
+}
+
+function PortfolioImagery({ contractId, backHref, backLabel = "Back to DPWH portfolio" }: {
+  contractId: string;
+  backHref: string;
+  backLabel?: string;
+}) {
+  const { data: project, error, refetch } = useQuery({
+    queryKey: ["dpwh-portfolio-imagery", contractId],
+    queryFn: ({ signal }) => fetchJson<PortfolioImageryProject>(
+      `/api/flood-contracts/${encodeURIComponent(contractId)}/imagery`, signal,
+    ),
+  }, queryClient);
+
+  useEffect(() => {
+    if (project) document.title = `${project.contract_id} · Project Imagery — TATAG-PONDO`;
+  }, [project]);
+
+  return (
+    <article className="case-brief flood-dossier-page">
+      <div className="brief-tools">
+        <a href={backHref} className="brief-back">
+          <ArrowLeft size={15} aria-hidden="true" /> {backLabel}
+        </a>
+      </div>
+      {error ? <ErrorState message={error.message} onRetry={() => void refetch()} /> : project ? (
+        <>
+          <PageHeader
+            title={project.description ?? project.contract_id}
+            badge={project.status && <span className="badge badge-neutral">{project.status}</span>}
+            subtitle={[project.contract_id, project.fiscal_year && `FY${project.fiscal_year}`, project.deo_name, project.province_norm, project.region].filter(Boolean).join(" · ")}
+          />
+          <ProjectImagery
+            contractId={project.contract_id}
+            latitude={project.latitude}
+            longitude={project.longitude}
+            startDate={project.start_date}
+            actualDate={project.actual_date}
+            photos={project.photo_summary}
+          />
+        </>
+      ) : <LoadingState label="Loading DPWH project imagery…" />}
+    </article>
+  );
+}
+
 export default function FloodDossier({ contractId }: { contractId: string }) {
   const { search } = useLocationState();
-  const thresholdDays = Number(
-    new URLSearchParams(search).get("threshold_days") || 90,
-  );
+  const params = new URLSearchParams(search);
+  if (params.get("view") === "active") {
+    params.delete("contract");
+    return <PortfolioImagery key={contractId} contractId={contractId} backHref={`/flood-contracts?${params}`} />;
+  }
+  const thresholdDays = Number(params.get("threshold_days") || 90);
   return (
     <ContractDossier
       key={`${contractId}:${thresholdDays}`}
       contractId={contractId}
       thresholdDays={thresholdDays}
+      catalog={params.get("catalog")}
     />
   );
 }

@@ -1,6 +1,22 @@
 import type { ReactNode } from "react";
+import { CheckCircle2, FileWarning, HelpCircle } from "lucide-react";
 
 type BadgeValue = string | number | null | undefined;
+
+export function displayScreeningResult(result: BadgeValue, threshold?: number): string {
+  if (result === "Meets review rule") {
+    return threshold && threshold !== 50
+      ? `Needs review (<${threshold}%)`
+      : "Needs document review";
+  }
+  if (result === "Does not meet review rule") {
+    return threshold && threshold !== 50
+      ? `At/above ${threshold}% cutoff`
+      : "Reached 50% cutoff";
+  }
+  if (result === "Unable to assess") return "Unable to assess";
+  return String(result ?? "N/A");
+}
 
 export function AuthorityTag({ children, authority = "local" }: {
   children: ReactNode;
@@ -43,9 +59,20 @@ export function ScreeningBadge({
   result: BadgeValue;
   flags?: BadgeValue;
 }) {
+  const label = displayScreeningResult(result);
+  const overExp = String(flags ?? "").includes("Over-expenditure");
+  const icon = result === "Meets review rule" ? (
+    <FileWarning size={12} aria-hidden="true" />
+  ) : result === "Does not meet review rule" && !overExp ? (
+    <CheckCircle2 size={12} aria-hidden="true" />
+  ) : result === "Unable to assess" ? (
+    <HelpCircle size={12} aria-hidden="true" />
+  ) : null;
+
   return (
     <span className={screeningBadgeClass(result, flags)}>
-      {result ?? "N/A"}
+      {icon}
+      <span>{label}</span>
     </span>
   );
 }

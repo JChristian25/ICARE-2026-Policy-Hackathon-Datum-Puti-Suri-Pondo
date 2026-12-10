@@ -23,14 +23,17 @@ import {
 import { LguPicker } from "./CompareWorkspace";
 import type { ContractDossierData } from "./FloodDossier";
 import { actionToast } from "./components/ui/ActionToast";
+import { BudgetEvidenceTable } from "./components/ui/BudgetEvidenceTable";
 import { Button } from "./components/ui/button";
 import { PageHeader } from "./components/ui/PageHeader";
 import { ErrorState } from "./components/ui/StatePanel";
 import { agendaStore, useAgendaSaveStatus, useHearingAgenda } from "./lib/agendaStore";
-import type { AgendaCaseItem, HearingAgendaState, InfrastructureAgendaItem } from "./lib/agendaStore";
+import type { AgendaCaseItem, HearingAgendaState, InfrastructureAgendaItem, NationalBudgetAgendaItem } from "./lib/agendaStore";
 import { fetchJson, queryClient, queryKeys } from "./lib/api";
 import { formatCompactPhp, formatPct, formatPhp, formatPopulation, plural } from "./lib/format";
-import { caseHref, contractHref, navigate, useLocationState } from "./lib/router";
+import { findLguProjectCrossCheck } from "./lib/lguProjectCrossCheck";
+import type { BudgetStageRecord, NationalBudgetCaseDetail, NationalBudgetCaseSummary, NationalBudgetCasesResponse, SourceCitation } from "./lib/nationalBudgetTypes";
+import { caseHref, contractHref, nationalBudgetCaseHref, nationalBudgetHref, navigate, useLocationState } from "./lib/router";
 import { useSlidingIndicator } from "./lib/useSlidingIndicator";
 import type { ExploreRow, FiscalComposition, PopulationContext, StructuredPrompt } from "./lib/types";
 import "./hearing-agenda.css";
@@ -79,6 +82,7 @@ type CaseDocument = {
   questions: string[];
   requests: string[];
   notes: string;
+  stages?: BudgetStageRecord[];
 };
 type HearingDocument = {
   authority: string;
@@ -88,12 +92,53 @@ type HearingDocument = {
   caveat: string;
   cases: CaseDocument[];
 };
-type Authority = "local" | "national";
+type Authority = "local" | "national" | "budget";
 
 const localAuthority = "Local LDRRMF Hearing Agenda";
 const nationalAuthority = "National DPWH Review Packet";
+const budgetAuthority = "Congressional & Executive Budget Oversight Packet";
+const authorityTitles = { local: localAuthority, national: nationalAuthority, budget: budgetAuthority };
+const authorities = ["local", "national", "budget"] as const;
 const localCaveat = "Low reported utilization and filing exceptions are screening signals for documentary verification. They do not establish legal noncompliance, misuse of funds, or wrongdoing.";
 const nationalCaveat = "Schedule and award signals support documentary verification under DPWH and Project Monitoring Committee (PMC) authority. Payment data unavailable. Contract costs are recorded award amounts. These signals do not establish wrongdoing.";
+const budgetCaveat = "Budget stage shifts, shared appropriations, and multi-project allotment orders establish documentary questions for Congress, DBM, and implementing agencies. They do not establish legal noncompliance or payment status without the cited schedules, SARO annexes, and disbursement ledgers.";
+
+function budgetIdentity(item: NationalBudgetAgendaItem) {
+  const office = [item.departmentName || item.departmentCode, item.agencyName || item.agencyCode].filter(Boolean).join(" / ");
+  return `FY${item.fiscalYear} · ${office || "Unknown office"} · FPAP ${item.programCode || "Unknown"}`;
+}
+
+function citationText(citation: SourceCitation) {
+  return [citation.document_title, citation.issuer, citation.section, citation.page_or_table, citation.url].filter(Boolean).join(" · ");
+}
+
+function budgetCaseInput(detail: NationalBudgetCaseDetail): Parameters<typeof agendaStore.addNationalBudgetCase>[0] {
+  const sourceCitations = [...detail.stages, ...detail.legal_events].flatMap((record) => record.citations);
+  return {
+    caseId: detail.case_id,
+    scopedKey: detail.scoped_key,
+    fiscalYear: detail.fiscal_year,
+    projectTitle: detail.project_title,
+    departmentCode: detail.department_code,
+    departmentName: detail.department_name,
+    agencyCode: detail.agency_code,
+    agencyName: detail.agency_name,
+    programCode: detail.program_code,
+    headlineSignal: detail.headline_signal,
+    empoweredOffice: detail.empowered_office,
+    earliestPublicDate: detail.earliest_public_date,
+    verificationTier: detail.verification_tier,
+    proposedAmount: detail.proposed_amount,
+    enactedAmount: detail.enacted_programmed_amount,
+    allotmentAmount: detail.verified_allotment_amount,
+    paymentAmount: detail.payment_evidence_amount,
+    stages: detail.stages,
+    sources: [...new Set(sourceCitations.map(({ url }) => url).filter(Boolean))],
+    sourceCitations,
+    recommendedQuestions: detail.structured_questions,
+    recommendedRequests: detail.structured_requests,
+  };
+}
 
 function briefOptions(id: string) {
   return {
@@ -103,7 +148,7 @@ function briefOptions(id: string) {
   };
 }
 
-function briefFields(brief: BriefResponse) {
+function briefFields(brief: BriefResponse, savedRequests?: StructuredPrompt[]) {
   const row = brief.row;
   const population = brief.population_context;
   const populationYear = population?.reference_year ?? row.population_year ?? null;
@@ -111,8 +156,12 @@ function briefFields(brief: BriefResponse) {
   const figure = brief.figures?.find((item) => item.FY === brief.year && item.Component === "70% LDRRMF");
   const recommendedQuestions = brief.structured_questions ?? (brief.question
     ? [{ id: "q_work_plan", category: "Work plan", text: brief.question }] : []);
-  const recommendedRequests = brief.structured_requests ?? (brief.records
+  const filingRequests = brief.structured_requests ?? savedRequests ?? (brief.records
     ? [{ id: "r_aip_wfp", category: "Documentary verification", text: brief.records }] : []);
+  const projectRequests = findLguProjectCrossCheck(row, brief.year)?.hearingRequests ?? [];
+  const recommendedRequests = [...filingRequests, ...projectRequests.filter((request) =>
+    !filingRequests.some((existing) => existing.id === request.id),
+  )];
   return {
     summaryFinding: brief.summary_finding,
     statutoryFlags: brief.statutory_flags,
@@ -153,7 +202,7 @@ function keepSelectedPrompts(next: StructuredPrompt[], previous: StructuredPromp
 }
 
 function hydrateCase(item: LocalCase, brief: BriefResponse) {
-  const fields = briefFields(brief);
+  const fields = briefFields(brief, item.recommendedRequests);
   const patch: Partial<LocalCase> = {
     ...fields,
     population: fields.population ?? item.population,
@@ -165,7 +214,7 @@ function hydrateCase(item: LocalCase, brief: BriefResponse) {
       item.selectedQuestionIds,
     ),
     recommendedRequests: keepSelectedPrompts(
-      brief.structured_requests ?? item.recommendedRequests ?? fields.recommendedRequests,
+      fields.recommendedRequests,
       item.recommendedRequests,
       item.selectedRequestIds,
     ),
@@ -259,23 +308,88 @@ function nationalDocument(item: InfrastructureAgendaItem): CaseDocument {
   };
 }
 
+function budgetDocument(item: NationalBudgetAgendaItem): CaseDocument {
+  return {
+    id: item.caseId,
+    title: item.projectTitle,
+    context: budgetIdentity(item),
+    evidence: [
+      [
+        "Department / Agency code",
+        [item.departmentCode && `Dept ${item.departmentCode}`, item.agencyCode && `Agency ${item.agencyCode}`]
+          .filter(Boolean)
+          .join(" · ") || "Unavailable",
+      ],
+      ["PREXC FPAP ID", item.programCode || "Unavailable"],
+      ["Empowered office", item.empoweredOffice || "Unknown"],
+      ["Earliest verified public date", item.earliestPublicDate || "Unknown"],
+      ["Summary", item.headlineSignal],
+    ],
+    stages: item.stages,
+    sources: item.sources,
+    questions: selectedPrompts(item.recommendedQuestions, item.selectedQuestionIds, item.customQuestions),
+    requests: selectedPrompts(item.recommendedRequests, item.selectedRequestIds, item.customRequests),
+    notes: item.notes,
+  };
+}
+
 function createDocument(state: HearingAgendaState, authority: Authority): HearingDocument {
   const local = authority === "local";
-  const activeLocal = state.localCases.filter((item) => !item.deferred);
-  const activeNational = state.nationalContracts.filter((item) => !item.deferred);
+  const packetAuthority = authorityTitles[authority];
+  const governingAuthority = {
+    local: "RA 10121 §21 · Local Disaster Risk Reduction and Management Council (LDRRMC)",
+    national: "DPWH GAA · Project Monitoring Committee (PMC)",
+    budget: "Congress · Department of Budget and Management (DBM) · Implementing agencies",
+  };
+  const scope = {
+    local: state.openingNote,
+    national: "Review the shortlisted national DPWH contracts and their documentary requirements.",
+    budget: "Review the shortlisted budget traces and identify the records needed to reconcile their stages.",
+  };
+  const caveats = { local: localCaveat, national: nationalCaveat, budget: budgetCaveat };
+  const cases = authority === "budget"
+    ? state.nationalBudgetCases.filter((item) => !item.deferred).map(budgetDocument)
+    : local
+      ? state.localCases.filter((item) => !item.deferred).map(localDocument)
+      : state.nationalContracts.filter((item) => !item.deferred).map(nationalDocument);
   return {
-    authority: local ? localAuthority : nationalAuthority,
-    title: local ? state.meetingTitle : nationalAuthority,
+    authority: packetAuthority,
+    title: local ? state.meetingTitle : packetAuthority,
     metadata: [
-      ["Governing authority", local ? "RA 10121 §21 · Local Disaster Risk Reduction and Management Council (LDRRMC)" : "DPWH GAA · Project Monitoring Committee (PMC)"],
+      ["Governing authority", governingAuthority[authority]],
       ...(local ? [["Chair / Convening Office", state.chairOffice] as EvidenceRow] : []),
       ["Target Date", state.meetingDate],
       ["Prepared By", state.preparedBy],
     ],
-    scope: local ? state.openingNote : "Review the shortlisted national DPWH contracts and their documentary requirements.",
-    caveat: local ? localCaveat : nationalCaveat,
-    cases: local ? activeLocal.map(localDocument) : activeNational.map(nationalDocument),
+    scope: scope[authority],
+    caveat: caveats[authority],
+    cases,
   };
+}
+
+function stageEvidence(stages: BudgetStageRecord[] = []): EvidenceRow[] {
+  return stages.map((stage) => {
+    const amount = stage.amount;
+    const exactAmount = amount.status === "unknown" ? "Unknown"
+      : amount.status === "not_applicable" ? "Not applicable"
+        : formatPhp(amount.centavos == null ? null : amount.centavos / 100, "Unknown");
+    return [`FY${stage.fiscal_year} ${stage.stage_label}`, [
+      exactAmount,
+      amount.status === "modeled" && "Modeled",
+      amount.display_override !== exactAmount && amount.display_override,
+      amount.reason,
+      amount.unit_note,
+      stage.scope_type.replaceAll("_", " "),
+      stage.scope_note,
+      stage.instrument_ref,
+      stage.document_date && `Document dated ${stage.document_date}`,
+      stage.first_verified_public_date && `First verified public date ${stage.first_verified_public_date}`,
+      stage.empowered_office,
+      stage.what_it_proves,
+      stage.what_remains_unknown && `Open issue · ${stage.what_remains_unknown}`,
+      ...stage.citations.map(citationText),
+    ].filter(Boolean).join(" · ")];
+  });
 }
 
 function markdown(document: HearingDocument) {
@@ -290,6 +404,7 @@ function markdown(document: HearingDocument) {
       `## ${index + 1}. ${item.title}`, item.context,
       "### Evidence and sources",
       agendaEvidence(document, item).map(([label, value]) => `- **${label}** — ${value}`).join("\n"),
+      ...(item.stages?.length ? ["### Budget stage evidence", stageEvidence(item.stages).map(([label, value]) => `- **${label}** — ${value}`).join("\n")] : []),
       list(item.sources.length ? item.sources : ["Source citations unavailable."]),
       ...(item.questions.length ? ["### Hearing questions", list(item.questions)] : []),
       ...(item.requests.length ? ["### Document requests", list(item.requests)] : []),
@@ -308,7 +423,7 @@ function csv(document: HearingDocument) {
       document.metadata.find(([label]) => label === "Target Date")?.[1] ?? "",
       document.metadata.find(([label]) => label === "Prepared By")?.[1] ?? "",
       document.scope, String(index + 1), item.id, item.title, item.context,
-      item.evidence.map(([label, value]) => `${label} — ${value}`).join("\n"),
+      [...item.evidence, ...stageEvidence(item.stages)].map(([label, value]) => `${label} — ${value}`).join("\n"),
       item.sources.join("\n"), document.caveat, item.questions.join("\n"), item.requests.join("\n"), item.notes,
     ]),
   ];
@@ -403,7 +518,11 @@ type PacketEntry = {
   title: string;
   context: string;
   order: number;
-} & ({ kind: "local"; item: LocalCase } | { kind: "national"; item: InfrastructureAgendaItem });
+} & (
+  | { kind: "local"; item: LocalCase }
+  | { kind: "national"; item: InfrastructureAgendaItem }
+  | { kind: "budget"; item: NationalBudgetAgendaItem }
+);
 
 type PromptDraft = { question: string; request: string };
 const emptyDraft: PromptDraft = { question: "", request: "" };
@@ -424,9 +543,14 @@ function CaseEditor({
   const { title, item, order } = entry;
   const local = entry.kind === "local";
   const national = entry.kind === "national" ? entry.item : undefined;
+  const lead = entry.kind === "budget" && entry.item.caseId.startsWith("lead:") ? entry.item : undefined;
   const contractId = national?.contractId ?? "";
   const threshold = national?.thresholdDays ?? 90;
-  const href = local ? caseHref(entry.item.caseId) : contractHref(entry.item.contractId, threshold);
+  const href = local ? caseHref(entry.item.caseId)
+    : entry.kind === "national" ? contractHref(entry.item.contractId, threshold)
+      : lead ? nationalBudgetHref({ view: "discovery", fiscal_year: lead.fiscalYear, department_code: lead.departmentCode, q: lead.programCode })
+        : nationalBudgetCaseHref(entry.item.caseId);
+  const evidenceLabel = local ? "View case evidence" : national ? "View contract evidence" : lead ? "Open budget lead" : "Open case brief";
   const followupCount = item.selectedQuestionIds.length + item.selectedRequestIds.length + item.customQuestions.length + item.customRequests.length;
   const [followupsOpen, setFollowupsOpen] = useState(() => followupCount > 0 || !!draft.question || !!draft.request);
   const [notesInitiallyOpen] = useState(() => !!item.notes);
@@ -453,15 +577,19 @@ function CaseEditor({
     questions: item.recommendedQuestions ?? [],
     requests: item.recommendedRequests ?? [],
   };
-  const finding = local ? entry.item.summaryFinding : entry.item.projectDescription;
+  const finding = local ? entry.item.summaryFinding
+    : entry.kind === "national" ? entry.item.projectDescription : entry.item.headlineSignal;
   const metrics = local ? [
     ["Reported program gap", formatCompactPhp(entry.item.programGapPhp)],
     ["Utilization", [formatPct(entry.item.earlierPct), formatPct(entry.item.latestPct)].join(" → ")],
     ["Gap / annual regular income", formatPct(entry.item.gapAriPct, 2)],
-  ] : [
+  ] : entry.kind === "national" ? [
     ["Contract cost", formatCompactPhp(entry.item.contractCostPhp)],
     ["Schedule variance", entry.item.maxVarianceDays == null ? "Unavailable" : `${entry.item.maxVarianceDays} ${plural(entry.item.maxVarianceDays, "day")}`],
     ["Award / approved budget", formatPct(entry.item.awardRatioPct, 2)],
+  ] : [
+    ["Empowered office", entry.item.empoweredOffice || "Unknown"],
+    ["Earliest verified public date", entry.item.earliestPublicDate || "Unknown"],
   ];
 
   function toggle(kind: "selectedQuestionIds" | "selectedRequestIds", promptId: string) {
@@ -478,7 +606,7 @@ function CaseEditor({
           {entry.kind === "local" && entry.item.lguType && <p>{entry.item.lguType}</p>}
           {entry.kind === "national" && entry.item.implementingOffice && <p>{entry.item.implementingOffice}</p>}
         </div>
-        <a className="hearing-evidence-link" href={href}>{local ? "View case evidence" : "View contract evidence"} <ArrowRight size={15} aria-hidden="true" /></a>
+        <a className="hearing-evidence-link" href={href}>{evidenceLabel} <ArrowRight size={15} aria-hidden="true" /></a>
       </header>
 
       <dl className="hearing-case-metrics">
@@ -563,19 +691,25 @@ function CaseEditor({
   );
 }
 
-function DocumentList({ title, items }: { title: string; items: string[] }) {
+function SourceReference({ source }: { source: string }) {
+  const match = /(https?:\/\/[^\s]+)/i.exec(source);
+  if (!match) return source;
+  return <>{source.slice(0, match.index)}<a className="print-url" href={match[0]} target="_blank" rel="noreferrer">{match[0]}</a>{source.slice(match.index + match[0].length)}</>;
+}
+
+function DocumentList({ title, items, sources = false }: { title: string; items: string[]; sources?: boolean }) {
   if (!items.length) return null;
   return (
     <section className="hearing-document-list">
       <h4>{title}</h4>
-      <ul>{items.map((item, index) => <li key={index}>{item}</li>)}</ul>
+      <ul>{items.map((item, index) => <li key={index}>{sources ? <SourceReference source={item} /> : item}</li>)}</ul>
     </section>
   );
 }
 
-function DocumentPreview({ document }: { document: HearingDocument }) {
+function DocumentPreview({ document, label = "Hearing document" }: { document: HearingDocument; label?: string }) {
   return (
-    <section className="hearing-document" aria-label="Hearing document">
+    <section className="hearing-document" aria-label={label}>
       <header>
         {document.title !== document.authority && <p>{document.authority}</p>}
         <h2>{document.title || document.authority}</h2>
@@ -589,20 +723,21 @@ function DocumentPreview({ document }: { document: HearingDocument }) {
       </header>
       {document.cases.length === 0 && <p>No active cases in this packet.</p>}
       {document.cases.map((item, index) => (
-        <article className="hearing-document-case" aria-label={item.title} key={item.id}>
+        <article className="hearing-document-case" data-budget-evidence={item.stages ? "true" : undefined} aria-label={item.title} key={`${item.id}:${index}`}>
           <header>
             <h3>{index + 1}. {item.title}</h3>
             <p>{item.context}</p>
           </header>
           <h4>Evidence and sources</h4>
-          <table aria-label={`${item.title} evidence`}>
+          <table className="hearing-document-facts" aria-label={`${item.title} evidence`}>
             <tbody>
               {agendaEvidence(document, item).map(([label, value], position) => (
                 <tr key={position}><th scope="row">{label}</th><td>{value}</td></tr>
               ))}
             </tbody>
           </table>
-          <DocumentList title="Source provenance" items={item.sources.length ? item.sources : ["Source citations unavailable."]} />
+          {item.stages && <BudgetEvidenceTable stages={item.stages} compact printable caption="Budget stage evidence" />}
+          <DocumentList title="Source provenance" items={item.sources.length ? item.sources : ["Source citations unavailable."]} sources={!!item.stages} />
           <DocumentList title="Hearing questions" items={item.questions} />
           <DocumentList title="Document requests" items={item.requests} />
           {item.notes && (
@@ -617,6 +752,63 @@ function DocumentPreview({ document }: { document: HearingDocument }) {
   );
 }
 
+function projectionRecord(raw: unknown): Record<string, unknown> {
+  return raw && typeof raw === "object" && !Array.isArray(raw) ? raw as Record<string, unknown> : {};
+}
+
+function projectionStages(raw: unknown): BudgetStageRecord[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const strings = (record: Record<string, unknown>, keys: string[]) => keys.every((key) => typeof record[key] === "string");
+  const nullableStrings = (record: Record<string, unknown>, keys: string[]) =>
+    keys.every((key) => record[key] == null || typeof record[key] === "string");
+  return raw.filter((value): value is BudgetStageRecord => {
+    const stage = projectionRecord(value);
+    const amount = projectionRecord(stage.amount);
+    return strings(stage, ["stage_id", "stage_label", "funding_class", "scope_type", "scope_note", "what_it_proves", "empowered_office", "verification_tier"]) &&
+      nullableStrings(stage, ["document_date", "first_verified_public_date", "instrument_ref", "what_remains_unknown"]) &&
+      Number.isSafeInteger(stage.fiscal_year) &&
+      typeof amount.status === "string" && (amount.centavos === null || Number.isSafeInteger(amount.centavos)) &&
+      nullableStrings(amount, ["display_override", "reason", "unit_note"]) &&
+      Array.isArray(stage.citations) && stage.citations.every((value) => {
+        const citation = projectionRecord(value);
+        return strings(citation, ["document_title", "issuer", "section", "page_or_table", "url"]) &&
+          nullableStrings(citation, ["document_date", "first_verified_public_date"]);
+      });
+  });
+}
+
+function readProjection(raw: Record<string, unknown>): HearingDocument {
+  const isString = (value: unknown): value is string => typeof value === "string";
+  const string = (value: unknown) => isString(value) ? value : "";
+  const list = (value: unknown) => Array.isArray(value) ? value.filter(isString) : [];
+  const rows = (value: unknown): EvidenceRow[] => Array.isArray(value)
+    ? value.filter((row): row is EvidenceRow => Array.isArray(row) && row.length === 2 && row.every(isString))
+    : [];
+  const cases = Array.isArray(raw.cases) ? raw.cases : [];
+  return {
+    authority: string(raw.authority),
+    title: string(raw.title),
+    metadata: rows(raw.metadata),
+    scope: string(raw.scope),
+    caveat: string(raw.caveat),
+    cases: cases.flatMap((value, index) => {
+      const item = projectionRecord(value);
+      if (!Object.keys(item).length) return [];
+      return [{
+        id: string(item.id) || String(index),
+        title: string(item.title) || string(item.id) || "Untitled case",
+        context: string(item.context),
+        evidence: rows(item.evidence),
+        sources: list(item.sources),
+        questions: list(item.questions),
+        requests: list(item.requests),
+        notes: string(item.notes),
+        stages: projectionStages(item.stages),
+      }];
+    }),
+  };
+}
+
 function packetEntries(state: HearingAgendaState, authority: Authority): PacketEntry[] {
   let order = 0;
   if (authority === "local") {
@@ -626,6 +818,16 @@ function packetEntries(state: HearingAgendaState, authority: Authority): PacketE
       item,
       title: item.lguName,
       context: [item.province, "FY" + (item.year - 1) + "–FY" + item.year].filter(Boolean).join(" · "),
+      order: item.deferred ? 0 : ++order,
+    }));
+  }
+  if (authority === "budget") {
+    return state.nationalBudgetCases.map((item) => ({
+      id: item.scopedKey || item.caseId,
+      kind: "budget",
+      item,
+      title: item.projectTitle,
+      context: budgetIdentity(item),
       order: item.deferred ? 0 : ++order,
     }));
   }
@@ -689,25 +891,30 @@ function SessionDetails({ state, local }: { state: HearingAgendaState; local: bo
             </label>
           </>
         )}
-        <p className="hearing-session-note hearing-muted">Target date and preparer are shared by both packets.</p>
+        <p className="hearing-session-note hearing-muted">Target date and preparer are shared by all packets.</p>
       </div>
     </details>
   );
 }
 
-function PacketReview({ document, basename, loadingEvidence, titleRef }: {
+function PacketReview({ document, basename, loadingEvidence, hasEditableCases, titleRef }: {
   document: HearingDocument;
   basename: string;
   loadingEvidence: boolean;
+  hasEditableCases: boolean;
   titleRef: Ref<HTMLHeadingElement>;
 }) {
   const [formatsOpen, setFormatsOpen] = useState(false);
-  const formats = [
-    { label: "Markdown (.md)", extension: "md", type: "text/markdown;charset=utf-8", serialize: markdown },
-    { label: "CSV spreadsheet", extension: "csv", type: "text/csv;charset=utf-8", serialize: csv },
-    { label: "JSON data", extension: "json", type: "application/json", serialize: (packet: HearingDocument) => JSON.stringify(packet, null, 2) },
-  ];
   const canExport = document.cases.length > 0 && !loadingEvidence;
+  const canExportEditable = hasEditableCases && !loadingEvidence;
+  const formats = [
+    { label: "Editable packet JSON (.json)", suffix: "-editable.json", type: "application/json", enabled: canExportEditable,
+      serialize: (packet: HearingDocument) => JSON.stringify(agendaStore.exportEditablePacket(packet), null, 2) },
+    { label: "JSON summary (read-only)", suffix: ".json", type: "application/json", enabled: canExport,
+      serialize: (packet: HearingDocument) => JSON.stringify(packet, null, 2) },
+    { label: "Markdown (.md)", suffix: ".md", type: "text/markdown;charset=utf-8", enabled: canExport, serialize: markdown },
+    { label: "CSV spreadsheet", suffix: ".csv", type: "text/csv;charset=utf-8", enabled: canExport, serialize: csv },
+  ];
 
   return (
     <section className="hearing-review" aria-labelledby="hearing-review-title">
@@ -716,7 +923,7 @@ function PacketReview({ document, basename, loadingEvidence, titleRef }: {
           <h2 id="hearing-review-title" ref={titleRef} tabIndex={-1}>Review packet</h2>
           <p>{document.authority} · {formatCount(document.cases.length)} included</p>
           {loadingEvidence && <p className="hearing-muted">Exports will be available when evidence finishes loading.</p>}
-          {document.cases.length === 0 && <p className="hearing-muted">Add or restore a case in the shortlist to export this packet.</p>}
+          {document.cases.length === 0 && <p className="hearing-muted">Restore or add a case to print the packet or export a summary.</p>}
         </div>
         <div className="hearing-review-actions">
           <Button disabled={!canExport} onClick={() => window.print()}>
@@ -724,18 +931,19 @@ function PacketReview({ document, basename, loadingEvidence, titleRef }: {
           </Button>
           <Popover.Root open={formatsOpen} onOpenChange={setFormatsOpen}>
             <Popover.Trigger asChild>
-              <Button variant="outline" disabled={!canExport}>
+              <Button variant="outline" disabled={!canExportEditable}>
                 More formats <ChevronDown aria-hidden="true" />
               </Button>
             </Popover.Trigger>
             <Popover.Portal>
               <Popover.Content className="hearing-formats" aria-label="Download formats" align="end" sideOffset={6}>
-                {formats.map(({ label, extension, type, serialize }) => (
-                  <Button variant="ghost" key={extension} onClick={() => {
-                    downloadFile(basename + "." + extension, type, serialize(document));
+                {formats.map(({ label, suffix, type, enabled, serialize }) => (
+                  <Button variant="ghost" key={suffix} disabled={!enabled} onClick={() => {
+                    const filename = basename + suffix;
+                    downloadFile(filename, type, serialize(document));
                     setFormatsOpen(false);
                     actionToast.show({
-                      message: `Downloaded ${basename}.${extension}`,
+                      message: `Downloaded ${filename}`,
                       tone: "ok",
                     });
                   }}>
@@ -791,8 +999,10 @@ function HearingAgendaWorkspace() {
   const state = useHearingAgenda();
   const saveStatus = useAgendaSaveStatus();
   const { search: locationSearch } = useLocationState();
-  const authority: Authority = new URLSearchParams(locationSearch).get("packet") === "national" ? "national" : "local";
+  const packetParam = new URLSearchParams(locationSearch).get("packet");
+  const authority: Authority = packetParam === "national" || packetParam === "budget" ? packetParam : "local";
   const local = authority === "local";
+  const budget = authority === "budget";
   const [mode, setMode] = useState<"edit" | "review">("edit");
   const [printing, setPrinting] = useState(false);
   const [selection, setSelection] = useState<Partial<Record<Authority, string>>>({});
@@ -800,13 +1010,29 @@ function HearingAgendaWorkspace() {
   const [searches, setSearches] = useState<Partial<Record<Authority, string>>>({});
   const [drafts, setDrafts] = useState<Partial<Record<Authority, Record<string, PromptDraft>>>>({});
   const [addingLocal, setAddingLocal] = useState(false);
+  const [budgetPickerOpen, setBudgetPickerOpen] = useState(false);
+  const [addingBudgetId, setAddingBudgetId] = useState<string>();
+  const [failedBudgetAdd, setFailedBudgetAdd] = useState<NationalBudgetCaseSummary>();
   const [pending, setPending] = useState(false);
   const [failedAdd, setFailedAdd] = useState<{ row: ExploreRow; message: string }>();
   const [confirmClear, setConfirmClear] = useState(false);
   const [removal, setRemoval] = useState<{ title: string; restore: () => void }>();
   const [syncingDocket, setSyncingDocket] = useState(false);
   const [syncedDocketId, setSyncedDocketId] = useState<string | null>(null);
+  const [importStatus, setImportStatus] = useState("");
+  const [legacyPreview, setLegacyPreview] = useState<{ document: HearingDocument; warnings: string[] }>();
   const importInputRef = useRef<HTMLInputElement>(null);
+  const importButton = useRef<HTMLButtonElement>(null);
+  const budgetCases = useQuery({
+    queryKey: queryKeys.nationalBudgetList(""),
+    queryFn: ({ signal }) => fetchJson<NationalBudgetCasesResponse>("/api/national-budget/cases", signal),
+    enabled: budget,
+  }, queryClient);
+  const shortlistedBudgetKeys = new Set(state.nationalBudgetCases.map((item) => item.scopedKey || item.caseId));
+  const availableBudgetCases = budgetCases.data?.cases.filter((item) =>
+    item.verification_tier !== "derived_lead" &&
+    !shortlistedBudgetKeys.has(item.scoped_key) && !shortlistedBudgetKeys.has(item.case_id),
+  ) ?? [];
   const docketStatusQuery = useQuery({
     queryKey: ["dockets-status"],
     queryFn: ({ signal }) => fetchJson<{ enabled: boolean; auth_required: boolean; storage: string }>("/api/dockets/status", signal),
@@ -825,7 +1051,7 @@ function HearingAgendaWorkspace() {
     [authority],
     { observeAttributes: true, bottomBar: true, duration: 0.22 },
   );
-  const nextFocus = useRef<"case" | "shortlist" | "review" | "reviewButton" | "picker" | "undo" | null>(null);
+  const nextFocus = useRef<"case" | "shortlist" | "review" | "reviewButton" | "picker" | "undo" | "import" | null>(null);
 
   const entries = packetEntries(state, authority);
   const included = entries.filter((entry) => entry.order > 0);
@@ -862,6 +1088,7 @@ function HearingAgendaWorkspace() {
       reviewButton: reviewButton.current,
       picker: addSearch.current,
       undo: undoButton.current,
+      import: importButton.current,
     };
     if (request) {
       nextFocus.current = null;
@@ -910,9 +1137,32 @@ function HearingAgendaWorkspace() {
     }
   }
 
+  async function quickAddBudget(summary: NationalBudgetCaseSummary) {
+    if (addingBudgetId) return;
+    const id = summary.case_id;
+    setAddingBudgetId(id);
+    setFailedBudgetAdd(undefined);
+    try {
+      const detail = await queryClient.fetchQuery({
+        queryKey: queryKeys.nationalBudgetCase(id),
+        queryFn: ({ signal }) => fetchJson<NationalBudgetCaseDetail>(`/api/national-budget/cases/${encodeURIComponent(id)}`, signal),
+      });
+      const item = budgetCaseInput(detail);
+      const added = agendaStore.addNationalBudgetCase(item);
+      setSelection((previous) => ({ ...previous, budget: item.scopedKey || item.caseId }));
+      setSearches((previous) => ({ ...previous, budget: "" }));
+      if (new URLSearchParams(window.location.search).get("packet") === "budget") nextFocus.current = "shortlist";
+      actionToast.show({ message: `${added ? "Added" : "Already shortlisted"} · ${item.projectTitle}`, tone: "ok" });
+    } catch {
+      setFailedBudgetAdd(summary);
+    } finally {
+      setAddingBudgetId(undefined);
+    }
+  }
+
   function switchAuthority(value: string) {
     const params = new URLSearchParams(locationSearch);
-    if (value === "national") params.set("packet", "national");
+    if (value === "national" || value === "budget") params.set("packet", value);
     else params.delete("packet");
     setCompactEditor(false);
     setConfirmClear(false);
@@ -946,11 +1196,14 @@ function HearingAgendaWorkspace() {
     const index = entries.indexOf(entry);
     const restore = entry.kind === "local"
       ? () => agendaStore.restoreLocalCase(entry.item, index)
-      : () => agendaStore.restoreNationalContract(entry.item, index);
+      : entry.kind === "budget"
+        ? () => agendaStore.restoreNationalBudgetCase(entry.item, index)
+        : () => agendaStore.restoreNationalContract(entry.item, index);
     actionToast.dismiss();
     nextFocus.current = "undo";
     runViewTransition(() => {
       if (entry.kind === "local") agendaStore.removeLocalCase(entry.id);
+      else if (entry.kind === "budget") agendaStore.removeNationalBudgetCase(entry.id);
       else agendaStore.removeNationalContract(entry.id);
       setRemoval({ title: entry.title, restore });
       setCompactEditor(false);
@@ -959,6 +1212,7 @@ function HearingAgendaWorkspace() {
 
   function clearPacket() {
     if (local) agendaStore.clearLocalCases();
+    else if (budget) agendaStore.clearNationalBudgetCases();
     else agendaStore.clearNationalContracts();
     setDrafts((previous) => ({ ...previous, [authority]: undefined }));
     setSearches((previous) => ({ ...previous, [authority]: "" }));
@@ -1002,16 +1256,20 @@ function HearingAgendaWorkspace() {
     );
   }
 
-  const loadingEvidence = local && (pending || missing.some((item, index) => !item.deferred && briefs[index].isPending));
+  const loadingEvidence = (budget && !!addingBudgetId) || (local && (pending || missing.some((item, index) => !item.deferred && briefs[index].isPending)));
   const addAction = local
     ? <Button variant={entries.length ? "outline" : "default"} aria-expanded={addingLocal} aria-controls="hearing-add-lgus" onClick={() => {
         if (!addingLocal) nextFocus.current = "picker";
         setAddingLocal(!addingLocal);
       }}><Plus aria-hidden="true" /> Add LGUs</Button>
-    : <Button asChild variant={entries.length ? "outline" : "default"}><a href="/infrastructure"><Plus aria-hidden="true" /> Add contracts</a></Button>;
+    : budget
+      ? <Button variant={entries.length ? "outline" : "default"} aria-expanded={budgetPickerOpen} aria-controls="hearing-add-budget" onClick={() => setBudgetPickerOpen(!budgetPickerOpen)}>
+        <Plus aria-hidden="true" /> Add budget cases
+      </Button>
+      : <Button asChild variant={entries.length ? "outline" : "default"}><a href="/flood-contracts"><Plus aria-hidden="true" /> Add contracts</a></Button>;
 
   const packet = mode === "review" || printing ? createDocument(state, authority) : null;
-  const basename = local ? "local-ldrrmf-hearing-agenda" : "national-dpwh-review-packet";
+  const basename = local ? "local-ldrrmf-hearing-agenda" : budget ? "national-budget-oversight-packet" : "national-dpwh-review-packet";
 
   async function syncServerDocket() {
     setSyncingDocket(true);
@@ -1022,7 +1280,7 @@ function HearingAgendaWorkspace() {
         body: JSON.stringify({
           docket_id: syncedDocketId || undefined,
           authority,
-          title: local ? state.meetingTitle : nationalAuthority,
+          title: local ? state.meetingTitle : budget ? budgetAuthority : nationalAuthority,
           chair_office: state.chairOffice,
           meeting_date: state.meetingDate,
           prepared_by: state.preparedBy,
@@ -1030,6 +1288,7 @@ function HearingAgendaWorkspace() {
           payload: {
             localCases: state.localCases,
             nationalContracts: state.nationalContracts,
+            nationalBudgetCases: state.nationalBudgetCases,
           },
         }),
       });
@@ -1048,15 +1307,29 @@ function HearingAgendaWorkspace() {
 
   async function handleImportJson(file: File | undefined) {
     if (!file) return;
+    setImportStatus("");
     try {
-      const text = await file.text();
-      const { localAdded, nationalAdded } = agendaStore.importPacket(text);
-      actionToast.show({
-        message: `Imported ${formatCount(localAdded)} local & ${formatCount(nationalAdded)} national items`,
-        tone: "ok",
-      });
-    } catch {
-      actionToast.show({ message: "Could not import JSON packet. Check file structure." });
+      const raw = await file.text();
+      const result = agendaStore.importPacket(raw);
+      const { localAdded, nationalAdded, budgetAdded } = result;
+      if (result.kind === "projection_only" && result.projectionDocument) {
+        setLegacyPreview({ document: readProjection(result.projectionDocument), warnings: result.warnings });
+      } else {
+        setLegacyPreview(undefined);
+        const counts = { local: localAdded, national: nationalAdded, budget: budgetAdded };
+        const affected = authorities.filter((value) => counts[value] > 0);
+        if (affected.length === 1 && affected[0] !== authority) {
+          nextFocus.current = "import";
+          switchAuthority(affected[0]);
+        }
+      }
+      const message = `Imported ${formatCount(localAdded)} local, ${formatCount(nationalAdded)} national DPWH, and ${formatCount(budgetAdded)} national budget cases.`;
+      setImportStatus(message);
+      actionToast.show({ message, tone: result.kind === "projection_only" ? "default" : "ok" });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Could not import JSON packet.";
+      setImportStatus(message);
+      actionToast.show({ message, tone: "warn" });
     }
   }
 
@@ -1065,18 +1338,39 @@ function HearingAgendaWorkspace() {
       <Tabs.Root value={authority} onValueChange={switchAuthority}>
         <div className="hearing-controls">
           <PageHeader
-            title={local ? localAuthority : nationalAuthority}
+            title={authorityTitles[authority]}
             subtitle={<>
               <span className="hearing-packet-count">{formatCount(included.length)} included</span>
               <span aria-hidden="true">·</span>
               <span>{formatCount(deferred.length)} deferred</span>
-              {saveStatus === "saved" && <span className="hearing-saved"><Check size={14} aria-hidden="true" /> Saved in this browser</span>}
+              {saveStatus === "saved" && <span className="hearing-saved badge badge-neutral"><Check size={13} aria-hidden="true" /> Saved on this device</span>}
             </>}
             actions={mode === "review"
               ? <Button variant="outline" onClick={editPacket}><ArrowLeft aria-hidden="true" /> Edit packet</Button>
-              : included.length > 0
-                ? <Button ref={reviewButton} onClick={showReview}>Review packet <ArrowRight aria-hidden="true" /></Button>
-                : undefined}
+              : <>
+                <Button asChild variant="outline"><a href="/hearing-agenda?packet=procurement&amp;scope=local">Procurement packets</a></Button>
+                <Button ref={importButton} variant="outline" onClick={() => importInputRef.current?.click()}>Import JSON</Button>
+                {included.length > 0 && <Button ref={reviewButton} onClick={showReview}>Review packet <ArrowRight aria-hidden="true" /></Button>}
+                {!included.length && deferred.length > 0 && (
+                  <Button variant="outline" disabled={loadingEvidence} onClick={() => {
+                    const filename = basename + "-editable.json";
+                    const payload = agendaStore.exportEditablePacket(createDocument(state, authority));
+                    downloadFile(filename, "application/json", JSON.stringify(payload, null, 2));
+                    actionToast.show({ message: `Downloaded ${filename}`, tone: "ok" });
+                  }}>Editable packet JSON (.json)</Button>
+                )}
+              </>}
+          />
+          <input
+            ref={importInputRef}
+            type="file"
+            accept="application/json,.json"
+            hidden
+            aria-label="Import hearing packet JSON"
+            onChange={(event) => {
+              void handleImportJson(event.currentTarget.files?.[0]);
+              event.currentTarget.value = "";
+            }}
           />
           <Button asChild variant="outline" className="brief-no-print">
             <a href="/hearing-agenda?packet=replay">Budget comparisons</a>
@@ -1094,7 +1388,86 @@ function HearingAgendaWorkspace() {
             />
             <Tabs.Trigger value="local">Local LDRRMF</Tabs.Trigger>
             <Tabs.Trigger value="national">National DPWH</Tabs.Trigger>
+            <Tabs.Trigger value="budget">National Budget</Tabs.Trigger>
           </Tabs.List>
+          <nav className="hearing-stepper" aria-label="Hearing packet progress">
+            <ol className="hearing-stepper-list">
+              {(() => {
+                const currentStep = mode === "review" ? 3 : selected ? 2 : 1;
+                return (
+                  <>
+                    <li>
+                      <button
+                        type="button"
+                        className="hearing-step-btn"
+                        data-active={currentStep === 1}
+                        data-done={currentStep > 1}
+                        aria-current={currentStep === 1 ? "step" : undefined}
+                        onClick={() => {
+                          if (mode === "review") editPacket();
+                          showShortlist();
+                        }}
+                      >
+                        <span className="hearing-step-num" aria-hidden="true">{currentStep > 1 ? <Check size={12} /> : "1"}</span>
+                        <span><span className="sr-only">Step 1: </span>Shortlist ({included.length})</span>
+                      </button>
+                    </li>
+                    <li>
+                      <button
+                        type="button"
+                        className="hearing-step-btn"
+                        data-active={currentStep === 2}
+                        data-done={currentStep > 2}
+                        aria-current={currentStep === 2 ? "step" : undefined}
+                        disabled={!entries.length}
+                        onClick={() => {
+                          if (mode === "review") editPacket();
+                          else if (selected) openCase(selected);
+                        }}
+                      >
+                        <span className="hearing-step-num" aria-hidden="true">{currentStep > 2 ? <Check size={12} /> : "2"}</span>
+                        <span><span className="sr-only">Step 2: </span>Questions &amp; records</span>
+                      </button>
+                    </li>
+                    <li>
+                      <button
+                        type="button"
+                        className="hearing-step-btn"
+                        data-active={currentStep === 3}
+                        aria-current={currentStep === 3 ? "step" : undefined}
+                        disabled={!included.length}
+                        onClick={() => {
+                          if (mode !== "review" && included.length) showReview();
+                        }}
+                      >
+                        <span className="hearing-step-num" aria-hidden="true">3</span>
+                        <span><span className="sr-only">Step 3: </span>Preview &amp; print</span>
+                      </button>
+                    </li>
+                  </>
+                );
+              })()}
+            </ol>
+          </nav>
+          {budget && mode === "edit" && <p className="hearing-muted hearing-budget-caveat">{budgetCaveat}</p>}
+          <div aria-live="polite" aria-atomic="true">
+            {importStatus && <div className="hearing-feedback"><p>{importStatus}</p></div>}
+          </div>
+          {legacyPreview && (
+            <section className="hearing-legacy-preview" aria-labelledby="hearing-legacy-title">
+              <div className="hearing-feedback">
+                <div>
+                  <h2 id="hearing-legacy-title">Read-only legacy packet preview</h2>
+                  {legacyPreview.warnings.map((warning) => <p key={warning}>{warning}</p>)}
+                </div>
+                <Button size="sm" variant="outline" onClick={() => {
+                  nextFocus.current = mode === "edit" ? "import" : "review";
+                  setLegacyPreview(undefined);
+                }}>Dismiss preview</Button>
+              </div>
+              <DocumentPreview document={legacyPreview.document} label="Legacy hearing document" />
+            </section>
+          )}
           {saveStatus === "unsaved" && (
             <div className="hearing-feedback hearing-save-error">
               <p role="alert">Changes are unsaved. Keep this page open and retry saving.</p>
@@ -1121,10 +1494,10 @@ function HearingAgendaWorkspace() {
             <ErrorState key={item.caseId} message={"Evidence for " + item.lguName + " could not be loaded. The packet includes the available shortlist evidence."} onRetry={() => void briefs[index].refetch()} />
           ))}
         </div>
-        {(["local", "national"] as const).map((value) => (
+        {authorities.map((value) => (
           <Tabs.Content className="hearing-packet-panel" key={value} value={value}>
             {authority === value && (mode === "review" && packet
-              ? <PacketReview key={authority} document={packet} basename={basename} loadingEvidence={loadingEvidence} titleRef={reviewTitle} />
+              ? <PacketReview key={authority} document={packet} basename={basename} loadingEvidence={loadingEvidence} hasEditableCases={entries.length > 0} titleRef={reviewTitle} />
               : (
                 <div className="hearing-controls">
                   <div className="hearing-workspace" data-compact-editor={compactEditor && !!selected}>
@@ -1144,12 +1517,35 @@ function HearingAgendaWorkspace() {
                             </>}
                           </div>
                         )}
+                        {budget && (
+                          <div id="hearing-add-budget" className="hearing-picker" hidden={!budgetPickerOpen}>
+                            {budgetPickerOpen && <>
+                              {budgetCases.isPending && <p className="hearing-muted" role="status">Loading verified budget cases…</p>}
+                              {budgetCases.isError && <ErrorState message="Verified budget cases could not be loaded." onRetry={() => void budgetCases.refetch()} />}
+                              {budgetCases.isSuccess && availableBudgetCases.length === 0 && <p className="hearing-muted">No more verified cases to add.</p>}
+                              {availableBudgetCases.length > 0 && (
+                                <ul className="hearing-budget-options" aria-label="Verified national budget cases" aria-busy={!!addingBudgetId}>
+                                  {availableBudgetCases.map((item) => (
+                                    <li key={item.case_id}>
+                                      <div><strong>{item.project_title}</strong><small>FY{item.fiscal_year} · {item.department_name}</small></div>
+                                      <Button size="sm" variant="outline" disabled={!!addingBudgetId} aria-label={`${addingBudgetId === item.case_id ? "Adding…" : "Add"} FY${item.fiscal_year} ${item.project_title}`} onClick={() => void quickAddBudget(item)}>
+                                        {addingBudgetId === item.case_id ? "Adding…" : "Add"}
+                                      </Button>
+                                    </li>
+                                  ))}
+                                </ul>
+                              )}
+                              {failedBudgetAdd && <ErrorState message={`Could not load evidence for ${failedBudgetAdd.project_title}.`} onRetry={() => void quickAddBudget(failedBudgetAdd)} />}
+                            </>}
+                          </div>
+                        )}
+                        {budget && <div className="hearing-picker"><a href="/national-budget">Browse cases and Open Budget Discovery</a></div>}
                         {entries.length > 0 ? (
                           <>
                             <label className="hearing-filter">
                               <span className="sr-only">Search shortlist</span>
                               <Search size={16} aria-hidden="true" />
-                              <input type="search" value={shortlistSearch} placeholder={local ? "Filter by LGU or province" : "Filter by contract ID or location"} onChange={(event) => setSearches((previous) => ({ ...previous, [authority]: event.target.value }))} />
+                              <input type="search" value={shortlistSearch} placeholder={local ? "Filter by LGU or province" : budget ? "Filter by project, agency or FPAP" : "Filter by contract ID or location"} onChange={(event) => setSearches((previous) => ({ ...previous, [authority]: event.target.value }))} />
                             </label>
                             <div className="hearing-shortlist-scroll">
                               {visibleIncluded.length > 0 && renderRows(visibleIncluded)}
@@ -1160,33 +1556,17 @@ function HearingAgendaWorkspace() {
                               </section>}
                               {visibleIncluded.length === 0 && visibleDeferred.length === 0 && <p className="hearing-list-message" role="status">No cases match your search.</p>}
                             </div>
-                            <div className="hearing-shortlist-footer">
-                              {confirmClear ? <>
-                                <p>Remove all included and deferred cases from this packet? This also removes their questions and notes.</p>
-                                <Button size="sm" variant="destructive" disabled={local && pending} onClick={clearPacket}>Clear shortlist</Button>
-                                <Button size="sm" variant="outline" onClick={() => setConfirmClear(false)}>Cancel</Button>
-                              </> : (
-                                <>
-                                  <Button size="sm" variant="ghost" className="hearing-danger" onClick={() => setConfirmClear(true)}>Clear shortlist…</Button>
-                                  <input
-                                    ref={importInputRef}
-                                    type="file"
-                                    accept="application/json,.json"
-                                    hidden
-                                    aria-label="Import hearing packet JSON"
-                                    onChange={(e) => {
-                                      void handleImportJson(e.target.files?.[0]);
-                                      e.currentTarget.value = "";
-                                    }}
-                                  />
-                                  <Button size="sm" type="button" variant="outline" onClick={() => importInputRef.current?.click()}>
-                                    Import JSON
-                                  </Button>
-                                </>
-                              )}
-                            </div>
                           </>
-                        ) : <p className="hearing-list-message">{local ? "Add an LGU to prepare its hearing questions and document requests." : "Shortlist contracts from Infrastructure Review to prepare their questions and document requests."}</p>}
+                        ) : <p className="hearing-list-message">{local ? "Add an LGU to prepare its hearing questions and document requests."
+                          : budget ? "Add a verified budget case to prepare its hearing questions and records requests."
+                            : "Shortlist contracts from DPWH Flood Control Review to prepare their questions and document requests."}</p>}
+                        {entries.length > 0 && <div className="hearing-shortlist-footer">
+                          {confirmClear ? <>
+                            <p>Remove all included and deferred cases from this packet? This also removes their questions and notes.</p>
+                            <Button size="sm" variant="destructive" disabled={(local && pending) || (budget && !!addingBudgetId)} onClick={clearPacket}>Clear shortlist</Button>
+                            <Button size="sm" variant="outline" onClick={() => setConfirmClear(false)}>Cancel</Button>
+                          </> : <Button size="sm" variant="ghost" className="hearing-danger" onClick={() => setConfirmClear(true)}>Clear shortlist…</Button>}
+                        </div>}
                       </section>
                       <SessionDetails state={state} local={local} />
                       {docketStatusQuery.data?.enabled && (
@@ -1232,6 +1612,7 @@ function HearingAgendaWorkspace() {
                             const to = entries.indexOf(included[order - 1]);
                             runViewTransition(() => {
                               if (local) agendaStore.moveLocalCase(from, to);
+                              else if (budget) agendaStore.moveNationalBudgetCase(from, to);
                               else agendaStore.moveNationalContract(from, to);
                             });
                           }}
@@ -1239,12 +1620,14 @@ function HearingAgendaWorkspace() {
                             runViewTransition(() => {
                               setSelection((previous) => ({ ...previous, [authority]: selected.id }));
                               if (local) agendaStore.toggleDeferLocalCase(selected.id);
+                              else if (budget) agendaStore.toggleDeferNationalBudgetCase(selected.id);
                               else agendaStore.toggleDeferNationalContract(selected.id);
                             });
                           }}
                           onRemove={() => removeCase(selected)}
                           onUpdate={(patch) => {
                             if (local) agendaStore.updateLocalCase(selected.id, patch);
+                            else if (budget) agendaStore.updateNationalBudgetCase(selected.id, patch);
                             else agendaStore.updateNationalContract(selected.id, patch);
                           }}
                         />

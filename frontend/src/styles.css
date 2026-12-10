@@ -76,6 +76,12 @@
   textarea {
     font: inherit;
   }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--ink-secondary);
+    opacity: 1;
+  }
 }
 
 a:focus-visible,
@@ -297,7 +303,7 @@ summary:focus-visible,
 .sidebar-footer {
   padding: var(--space-3) var(--space-2) 0;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.45;
   color: #a1a1aa;
 }
@@ -584,12 +590,23 @@ summary:focus-visible,
   text-align: right;
 }
 
+.spotlight-empty-wrap {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 20px 16px;
+}
 .spotlight-empty {
   margin: 0;
-  padding: 24px 16px;
+  padding: 0;
   text-align: center;
   font-size: 13px;
   color: var(--ink-muted);
+}
+.spotlight-util {
+  font-size: 12px;
+  color: var(--ink-secondary);
+  font-variant-numeric: tabular-nums;
 }
 
 .spotlight-foot {
@@ -1475,6 +1492,25 @@ th small {
   flex-wrap: wrap;
   gap: var(--space-3);
 }
+.state-message-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.state-message-row svg {
+  flex-shrink: 0;
+}
+.state-message-row p {
+  margin: 0;
+}
+.unavailable-route-panel {
+  margin-block: var(--space-4);
+}
+.unavailable-route-panel h1 {
+  font-size: var(--text-section);
+  margin: 0 0 2px;
+}
 .state-error {
   border-color: var(--danger-border);
   background: var(--danger-bg);
@@ -1829,8 +1865,15 @@ th small {
     border-right: 0;
   }
 
-  .mobile-search-label {
-    display: none;
+  .mobile-search-btn {
+    padding: 0 9px;
+    font-size: 12.5px;
+    white-space: nowrap;
+  }
+
+  .mobile-topbar .brand-name {
+    font-size: 14px;
+    white-space: nowrap;
   }
 
   .spotlight-item {
@@ -2519,5 +2562,173 @@ th small {
   .action-toast-close,
   .flood-search-submit {
     min-width: 44px;
+  }
+}
+
+/* ==========================================================================
+   Evidence Drawer (Desktop side drawer -> Mobile bottom sheet) & Copy ID
+   ========================================================================== */
+
+.evidence-drawer-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(17, 24, 39, 0.44);
+  z-index: 70;
+  overscroll-behavior: contain;
+  animation: overlay-in 150ms var(--ease-out) both;
+}
+
+.evidence-drawer {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(var(--drawer-max, 540px), 94vw);
+  height: 100dvh;
+  background: var(--bg-surface);
+  color: var(--ink-body);
+  border-left: 1px solid var(--border-default);
+  box-shadow: -12px 0 36px rgba(17, 24, 39, 0.16);
+  z-index: 71;
+  display: flex;
+  flex-direction: column;
+  overscroll-behavior: contain;
+  animation: evidence-drawer-in 210ms var(--ease-out) both;
+}
+
+.evidence-drawer-handle {
+  display: none;
+}
+
+.evidence-drawer-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+}
+
+.evidence-drawer-titles {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.evidence-drawer-badge {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.evidence-drawer-title {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 660;
+  color: var(--ink-primary);
+  line-height: 1.3;
+}
+
+.evidence-drawer-sub {
+  margin: 0;
+  font-size: var(--text-meta);
+  color: var(--ink-secondary);
+}
+
+.evidence-drawer-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: var(--space-5);
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+  overscroll-behavior: contain;
+}
+
+.evidence-drawer-foot {
+  padding: var(--space-3) var(--space-5);
+  border-top: 1px solid var(--border-subtle);
+  background: var(--bg-subtle);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.copy-id-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-default);
+  background: var(--bg-subtle);
+  color: var(--ink-primary);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.copy-id-btn:hover {
+  background: var(--bg-inset);
+  border-color: var(--border-strong);
+}
+
+@keyframes evidence-drawer-in {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes evidence-sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .evidence-drawer {
+    inset: auto 0 0 0;
+    width: 100%;
+    height: auto;
+    max-height: 84dvh;
+    border-left: 0;
+    border-top: 1px solid var(--border-default);
+    border-radius: 16px 16px 0 0;
+    box-shadow: 0 -10px 32px rgba(17, 24, 39, 0.18);
+    animation-name: evidence-sheet-in;
+  }
+
+  .evidence-drawer-handle {
+    display: block;
+    width: 36px;
+    height: 4px;
+    margin: 8px auto 0;
+    border-radius: var(--radius-pill);
+    background: var(--border-strong);
+    flex-shrink: 0;
+  }
+
+  .evidence-drawer-head,
+  .evidence-drawer-body,
+  .evidence-drawer-foot {
+    padding-inline: var(--space-4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .evidence-drawer,
+  .evidence-drawer-overlay {
+    animation: none;
   }
 }

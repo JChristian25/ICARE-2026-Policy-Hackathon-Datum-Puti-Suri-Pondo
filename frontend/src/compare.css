@@ -37,12 +37,36 @@
 }
 .compare-selected button { overflow-wrap: anywhere; white-space: normal; }
 .compare-disclosure {
+  display: grid;
+  gap: var(--space-2);
   background: var(--info-bg);
   border: 1px solid var(--info-border);
   border-radius: var(--radius-md);
   padding: var(--space-3) var(--space-4);
 }
-.compare-disclosure p, .compare-disclosure ul { margin-block: var(--space-1); }
+.compare-disclosure-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+.compare-disclosure-bar h2 {
+  margin: 0;
+  font-size: var(--text-body);
+}
+.compare-disclosure-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.compare-disclosure-details summary {
+  font-size: var(--text-meta);
+  font-weight: 600;
+  color: var(--ink-secondary);
+  cursor: pointer;
+}
+.compare-disclosure p, .compare-disclosure ul { margin-block: var(--space-1); font-size: var(--text-meta); }
 .compare-scroll { max-width: 100%; overflow-x: auto; }
 .compare-scroll table { width: 100%; min-width: 34rem; }
 .compare-matrix { table-layout: fixed; }

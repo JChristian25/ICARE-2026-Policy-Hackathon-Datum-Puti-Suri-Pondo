@@ -74,10 +74,50 @@ export interface HazardContext {
   indicator_label?: string | null;
   value?: number | null;
   unit?: string | null;
+  exposure_tier?: string | null;
+  lgu_area_km2?: number | null;
+  noah_portal_url?: string | null;
+  flood_100yr?: {
+    covered: boolean;
+    high_pct: number | null;
+    med_pct: number | null;
+    low_pct: number | null;
+    high_med_pct: number | null;
+    any_pct: number | null;
+    high_km2?: number | null;
+    med_km2?: number | null;
+    low_km2?: number | null;
+  } | null;
+  storm_surge_ssa4?: {
+    covered: boolean;
+    high_pct: number | null;
+    med_pct: number | null;
+    low_pct: number | null;
+    any_pct: number | null;
+  } | null;
   source?: {
     label: string;
     url: string;
   } | null;
+}
+
+export interface ContractHazardSiting {
+  status: "available" | "unavailable";
+  siting_class: string;
+  flood_100yr_covered?: boolean;
+  flood_100yr_exact_level?: number | null;
+  flood_100yr_buf250_level?: number | null;
+  flood_100yr_buf500_level?: number | null;
+  nearest_flood_m?: number | null;
+  nearest_high_flood_m?: number | null;
+  storm_surge_ssa4_exact_level?: number | null;
+  storm_surge_ssa4_buf250_level?: number | null;
+  note: string;
+  source?: {
+    label: string;
+    url: string;
+  } | null;
+  noah_portal_url?: string | null;
 }
 
 export interface StructuredPrompt {
@@ -118,6 +158,11 @@ export interface ExploreRow {
   "Expenditure per resident (PHP)"?: number | null;
   has_procurement_pilot?: boolean;
   procurement_related_count?: number | null;
+  hazard_flood_high_med_pct?: number | null;
+  hazard_flood_high_pct?: number | null;
+  hazard_flood_any_pct?: number | null;
+  hazard_storm_surge_pct?: number | null;
+  hazard_exposure_tier?: string | null;
   scenario_meets?: boolean | null;
 }
 
@@ -125,6 +170,7 @@ export interface ExploreResponse {
   years: number[];
   year: number;
   threshold: number;
+  years_required: number;
   is_scenario: boolean;
   screening_rule: {
     threshold_pct: number;
@@ -171,6 +217,7 @@ export interface ExploreResponse {
     population_total_in_scope: number;
     population_reference_year: number | null;
     procurement_pilot_lgus_in_scope: number;
+    hazard_matched_in_scope?: number;
     hazard_status: "available" | "unavailable";
     hazard_note: string;
   };
@@ -196,6 +243,11 @@ export interface ExploreMapProperties {
   population_year: number | null;
   population_vintage: "same_year" | "cross_vintage" | "unavailable";
   has_procurement_pilot: boolean;
+  hazard_flood_high_med_pct?: number | null;
+  hazard_flood_high_pct?: number | null;
+  hazard_flood_any_pct?: number | null;
+  hazard_storm_surge_pct?: number | null;
+  hazard_exposure_tier?: string | null;
 }
 
 export interface ExploreMapResponse {
@@ -208,6 +260,7 @@ export interface ExploreMapResponse {
   }[];
   year: number;
   threshold: number;
+  years_required: number;
   lgu_type: string;
   layer: string;
   mapped_count: number;
@@ -228,6 +281,7 @@ export interface ExploreMapResponse {
     reference_year: string;
     hazard_status: "available" | "unavailable";
     hazard_note: string;
+    hazard_source?: string | null;
   };
 }
 

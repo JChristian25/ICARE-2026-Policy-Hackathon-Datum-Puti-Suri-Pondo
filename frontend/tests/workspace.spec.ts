@@ -115,7 +115,9 @@ test("Boliney and both flood dossiers retain their evidence on one A4 page each"
     ["21K00294", "Region X", 2],
   ] as const) {
     await page.goto(url + "/infrastructure?contract=" + id);
-    await expect(page.getByRole("heading", { name: id, exact: true })).toBeVisible();
+    const header = page.locator(".case-brief .page-header");
+    await expect(header.getByRole("heading", { level: 1 })).toBeVisible({ timeout: 20_000 });
+    await expect(header.getByText(id, { exact: true })).toBeVisible();
     const components = page.getByRole("table", { name: "Flood-control component rows" });
     const rows = components.locator("tbody tr");
     await expect(rows).toHaveCount(componentCount);
@@ -124,7 +126,7 @@ test("Boliney and both flood dossiers retain their evidence on one A4 page each"
     await expect(page.locator(".case-brief")).not.toContainText(/Paid\s*₱\s*0/i);
     const dossier = await printA4(page, dir, id);
     for (const token of [
-      id, "National DPWH", "Schedule finding", "Award / ABC finding",
+      id, "National DPWH", "Schedule finding", "Price vs. budget finding",
       "Component and source evidence", "Payment data unavailable",
       "2025-08-04", "2025-11-29", "Records requested from " + office,
     ]) {
@@ -147,10 +149,11 @@ test("Overview ranks priority LGUs and opens the Explorer with a visible first c
   test.setTimeout(90_000);
   const { url } = workspace;
   await page.setViewportSize(desktop);
-  await page.goto(url);
-  const purpose = page.getByText("Where to focus the next policy review");
+  await page.goto(url + "/decision-overview");
+  const purpose = page.getByText(/Review national budgets, agency spending, public projects, and local disaster funds/);
+  const national = page.getByRole("region", { name: "National oversight" });
   const metrics = page.getByLabel(/Published screening baseline/);
-  const caveat = metrics.getByText(/The cash balance requires separate verification/);
+  const caveat = metrics.getByText(/Cash balance requires separate check/);
   const cta = page.getByRole("link", { name: "Open Priority Explorer", exact: true });
   const priority = page.getByRole("region", { name: "Priority leads" });
   const rankedNames = priority.locator(".lead-jurisdiction strong");
@@ -164,13 +167,12 @@ test("Overview ranks priority LGUs and opens the Explorer with a visible first c
   await expect(metrics.getByText("37", { exact: true })).toBeVisible();
   for (const [locator, label] of [
     [purpose, "Purpose statement"],
-    [metrics, "Headline measures"],
-    [caveat, "Cash verification caveat"],
-    [cta, "Open Priority Explorer"],
-    [firstPriority, "First priority LGU"],
+    [national, "National oversight evidence"],
   ] as const) {
     await expectInsideOpeningViewport(locator, label);
   }
+  await expect(caveat).toBeVisible();
+  await expect(firstPriority).toBeVisible();
   await expect(priority.getByRole("button", { name: "Largest reported gap", exact: true })).toHaveAttribute("aria-pressed", "true");
   const orderByPeso = await rankedNames.allTextContents();
   const ari = priority.getByRole("button", { name: "Gap / ARI (%)", exact: true });
@@ -228,11 +230,16 @@ test("Priority Explorer keeps population counts and restores case focus on both 
     await trigger.press("Enter");
     await expect(page).toHaveURL(/\/case\?id=/);
     await expect(page.getByRole("heading", { name: caseName, exact: true })).toBeVisible();
+    await page.getByText("Detailed Fiscal Figures, Population & ARI Tables").click();
     await expect(page.getByRole("heading", { name: "ARI Fiscal Composition" })).toBeVisible();
     await expect(page.locator(".brief-ari-composition").getByText("NTA", { exact: true })).toBeVisible();
-    await expect(page.getByText(/By-LGU-ARI-and-Dependencies-2024.xlsx · sheet/)).toBeVisible();
-    await page.getByRole("tab", { name: "Source Provenance" }).click();
-    await expect(page.getByRole("tabpanel", { name: "Source Provenance" })).toContainText(/FY2024-LDRRMF-by-LGU.xlsx · Sheet/);
+    const composition = page.locator(".brief-context-panel").filter({ has: page.getByRole("heading", { name: "ARI Fiscal Composition" }) });
+    await composition.getByRole("button", { name: /^Source:.*FY2024$/ }).hover();
+    await expect(page.getByRole("tooltip")).toContainText(/By-LGU-ARI-and-Dependencies-2024.xlsx · sheet/);
+    await page.keyboard.press("Escape");
+    await page.getByRole("tab", { name: "Original filings" }).click();
+    const workbook = page.getByRole("tabpanel", { name: "Original filings" }).getByRole("listitem").filter({ hasText: "FY2024-LDRRMF-by-LGU.xlsx" });
+    await expect(workbook).toContainText(/Sheet FY2024/);
 
     if (method === "link") await page.getByRole("link", { name: "Back to Priority Explorer" }).press("Enter");
     else await page.goBack();
@@ -240,7 +247,7 @@ test("Priority Explorer keeps population counts and restores case focus on both 
     await expect(result).toHaveValue("Fell below 50%");
     await expect(ari).toHaveAttribute("aria-pressed", "true");
     await expect(pager).toBeVisible();
-    await expect(trigger).toBeFocused();
+    await expect(trigger, `Restores case focus via ${method}`).toBeFocused();
     await page.goto(url + "/explore");
   }
 });
@@ -253,6 +260,8 @@ test("LGU brief timeline matches cited AIP activities by identity and fiscal yea
   await page.setViewportSize({ width: 375, height: 810 });
   await page.goto(url + briefPath(2024, "Region IX", "Zamboanga Del Sur", "Molave", "Municipality"));
   const timelineTab = page.getByRole("tab", { name: "Budget Calendar & AIP" });
+  await expect(timelineTab).toBeVisible();
+  await expect(page.locator("[inert] .case-brief")).toHaveCount(0);
   await timelineTab.press("Enter");
   await expect(timelineTab).toBeFocused();
   await expect(timelineTab).toHaveAttribute("aria-selected", "true");
@@ -273,8 +282,13 @@ test("LGU brief timeline matches cited AIP activities by identity and fiscal yea
   const filings = timeline.getByRole("link", { name: "BLGF filing figures and workbook sources" });
   await filings.focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("heading", { name: "Financial Evidence, Population & ARI Fiscal Context", exact: true }))
+  await expect(page.locator("#brief-fiscal-figures"))
     .toBeFocused();
+  const reportedFigures = page.getByRole("table", { name: "Reported fiscal figures" });
+  await expect(reportedFigures).toBeVisible();
+  const latestTotal = reportedFigures.getByRole("row", { name: /^2024 TOTAL / });
+  await expect(latestTotal.getByRole("cell", { name: /₱14,125,353\.00.*\(4\.19% of actual ARI\)/ })).toBeVisible();
+  await expect(page.getByText(/indicative proxy below the 5%/)).toHaveCount(0);
 
   await page.goto(url + briefPath(2025, "Region I", "La Union", "La Union", "Province"));
   await timelineTab.click();
@@ -296,6 +310,50 @@ test("LGU brief timeline matches cited AIP activities by identity and fiscal yea
   await expect(timeline.getByRole("row", { name: /^FY2024 / })
     .getByRole("cell", { name: "₱500,000.00", exact: true })).toBeVisible();
   await expect(timeline.getByText("Acquisition of one dump truck")).toHaveCount(0);
+});
+
+test("LGU project cross-check shows sourced progress and carries open records into the hearing agenda", async ({ page, workspace }) => {
+  const { url } = workspace;
+  await page.setViewportSize(desktop);
+  await page.goto(url + briefPath(2024, "Region IX", "Zamboanga Del Sur", "Molave", "Municipality"));
+  await page.getByRole("button", { name: "Project cross-check", exact: true }).click();
+  const panel = page.getByRole("tabpanel", { name: "Project cross-check" });
+  const figures = panel.getByLabel("FY2024 BLGF disaster program filing");
+  await expect(figures).toContainText("₱4,800,345.26");
+  await expect(figures).toContainText("51.5%");
+  await expect(panel.getByRole("heading", { name: "Road concreting at Barangay Sudlon" })).toBeVisible();
+  await expect(panel).toContainText("₱3,800,000.00");
+  await expect(panel).toContainText("Continuing LDRRMF appropriation from FY2020–2023");
+  await expect(panel).toContainText("Ongoing with time suspension as of August 2025");
+  await expect(panel.getByRole("progressbar", { name: "Reported physical progress" })).toHaveAttribute("value", "10");
+  await expect(panel.getByText("Payment evidence unavailable", { exact: true })).toBeVisible();
+  await expect(panel.getByRole("link", { name: "Supplemental AIP" })).toHaveAttribute("href", /^https:\/\/www\.molave\.gov\.ph\/.*#page=8$/);
+  await expect(panel.getByRole("link", { name: "Municipal Engineer report · p. 4, item 22" })).toHaveAttribute("href", /^https:\/\/www\.molave\.gov\.ph\/.*#page=4$/);
+
+  for (const width of [375, 320]) {
+    await page.setViewportSize({ width, height: 810 });
+    await expect.poll(() => panel.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
+  }
+  await page.setViewportSize(desktop);
+  await page.getByRole("button", { name: "Add to Hearing Agenda", exact: true }).click();
+  await page.getByRole("link", { name: /Customize in Hearing Agenda/ }).click();
+  const editor = page.getByRole("region", { name: "Case editor" });
+  await expect(editor.getByRole("heading", { name: "Molave", exact: true })).toBeVisible();
+  await editor.locator("summary").filter({ hasText: /^Follow-ups/ }).click();
+  const request = editor.getByRole("checkbox", { name: /Request the Sudlon road obligation register/ });
+  await request.check();
+  await page.getByRole("button", { name: "Review packet" }).click();
+  await expect(page.getByRole("region", { name: "Hearing document" })).toContainText("Request the Sudlon road obligation register, payment vouchers and LDRRMF ledger entries");
+
+  for (const path of [
+    briefPath(2025, "Region IX", "Zamboanga Del Sur", "Molave", "Municipality"),
+    briefPath(2024, "CAR", "Abra", "Boliney", "Municipality"),
+  ]) {
+    await page.goto(url + path);
+    await page.getByRole("tab", { name: "Project cross-check" }).press("Enter");
+    await expect(panel).toContainText("No matched project records are available for this LGU and fiscal year.");
+    await expect(panel.getByText("Road concreting at Barangay Sudlon")).toHaveCount(0);
+  }
 });
 
 function readCsv(csv: string): { headers: string[]; rows: Record<string, string>[] } {
@@ -321,21 +379,24 @@ test("Brief presents flagged, outside-rule, missing and outlier cases with evide
   };
   const brief = page.locator(".case-brief");
   await open(2024, "CAR", "Abra", "Boliney", "Municipality");
-  await expect(brief.locator(".page-header")).toContainText("Meets review rule");
+  await expect(brief.locator(".page-header")).toContainText("Needs document review");
+  await page.getByText("Detailed Fiscal Figures, Population & ARI Tables").click();
   const composition = brief.locator(".brief-ari-composition");
   await expect(composition.locator("div").filter({ has: page.getByText("NTA", { exact: true }) })).toContainText("99.76%");
   await expect(composition.locator("div").filter({ hasText: "Locally Sourced Revenue" })).toContainText("0.24%");
-  await expect(brief.getByText(/QRF appropriation is .*below the 30% statutory allocation/)).toBeVisible();
-  await expect(brief.getByText(/^5-year STF check \(RA 10121 §21\)/)).toBeVisible();
+  const statutory = brief.locator(".brief-exact-question");
+  await statutory.getByText("Statutory reconciliation notes & full question", { exact: true }).click();
+  await expect(statutory.getByText(/QRF appropriation is .*below the 30% statutory allocation/)).toBeVisible();
+  await expect(statutory.getByText(/^5-year STF check \(RA 10121 §21\)/)).toBeVisible();
 
   await open(2024, "Region V", "Camarines Sur", "Goa", "Municipality");
-  await expect(brief.locator(".page-header")).toContainText("Does not meet review rule");
+  await expect(brief.locator(".page-header")).toContainText("Reached 50% cutoff");
 
   await page.goto(url + "/agenda?" + new URLSearchParams({ q: "Parañaque City", result: "All results" }));
   const parañaque = page.getByRole("region", { name: "Scrollable ranked jurisdictions" })
     .getByRole("row").filter({ has: page.getByText("Parañaque City", { exact: true }) });
   await expect(parañaque).toContainText("221.0%");
-  await expect(parañaque.locator('td[data-column="status"] .badge-neutral')).toContainText("Does not meet review rule");
+  await expect(parañaque.locator('td[data-column="status"] .badge-neutral')).toContainText("Reached 50% cutoff");
   await expect(parañaque.locator("td").filter({ hasText: "221.0%" }).locator(".util-meter-neutral")).toHaveCount(1);
   await expect(parañaque.locator("td").filter({ hasText: "221.0%" }).locator(".util-meter-ok")).toHaveCount(0);
   await expect(parañaque.locator(".badge-ok")).toHaveCount(0);
@@ -345,16 +406,20 @@ test("Brief presents flagged, outside-rule, missing and outlier cases with evide
   await expect(brief.getByText(/Check the cited BLGF worksheets for missing filings or duplicate entries/).first()).toBeVisible();
 
   await open(2025, "CAR", "Mountain Province", "Sagada", "Municipality");
-  await expect(brief.locator(".page-header")).toContainText("Meets review rule");
+  await expect(brief.locator(".page-header")).toContainText("Needs document review");
+  await page.getByText("Detailed Fiscal Figures, Population & ARI Tables").click();
   await expect(brief.getByText("ARI composition unavailable", { exact: true })).toBeVisible();
-  await expect(brief.locator(".brief-kpi").filter({ hasText: "FY2025 program utilization" })).toContainText("0.0%");
+  const latestProgram = brief.getByRole("table", { name: "Reported fiscal figures" }).getByRole("row", { name: /^2025 70% LDRRMF/ });
+  await expect(latestProgram.getByRole("cell", { name: "0.0%", exact: true })).toBeVisible();
 
   await open(2024, "Region VII", "Cebu", "Cebu City", "City");
   const chart = page.getByRole("region", { name: "Historical utilization chart" });
   for (let year = 2018; year <= 2025; year++) {
     await expect(chart.locator("svg").getByText("FY" + year + (year === 2025 ? "*" : ""), { exact: true })).toBeVisible();
   }
-  await expect(brief.getByText(/Breaks indicate excluded years: FY2021/)).toBeVisible();
+  await brief.getByRole("button", { name: /FY2025 preliminary · coverage notes/ }).hover();
+  await expect(page.getByRole("tooltip")).toContainText(/Breaks indicate excluded years: FY2021/);
+  await page.keyboard.press("Escape");
   const plotted = chart.locator('path[data-series-id]:not([data-series-id="over-100"])[fill="none"]');
   await expect(plotted).toHaveAttribute("d", /M.*M/);
   await expect(brief.getByLabel("Outlier reconciliation")).toContainText("426.9%");
@@ -397,11 +462,15 @@ test("Priority Explorer exports every matching case across pages and preserves h
   expect(csv.rows).toHaveLength(27);
   const pct = (value: string, decimals: number, fallback = "N/A") => value ? Number(value).toFixed(decimals) + "%" : fallback;
   const exactPesos = new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP" });
+  const displayResult = (result: string) =>
+    result === "Meets review rule" ? "Needs document review"
+      : result === "Does not meet review rule" ? "Reached 50% cutoff"
+        : result;
   expect(csv.rows.map((row) => [
     row["LGU NAME"], `${pct(row["Earlier %"], 1)} → ${pct(row["Latest %"], 1)}`,
     pct(row["Gap / ARI (%)"], 2, "Unavailable"),
     row["Program gap (PHP)"] ? exactPesos.format(Number(row["Program gap (PHP)"])) : "Unavailable",
-    row.Result,
+    displayResult(row.Result),
   ])).toEqual(displayed);
   for (const row of csv.rows) {
     expect([row.REGION, row.PROVINCE, row["LGU TYPE"]]).toEqual(["CAR", "Abra", "Municipality"]);
@@ -467,13 +536,87 @@ test("Coverage explains exclusions and Sources searches and exports workbook pro
   }
 });
 
+test("First visit plays the TATAG-PONDO liquid-fill intro once per tab", async ({ page, workspace }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.addInitScript(() => {
+    const progressValues = new Set<number>();
+    new MutationObserver((records) => {
+      for (const { target } of records) {
+        if (target instanceof HTMLProgressElement && target.closest(".tatag-preloader")) {
+          if (target.value > 0 && target.value < 100) progressValues.add(target.value);
+        }
+      }
+      document.documentElement.dataset.introSteps = String(progressValues.size);
+    }).observe(document, { subtree: true, attributes: true, attributeFilter: ["value"] });
+  });
+
+  const html = page.locator("html");
+  const intro = page.locator(".tatag-preloader");
+  const home = page.getByRole("heading", { name: "Badyet para sa Bayan", exact: true });
+  await page.goto(workspace.url);
+  await expect.poll(async () => Number(await html.getAttribute("data-intro-steps")), { timeout: 5_000 }).toBeGreaterThan(1);
+  await expect(intro).toHaveCount(0);
+  await expect(home).toBeVisible();
+  expect(await page.evaluate(() => sessionStorage.getItem("tatag:booted"))).toBe("1");
+
+  await page.reload();
+  await expect(home).toBeVisible();
+  await expect(intro).toHaveCount(0);
+  expect(Number(await html.getAttribute("data-intro-steps"))).toBe(0);
+});
+
+test("Reduced motion opens the dashboard without the startup intro", async ({ page, workspace }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(workspace.url);
+  await expect(page.getByRole("heading", { name: "Badyet para sa Bayan", exact: true })).toBeVisible();
+  await expect(page.locator(".tatag-preloader")).toHaveCount(0);
+  expect(await page.evaluate(() => sessionStorage.getItem("tatag:booted"))).toBeNull();
+});
+
+test("The home dashboard shares the workspace and preserves dashboard and filter links", async ({ page, workspace }) => {
+  const { url } = workspace;
+  await page.setViewportSize(desktop);
+  await page.goto(url);
+  const home = page.getByRole("heading", { name: "Badyet para sa Bayan", exact: true });
+  await expect(home).toBeVisible();
+  await expect(page.locator(".main-stage .public-dashboard .metric-strip")).toContainText("213");
+  await expect(page.getByRole("link", { name: "Badyet para sa Bayan", exact: true })).toHaveAttribute("aria-current", "page");
+
+  await page.getByLabel("Saklaw ng ulat").selectOption("2025");
+  await expect(page).toHaveURL(url + "/?year=2025");
+  await expect(page.locator(".public-dashboard .metric-strip")).toContainText("199");
+  await page.getByRole("button", { name: "Porsiyento" }).click();
+  await expect(page.getByRole("button", { name: "Porsiyento" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("link", { name: "Gabay sa badyet", exact: true }).click();
+  await page.locator("summary").filter({ hasText: "Ano ang procurement?" }).press("Enter");
+  await expect(page.getByText(/pagbili ng rescue boat/)).toBeVisible();
+
+  await page.getByRole("link", { name: "Decision Overview", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Decision Overview", exact: true })).toBeVisible();
+  await page.getByLabel("Review period").selectOption("2025");
+  await expect(page).toHaveURL(url + "/decision-overview?year=2025");
+  await page.getByRole("link", { name: "Badyet para sa Bayan", exact: true }).click();
+  await expect(page).toHaveURL(url + "/");
+  await expect(home).toBeVisible();
+
+  await page.goto(url + "/public?year=2025#balita");
+  await expect(home).toBeVisible();
+  await expect(page.getByLabel("Saklaw ng ulat")).toHaveValue("2025");
+  await expect(page.locator("#balita")).toBeInViewport();
+  await page.goto(url + "/?q=Boliney&year=2024");
+  await expect(page.getByRole("heading", { name: "Priority Explorer", exact: true })).toBeVisible();
+  await expect(page.getByRole("searchbox", { name: "Search" })).toHaveValue("Boliney");
+});
+
 test("Workspace routes fit both desktop and mobile viewports", async ({ page, workspace }) => {
   test.setTimeout(110_000);
   const { url } = workspace;
   for (const [route, ready] of [
-    ["/", () => page.getByRole("link", { name: "Open Priority Explorer", exact: true })],
+    ["/", () => page.getByRole("heading", { name: "Badyet para sa Bayan", exact: true })],
+    ["/decision-overview", () => page.getByRole("link", { name: "Open Priority Explorer", exact: true })],
     ["/explore", () => page.getByRole("region", { name: "Scrollable ranked jurisdictions" })],
-    ["/infrastructure", () => page.getByRole("region", { name: "Infrastructure review case queue" })],
+    ["/infrastructure", () => page.getByRole("table", { name: "Infrastructure records" })],
+    ["/flood-contracts", () => page.getByRole("region", { name: "Infrastructure review case queue" })],
     ["/fiscal-context", () => page.getByRole("columnheader", { name: "FY2026 Allotment" })],
     ["/data-methods?tab=coverage", () => page.getByRole("table", { name: "Period exclusion reasons" })],
     ["/data-methods?tab=filings", () => page.getByRole("table", { name: "LDRRMF source filings" })],
@@ -494,7 +637,7 @@ test("interactive simulator cutoff, spotlight search, and rapid case triage", as
   test.setTimeout(90_000);
   page.setDefaultTimeout(10_000);
   const { url } = workspace;
-  await page.goto(url);
+  await page.goto(url + "/decision-overview");
   await expect(
     page.getByRole("heading", { name: "Decision Overview" }),
   ).toBeVisible();
@@ -509,8 +652,8 @@ test("interactive simulator cutoff, spotlight search, and rapid case triage", as
 
   // Open global Spotlight search with Ctrl+K and jump to Boliney
   await page.keyboard.press("Control+k");
-  const searchBox = page.getByRole("combobox", { name: "Search LGU (LDRRMF)…" });
-  const opener = page.getByRole("button", { name: "Search LGU (LDRRMF)…" });
+  const searchBox = page.getByRole("combobox", { name: "Search LGUs" });
+  const opener = page.getByRole("button", { name: "Search LGUs" });
   await expect(searchBox).toHaveAttribute("aria-expanded", "true");
   await page.keyboard.press("Escape");
   await opener.press("Enter");
@@ -545,7 +688,7 @@ test("interactive simulator cutoff, spotlight search, and rapid case triage", as
   expect(filteredCsv.trim().split("\n")).toHaveLength(2);
 
   // Inspect the two source identities and the evidence gaps behind a single-year decline.
-  await page.goto(url);
+  await page.goto(url + "/decision-overview");
   await page.getByRole("tab", { name: /Identity splits/i }).click();
   const splitsPanel = page.getByRole("tabpanel", { name: /Identity splits/i });
   await expect(splitsPanel).toBeVisible();
@@ -557,7 +700,7 @@ test("interactive simulator cutoff, spotlight search, and rapid case triage", as
     page.getByRole("link", { name: "Ozamis City", exact: true }),
   ).toBeVisible();
 
-  await page.goto(url);
+  await page.goto(url + "/decision-overview");
   await page.getByRole("tab", { name: /Fell below 50%/i }).click();
   const declinesPanel = page.getByRole("tabpanel", { name: /Fell below 50%/i });
   await expect(declinesPanel).toContainText("LGUs fell from at least 50% to below 50%");
@@ -568,7 +711,7 @@ test("interactive simulator cutoff, spotlight search, and rapid case triage", as
   await page.getByRole("tab", { name: /Fell below 50%/i }).click();
   await declinesPanel.getByRole("link", { name: "Goa", exact: true }).click();
   await expect(page.locator(".case-brief .page-header")).toContainText(
-    "Does not meet review rule",
+    "Reached 50% cutoff",
   );
   await expect(page.getByText(/^Reported program utilization fell below 50% in FY2024/)).toBeVisible();
   await expect(page.getByText(/Compare the decline with the annual work plan, procurement milestones/)).toBeVisible();
@@ -587,7 +730,7 @@ test("Default Budget Flow shows statutory allotments and stays usable when bound
   await expect(evidence).toBeVisible();
   await expect(evidence).toContainText("0 of 83 LGUs with evidence");
   await expect(budget.locator(".visual-donut-legend")).toHaveCount(0);
-  const table = budget.getByRole("region", { name: "Budget Flow table" });
+  const table = budget.getByRole("region", { name: "LGU breakdown table" });
   await expectInsideOpeningViewport(table.getByRole("columnheader", { name: "FY2026 Allotment" }), "FY2026 Allotment column");
 
   const tier = budget.getByRole("combobox", { name: "LGU type", exact: true });
@@ -669,9 +812,9 @@ test("Budget Flow map and read-only allotment reconciliation", async ({
   const server = await startServer(dir, evidence);
   try {
     await page.goto(server.url);
-    await page.getByRole("link", { name: "Fiscal Context", exact: true }).click();
+    await page.getByRole("link", { name: "Map & Fiscal Context", exact: true }).click();
     await expect(
-      page.getByRole("heading", { name: "Fiscal Context" }),
+      page.getByRole("heading", { name: "Map & Fiscal Context", exact: true }),
     ).toBeVisible();
     await expect(
       page.locator('[aria-label="Budget Flow visual summary"] .MuiChartsSurface-root svg'),
@@ -709,7 +852,7 @@ test("Budget Flow map and read-only allotment reconciliation", async ({
     await expect(map.locator("path.leaflet-interactive")).toHaveCount(1);
     await map.locator("path.leaflet-interactive").dispatchEvent("click");
     await expect(
-      page.getByRole("heading", { name: "Abra", exact: true }),
+      page.getByRole("region", { name: "Selected LGU", exact: true }).getByRole("heading", { name: "Abra", exact: true }),
     ).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Abra", exact: true }),
@@ -732,7 +875,7 @@ test("Budget Flow map and read-only allotment reconciliation", async ({
     await page.getByRole("combobox", { name: "Map shows" }).selectOption("compliance");
     await expect(map.locator("path.leaflet-interactive")).toHaveAttribute(
       "fill",
-      "#ac3533",
+      "#8f3d3d",
     );
     await map.locator("path.leaflet-interactive").dispatchEvent("click");
     const detail = page.getByRole("region", { name: "Selected LGU" });
@@ -765,6 +908,113 @@ test("Budget Flow map and read-only allotment reconciliation", async ({
   }
 });
 
+test("Public Infrastructure starts nationwide and keeps evidence and legacy flood links usable", async ({ page, workspace }) => {
+  test.setTimeout(60_000);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(workspace.url + "/infrastructure");
+  const table = page.getByRole("table", { name: "Infrastructure records" });
+  await expect(page.getByRole("heading", { name: "Public Infrastructure" })).toBeVisible();
+  await expect(table.getByRole("row", { name: /Basic Education Facilities/ })).toContainText("Budget");
+  await expect(table.getByRole("row", { name: /San Pablo City Hall of Justice/ })).toContainText("Procurement");
+  await expect(table.getByRole("row", { name: /Road concreting at Barangay Sudlon/ })).toContainText("Implementation");
+  await expect(table.getByRole("link", { name: "North–South Commuter Railway System" })).toHaveAttribute("href", /case=fy2026-nscr-system/);
+
+  await page.getByRole("link", { name: "Next", exact: true }).click();
+  await expect(page.getByRole("navigation", { name: "Infrastructure record pages" })).toContainText("Page 2 of");
+  await expect(page).toHaveURL(/record_page=2$/);
+  await page.getByRole("combobox", { name: "Asset type" }).selectOption("Local civic facilities");
+  await page.getByRole("combobox", { name: "Agency", exact: true }).selectOption("LGUs");
+  await page.getByRole("combobox", { name: "Evidence stage" }).selectOption("Award");
+  const search = page.getByRole("searchbox", { name: "Project, office, or reference" });
+  await search.fill("2024-REG-V-022-03");
+  await search.press("Enter");
+  const award = table.getByRole("row", { name: /CONSTRUCTION OF BARANGAY HALL - BARANGAY MAHABA/ });
+  await expect(award).toContainText("Award notice");
+  await expect(award.getByRole("link", { name: "PhilGEPS via Love the Philippines" })).toHaveAttribute("href", /^https:\/\//);
+  await expect(page).not.toHaveURL(/record_page/);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+
+  await page.goto(workspace.url + "/infrastructure?search=22GP0062&agency=DPWH");
+  await table.getByRole("row", { name: /22GP0062/ }).getByRole("link").first().click();
+  await page.getByRole("link", { name: "Back to Public Infrastructure" }).click();
+  await expect(search).toHaveValue("22GP0062");
+  await expect(page.getByRole("combobox", { name: "Agency", exact: true })).toHaveValue("DPWH");
+  await page.getByRole("link", { name: "DPWH Flood Control Review", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "DPWH Flood Control Review", exact: true })).toBeVisible();
+  await page.goto(workspace.url + "/infrastructure?q=22GP0062");
+  await expect(page.getByRole("searchbox", { name: "Search contracts" })).toHaveValue("22GP0062");
+});
+
+test("Active infrastructure table keeps project names aligned with the Project column", async ({ page, workspace }) => {
+  await page.setViewportSize({ width: 1680, height: 900 });
+  await page.goto(workspace.url + "/infrastructure?view=active");
+  const table = page.getByRole("table", { name: "Active and terminated DPWH flood contracts" });
+  const firstRow = table.locator("tbody tr").first();
+  await expect(firstRow.locator("code")).toHaveText("23Z00026");
+
+  const project = firstRow.locator("td").first();
+  const projectHeader = table.getByRole("columnheader", { name: "Project" });
+  await expect(project).toHaveCSS("display", "table-cell");
+  const projectBox = (await project.boundingBox())!;
+  const headerBox = (await projectHeader.boundingBox())!;
+  expect(projectBox.width).toBeCloseTo(headerBox.width, 0);
+  for (const cell of await firstRow.locator("td:not(:first-child)").all()) {
+    expect((await cell.boundingBox())!.width).toBeLessThan(projectBox.width);
+  }
+  const title = project.locator("strong");
+  expect(await title.evaluate((element) => element.scrollHeight)).toBeLessThanOrEqual((await title.boundingBox())!.height + 1);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(firstRow).toHaveCSS("display", "grid");
+  await expect(project).toBeVisible();
+  await expect(firstRow).toContainText("₱1,447,499,996.23");
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+});
+
+test("Project imagery follows the selected contract in both DPWH views", async ({ page, workspace }) => {
+  const metadataLocations: string[] = [];
+  await page.route("https://metadata.maptiles.arcgis.com/**", async (route) => {
+    const url = new URL(route.request().url());
+    metadataLocations.push(url.searchParams.get("geometry") ?? "");
+    const date = url.pathname.includes("2022_r01") ? "2020-09-18" : "2025-06-25";
+    await route.fulfill({
+      headers: { "access-control-allow-origin": "*" },
+      json: { features: [{ attributes: { SRC_DATE2: Date.parse(date), NICE_DESC: "Imagery provider" } }] },
+    });
+  });
+  await page.route("https://wayback.maptiles.arcgis.com/**", (route) => route.abort());
+
+  await page.goto(workspace.url + "/infrastructure?contract=22GP0062");
+  const gallery = page.getByRole("region", { name: "Project imagery" });
+  await expect(gallery.getByText("Before recorded start")).toBeVisible();
+  await expect(gallery.getByText("After recorded completion")).toBeVisible();
+  await expect(gallery.getByText("DPWH lists 2 project photos.", { exact: false })).toBeVisible();
+  expect(metadataLocations).toContain("122.6759133,11.2999517");
+  const enlarge = gallery.getByRole("button", { name: "Enlarge satellite view from 2022 archive" });
+  await enlarge.click();
+  const lightbox = page.getByRole("dialog", { name: "Before recorded start" });
+  await expect(lightbox).toBeVisible();
+  await lightbox.getByRole("button", { name: "Close satellite view" }).click();
+  await expect(lightbox).toBeHidden();
+  await expect(enlarge).toBeFocused();
+
+  await page.goto(workspace.url + "/infrastructure?view=active&q=24I00009");
+  await page.getByRole("link", { name: "View project imagery for 24I00009" }).click();
+  await expect(gallery.getByText("DPWH lists 208 project photos.", { exact: false })).toBeVisible();
+  await expect(gallery.getByRole("link", { name: "DPWH project record" })).toHaveAttribute("href", /project=24I00009$/);
+  await expect(gallery.getByText("Captured Jun 25, 2025")).toBeVisible();
+  await expect(gallery.getByText("After recorded completion")).toHaveCount(0);
+  expect(metadataLocations).toContain("125.0131083,11.2373611");
+  await page.getByRole("link", { name: "Back to DPWH portfolio" }).click();
+  await expect(page.getByRole("searchbox", { name: "Search active DPWH contracts" })).toHaveValue("24I00009");
+
+  await page.goto(workspace.url + "/infrastructure?contract=16I00099");
+  await expect(gallery.getByText("This contract has no usable DPWH coordinates for satellite imagery.")).toBeVisible();
+  await expect(gallery.getByText("The DPWH snapshot lists no project photos.", { exact: false })).toBeVisible();
+  await expect(gallery.locator("figure")).toHaveCount(0);
+});
+
 test("Flood docket cohorts, Capiz 2nd DEO export and returning from the 22GP0062 dossier", async ({ page, workspace }) => {
   test.setTimeout(90_000);
   page.setDefaultTimeout(10_000);
@@ -772,10 +1022,11 @@ test("Flood docket cohorts, Capiz 2nd DEO export and returning from the 22GP0062
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(url);
   await page
-    .getByRole("link", { name: "Infrastructure Review", exact: true })
+    .getByRole("link", { name: "Public Infrastructure", exact: true })
     .click();
+  await page.getByRole("link", { name: "DPWH Flood Control Review", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Infrastructure Review", exact: true }),
+    page.getByRole("heading", { name: "DPWH Flood Control Review", exact: true }),
   ).toBeVisible();
   await expect(page.locator(".flood-queue .page-header")).toContainText("National DPWH");
   await expect(page.locator(".flood-queue .page-header")).toContainText("FY2021–FY2024 Pilot");
@@ -877,13 +1128,14 @@ test("Flood docket cohorts, Capiz 2nd DEO export and returning from the 22GP0062
   await expect(review22).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(
-    page.getByRole("heading", { name: "22GP0062", exact: true }),
+    page.getByRole("heading", { name: /^Construction of River Control along Panay River Basin/ }),
   ).toBeVisible();
+  await expect(page.locator(".case-brief .page-header").getByText("22GP0062", { exact: true })).toBeVisible();
   const comparison = page.locator(".flood-peer-comparison");
-  for (const label of ["Peer Q1", "Peer median", "Peer Q3", "Peer outlier cutoff", "Contract Award / ABC"]) {
+  for (const label of ["Lower typical peer (25th pct)", "Typical peer (median)", "Upper typical peer (75th pct)", "Outlier cutoff (high-price limit)", "This contract (Award / ABC)"]) {
     await expect(comparison.locator("dl > div").filter({ hasText: label }).locator(".flood-peer-dot")).toHaveCount(1);
   }
-  await expect(comparison).toContainText("100% ABC reference");
+  await expect(comparison).toContainText("100% = full approved budget (ABC)");
   await expect(page.locator(".case-brief")).toContainText("Payment data unavailable");
   await expect(page.locator(".case-brief")).not.toContainText(/Paid\s*₱\s*0/i);
   for (const token of [
@@ -907,7 +1159,7 @@ test("Flood docket cohorts, Capiz 2nd DEO export and returning from the 22GP0062
     stat(path.join(dir, "reviews.sqlite3")),
   ).rejects.toHaveProperty("code", "ENOENT");
 
-  await page.getByRole("link", { name: "Back to Infrastructure Review" }).press("Enter");
+  await page.getByRole("link", { name: "Back to DPWH Flood Control Review" }).press("Enter");
   await expect(page).toHaveURL(docketUrl);
   await expect(review22).toBeFocused();
 

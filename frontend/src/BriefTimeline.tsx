@@ -153,7 +153,12 @@ export function BriefTimeline({
             <p className="brief-timeline-source">
               <a
                 href="#brief-fiscal-figures"
-                onClick={() => document.getElementById("brief-fiscal-figures")?.focus()}
+                onClick={() => {
+                  const heading = document.getElementById("brief-fiscal-figures");
+                  const disclosure = heading?.closest("details");
+                  if (disclosure) disclosure.open = true;
+                  heading?.focus();
+                }}
               >
                 BLGF filing figures and workbook sources
               </a>

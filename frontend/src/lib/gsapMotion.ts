@@ -13,23 +13,23 @@ function prefersReducedMotion(): boolean {
 function animateChartSvg(svg: SVGSVGElement, seen: WeakSet<Element>): void {
   if (seen.has(svg)) return;
 
-  // Skip Leaflet map SVGs; target only MUI X Charts surfaces.
-  if (!svg.closest(".MuiChartsSurface-root")) return;
+  // Scenario plots own their data transitions through MUI and explicit markers.
+  if (svg.closest('[data-chart-motion="native"]')) return;
 
   const barCandidates = Array.from(
     svg.querySelectorAll<SVGGraphicsElement>(
-      '[class*="MuiBarElement"], [class*="MuiBarPlot"] rect, [class*="MuiBarPlot"] path',
+      ".MuiBarChart-element",
     ),
   );
   const lineElements = Array.from(
-    svg.querySelectorAll<SVGPathElement>('[class*="MuiLineElement"]'),
+    svg.querySelectorAll<SVGPathElement>(".MuiLineChart-line"),
   );
   const markElements = Array.from(
-    svg.querySelectorAll<SVGElement>('[class*="MuiMarkElement"]'),
+    svg.querySelectorAll<SVGElement>(".MuiLineChart-mark"),
   );
   const pieArcs = Array.from(
-    svg.querySelectorAll<SVGPathElement>('[class*="MuiPieArc"]'),
-  ).filter((el) => !el.className.baseVal.includes("Label"));
+    svg.querySelectorAll<SVGPathElement>(".MuiPieChart-arc"),
+  );
 
   if (
     barCandidates.length === 0 &&
@@ -71,6 +71,10 @@ function animateChartSvg(svg: SVGSVGElement, seen: WeakSet<Element>): void {
 
   if (lineElements.length > 0) {
     for (const path of lineElements) {
+      if (getComputedStyle(path).strokeDasharray !== "none") {
+        gsap.from(path, { opacity: 0.45, duration: 0.3, clearProps: "opacity" });
+        continue;
+      }
       let length = 0;
       try {
         length = path.getTotalLength();
@@ -214,32 +218,33 @@ function animateBatch(root: HTMLElement, seen: WeakSet<Element>): void {
   }
 
   // 4. Table rows (cap animated rows per batch to keep large tables responsive)
+  const focusedElement = root.ownerDocument.activeElement;
   const tbodies = Array.from(root.querySelectorAll<HTMLElement>("table tbody"));
   for (const tbody of tbodies) {
     if (tbody.closest(".ui-popover, .ui-tooltip")) continue;
     const freshRows = Array.from(
-      tbody.querySelectorAll<HTMLTableRowElement>(":scope > tr"),
+      tbody.querySelectorAll<HTMLTableRowElement>(":scope > tr:not([hidden])"),
     ).filter((row) => {
       if (seen.has(row)) return false;
       seen.add(row);
-      return true;
+      return !row.contains(focusedElement);
     });
     if (freshRows.length > 0) {
       gsap.from(freshRows.slice(0, 18), {
         y: 5,
-        autoAlpha: 0,
+        opacity: 0.55,
         duration: 0.22,
         stagger: 0.014,
         ease: "power2.out",
         overwrite: "auto",
-        clearProps: "transform,opacity,visibility",
+        clearProps: "transform,opacity",
       });
     }
   }
 
   // 5. MUI X Charts SVG marks (bars, lines, dots, pie arcs)
   const chartSvgs = Array.from(
-    root.querySelectorAll<SVGSVGElement>(".MuiChartsSurface-root svg"),
+    root.querySelectorAll<SVGSVGElement>(".MuiChartsSurface-root svg, svg.MuiChartsSurface-root"),
   );
   for (const svg of chartSvgs) {
     animateChartSvg(svg, seen);
@@ -247,7 +252,7 @@ function animateBatch(root: HTMLElement, seen: WeakSet<Element>): void {
 }
 
 const PRIMARY_CONTENT_SELECTOR =
-  ".metric-strip, .summary-band, .overview-leads, .explore-table, .flood-queue-table, .brief-glance-grid, .flood-glance-grid, .sim-workspace, .bf-workspace, .bf-detail, .hearing-workspace, .about-details, .compare-workspace, .data-table-card, .methods-registry-card";
+  ".metric-strip, .summary-band, .overview-leads, .explore-table, .flood-queue-table, .brief-glance-grid, .flood-glance-grid, .sim-workspace, .bf-workspace, .bf-detail, .hearing-workspace, .about-details, .compare-workspace, .data-table-card, .methods-registry-card, .nb-table, .nb-discovery-table, .nb-case";
 
 /**
  * Observes mounted workspace pages, components, tables, and charts inside `containerRef`
@@ -276,15 +281,17 @@ export function useWorkspaceMotion(
       (context) => {
         if (context.conditions?.reduced) return;
 
-        const observer = new MutationObserver(() => {
-          scheduleBatch();
+        const observer = new MutationObserver((records) => {
+          if (records.some(({ addedNodes }) => Array.from(addedNodes).some((node) => node.nodeType === Node.ELEMENT_NODE))) {
+            scheduleBatch();
+          }
         });
 
         const scheduleBatch = () => {
           if (rafId !== null) return;
           rafId = window.requestAnimationFrame(() => {
             rafId = null;
-            animateBatch(root, seen);
+            context.add(() => animateBatch(root, seen));
             if (!hasPrimaryContent && root.querySelector(PRIMARY_CONTENT_SELECTOR)) {
               hasPrimaryContent = true;
               settledTimer = window.setTimeout(() => {

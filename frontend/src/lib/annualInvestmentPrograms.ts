@@ -8,7 +8,8 @@ type InvestmentActivity = {
   funding: string;
 };
 
-type InvestmentProgram = {
+export type InvestmentProgram = {
+  psgc: string;
   region: string;
   province: string;
   lgu: string;
@@ -25,6 +26,7 @@ export const aipCaveats =
 // Selected DRRM entries transcribed from the public LGU documents.
 export const annualInvestmentPrograms: InvestmentProgram[] = [
   {
+    psgc: "0907319000",
     region: "Region IX",
     province: "Zamboanga Del Sur",
     lgu: "Molave",
@@ -55,6 +57,7 @@ export const annualInvestmentPrograms: InvestmentProgram[] = [
     ],
   },
   {
+    psgc: "0103300000",
     region: "Region I",
     province: "La Union",
     lgu: "La Union",

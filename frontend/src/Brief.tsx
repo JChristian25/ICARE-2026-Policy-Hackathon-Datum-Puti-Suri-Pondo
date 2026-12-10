@@ -5,9 +5,32 @@ import { ChartsReferenceLine } from "@mui/x-charts/ChartsReferenceLine";
 import { BarChart } from "@mui/x-charts/BarChart";
 import { LineChart } from "@mui/x-charts/LineChart";
 import { PieChart } from "@mui/x-charts/PieChart";
-import { ArrowLeft, ArrowUpRight, ChevronLeft, ChevronRight, Copy, Files, GitCompareArrows, Info, Mountain, Printer, ReceiptText, Users } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowUpRight,
+  Banknote,
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+  ClipboardList,
+  Copy,
+  FileCheck2,
+  Files,
+  GitCompareArrows,
+  Info,
+  MessageSquareQuote,
+  Mountain,
+  Printer,
+  ReceiptText,
+  Search,
+  ShieldAlert,
+  ShoppingBag,
+  TrendingUp,
+  Users,
+} from "lucide-react";
 import { actionToast } from "./components/ui/ActionToast";
 import { Button } from "./components/ui/button";
+import { BriefProjectCrossCheck } from "./BriefProjectCrossCheck";
 import { BriefTimeline } from "./BriefTimeline";
 import { ErrorState, LoadingState } from "./components/ui/StatePanel";
 import { PageHeader } from "./components/ui/PageHeader";
@@ -18,6 +41,7 @@ import { UtilMeter } from "./components/ui/UtilMeter";
 import { agendaStore, useHearingAgenda } from "./lib/agendaStore";
 import { fetchJson, queryClient, queryKeys } from "./lib/api";
 import { formatCountLabel, formatInt, formatPerResident, formatPct, formatPhp } from "./lib/format";
+import { findLguProjectCrossCheck } from "./lib/lguProjectCrossCheck";
 import { caseHref, compareHref, hearingAgendaHref, lastAgendaHref } from "./lib/router";
 import type { FiscalComposition, HazardContext, HistoryPoint, PopulationContext, ProcurementContext, StructuredPrompt } from "./lib/types";
 import "./brief.css";
@@ -69,7 +93,6 @@ export interface LguCaseBrief {
   hazard_context?: HazardContext;
   data_quality_signals?: {
     exact_100_expenditure: boolean;
-    below_5pct_ari_proxy: boolean | null;
     ldrrmf_ari_pct: number | null;
   };
   structured_questions?: StructuredPrompt[];
@@ -97,11 +120,13 @@ function DataTable({
   columns,
   label,
   highlightProgram = false,
+  allocationShare,
 }: {
   rows: Row[];
   columns: string[];
   label: string;
   highlightProgram?: boolean;
+  allocationShare?: { year: number; pct: number };
 }) {
   return (
     <div
@@ -158,6 +183,9 @@ function DataTable({
                       {typeof value === "number" && col !== "FY"
                         ? number.format(value)
                         : (value ?? "N/A")}
+                      {allocationShare && row.FY === allocationShare.year && comp === "TOTAL" && col === "Appropriated" && (
+                        <small className="block muted">({formatPct(allocationShare.pct, 2)} of actual ARI)</small>
+                      )}
                     </td>
                   );
                 })}
@@ -534,7 +562,16 @@ function SourceProvenance({ brief }: { brief: LguCaseBrief }) {
               <div>
                 <h3>Hazard context</h3>
                 {hazard.status === "unavailable" && <UnavailableTag>Hazard evidence unavailable</UnavailableTag>}
-                {hazard.status === "available" && hazard.indicator_label && (
+                {hazard.status === "available" && hazard.flood_100yr?.covered && (
+                  <p>
+                    100-yr Flood: {formatPct(hazard.flood_100yr.high_med_pct, 1)} High+Med
+                    {" "}({formatPct(hazard.flood_100yr.high_pct, 1)} High, {formatPct(hazard.flood_100yr.med_pct, 1)} Med, {formatPct(hazard.flood_100yr.low_pct, 1)} Low)
+                    {hazard.storm_surge_ssa4?.covered && hazard.storm_surge_ssa4.any_pct != null
+                      ? ` · Storm Surge SSA4: ${formatPct(hazard.storm_surge_ssa4.any_pct, 1)}`
+                      : ""}
+                  </p>
+                )}
+                {hazard.status === "available" && !hazard.flood_100yr?.covered && hazard.indicator_label && (
                   <p>{hazard.indicator_label} · {hazard.value == null ? "Unavailable" : `${number.format(hazard.value)} ${hazard.unit ?? ""}`}</p>
                 )}
                 <p>{hazard.note}</p>
@@ -575,6 +612,7 @@ function CaseBrief({ id }: { id: string }) {
   const { localCases, compareIds } = useHearingAgenda();
   const [copyStatus, setCopyStatus] = useState("");
   const [compareStatus, setCompareStatus] = useState("");
+  const [evidenceTab, setEvidenceTab] = useState("history");
   const back = <a href={lastAgendaHref()} className="brief-back"><ArrowLeft size={15} aria-hidden="true" /> Back to Priority Explorer</a>;
 
   useEffect(() => {
@@ -582,8 +620,39 @@ function CaseBrief({ id }: { id: string }) {
     document.title = `${String(brief.row["LGU NAME"])} · Case Workspace — TATAG-PONDO`;
   }, [brief]);
 
-  if (error) return <section className="case-brief"><div className="brief-tools">{back}</div><ErrorState message={error.message} onRetry={() => void refetch()} /></section>;
+  if (error) {
+    const permanentNotFound = /could not be found|404/i.test(error.message);
+    return (
+      <section className="case-brief">
+        <div className="brief-tools">{back}</div>
+        <ErrorState
+          message={error.message}
+          onRetry={permanentNotFound ? undefined : () => void refetch()}
+          extra={
+            <>
+              <Button asChild variant="outline" size="sm">
+                <a href={lastAgendaHref()}>Back to Priority Explorer</a>
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => window.dispatchEvent(new CustomEvent("tatag:open-search"))}
+              >
+                <Search size={14} aria-hidden="true" /> Search another LGU
+              </Button>
+            </>
+          }
+        />
+      </section>
+    );
+  }
   if (!brief) return <section className="case-brief"><LoadingState label="Loading fiscal brief…" /></section>;
+
+  function jumpToEvidence(tabValue: string) {
+    setEvidenceTab(tabValue);
+    document.getElementById("brief-evidence-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 
   const {
     row, year, triage, spelling_match, population_context, summary_finding, short_question,
@@ -599,12 +668,22 @@ function CaseBrief({ id }: { id: string }) {
   const latestPct = numericValue(row["Latest %"]);
   const gapPhp = numericValue(row["Program gap (PHP)"]);
   const gapAri = numericValue(row["Gap / ARI (%)"]);
+  const allocationPct = brief.data_quality_signals?.ldrrmf_ari_pct;
   const flags = brief.statutory_flags ?? String(row["Statutory flags"] ?? "").split(";").map((flag) => flag.trim()).filter(Boolean);
+  const statutoryNotes = (
+    <ul className="brief-evidence-notes">
+      {brief.notes.map((note) => <li key={note}>{note}</li>)}
+      {brief.stf_reversion_note && <li>{brief.stf_reversion_note}</li>}
+      <li>Confirm State of Calamity declaration before QRF drawdown (RA 10121 §21; COA Circ. 2012-002).</li>
+    </ul>
+  );
   const inAgenda = localCases.some((item) => item.caseId === id);
   const inCompare = compareIds.includes(id);
-  const records = structured_requests ?? (brief.checks.length
+  const project = findLguProjectCrossCheck(row, year);
+  const filingRequests = structured_requests ?? (brief.checks.length
     ? brief.checks.map((text, index) => ({ text, id: `r_filing_${index}`, category: "Filing verification" }))
     : [{ id: "r_aip_wfp", category: "Work plan and filings", text: "Approved AIP, annual work and financial plan, and signed LDRRMF filings with supporting ledgers." }]);
+  const records = project ? [...filingRequests, ...project.hearingRequests] : filingRequests;
 
   function toggleAgenda() {
     if (inAgenda) {
@@ -713,7 +792,7 @@ function CaseBrief({ id }: { id: string }) {
 
       <section className="brief-glance-grid brief-no-print" aria-label="At a glance insights">
         <div className="surface brief-glance-card">
-          <span className="brief-glance-label">FY{year} Program gap</span>
+          <span className="brief-glance-label"><Banknote size={14} aria-hidden="true" /> FY{year} Program gap</span>
           <strong className="brief-glance-value">{formatPhp(gapPhp)}</strong>
           <span className="brief-glance-sub">
             {gapAri != null ? `${formatPct(gapAri, 2)} of annual regular income` : "Share of ARI unavailable"}
@@ -721,7 +800,7 @@ function CaseBrief({ id }: { id: string }) {
         </div>
 
         <div className="surface brief-glance-card">
-          <span className="brief-glance-label">2-year program utilization</span>
+          <span className="brief-glance-label"><TrendingUp size={14} aria-hidden="true" /> 2-year program utilization</span>
           {earlierPct === null && latestPct === null ? (
             <UnavailableTag>Utilization unavailable</UnavailableTag>
           ) : (
@@ -735,7 +814,7 @@ function CaseBrief({ id }: { id: string }) {
         </div>
 
         <div className="surface brief-glance-card">
-          <span className="brief-glance-label">Per-resident gap</span>
+          <span className="brief-glance-label"><Users size={14} aria-hidden="true" /> Per-resident gap</span>
           <strong className="brief-glance-value">
             {population_context?.status === "available"
               ? formatPerResident(population_context.gap_per_resident_php)
@@ -749,7 +828,7 @@ function CaseBrief({ id }: { id: string }) {
         </div>
 
         <div className="surface brief-glance-card">
-          <span className="brief-glance-label">Statutory flags</span>
+          <span className="brief-glance-label"><ShieldAlert size={14} aria-hidden="true" /> Statutory flags</span>
           <strong className="brief-glance-value">
             {flags.length ? formatCountLabel(flags.length, "flag") : "No auto flags"}
           </strong>
@@ -759,20 +838,113 @@ function CaseBrief({ id }: { id: string }) {
         </div>
       </section>
 
+      <nav className="brief-jump-bar brief-no-print" aria-label="Jump to case sections">
+        <button
+          type="button"
+          className="brief-jump-pill"
+          onClick={() => document.getElementById("brief-hearing-prompt")?.scrollIntoView({ behavior: "smooth", block: "center" })}
+        >
+          <MessageSquareQuote size={14} aria-hidden="true" /> Questions
+        </button>
+        <button type="button" className="brief-jump-pill" onClick={() => jumpToEvidence("sources")}>
+          <FileCheck2 size={14} aria-hidden="true" /> Original filings
+        </button>
+        <button type="button" className="brief-jump-pill" onClick={() => jumpToEvidence("history")}>
+          <TrendingUp size={14} aria-hidden="true" /> History
+        </button>
+        <button type="button" className="brief-jump-pill" onClick={() => jumpToEvidence("procurement")}>
+          <ShoppingBag size={14} aria-hidden="true" /> Procurement
+        </button>
+        <button type="button" className="brief-jump-pill" onClick={() => jumpToEvidence("timeline")}>
+          <CalendarDays size={14} aria-hidden="true" /> Calendar &amp; AIP
+        </button>
+        {project && (
+          <button type="button" className="brief-jump-pill" onClick={() => jumpToEvidence("projects")}>
+            <ClipboardList size={14} aria-hidden="true" /> Project cross-check
+          </button>
+        )}
+      </nav>
+
       {spelling_match && <IdentityNotice match={spelling_match} year={year} />}
 
-      {(brief.data_quality_signals?.exact_100_expenditure || brief.data_quality_signals?.below_5pct_ari_proxy) && (
-        <aside className="brief-split-callout brief-no-print" aria-label="Data-quality and statutory allocation checks">
-          <strong>Data-Quality &amp; Statutory Allocation Context</strong>
-          <p>
-            {brief.data_quality_signals.exact_100_expenditure && (
-              <>Reported 70% program expenditure matches appropriation within ₱0.02 (exact 100.0%). Verify whether full execution reflects actual disbursements or lump-sum trust transfers. </>
-            )}
-            {brief.data_quality_signals.below_5pct_ari_proxy && (
-              <>Reported FY{year} total LDRRMF appropriation is {formatPct(brief.data_quality_signals.ldrrmf_ari_pct, 2)} of actual ARI (indicative proxy below the 5% RA 10121 §21 floor; confirm against the approved estimated-revenue budget ordinance).</>
-            )}
-          </p>
+      {brief.data_quality_signals?.exact_100_expenditure && (
+        <aside className="brief-split-callout brief-no-print" aria-label="Expenditure reporting check">
+          <strong>Expenditure reporting check</strong>
+          <p>Reported 70% program expenditure matches appropriation within ₱0.02 (exact 100.0%). Verify whether full execution reflects actual disbursements or lump-sum trust transfers.</p>
         </aside>
+      )}
+
+      {brief.hazard_context && brief.hazard_context.status === "available" && (
+        <section className="brief-context-panel brief-no-print" style={{ marginBottom: 16 }} aria-label="Project NOAH hazard exposure">
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+            <h3 style={{ margin: 0, display: "inline-flex", alignItems: "center", gap: 6 }}>
+              <Mountain size={16} aria-hidden="true" />
+              {brief.hazard_context.flood_100yr?.covered ? "Project NOAH Hazard Exposure" : (brief.hazard_context.indicator_label ?? "Hazard Exposure Context")}
+            </h3>
+            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
+              {brief.hazard_context.exposure_tier && (
+                <span className={
+                  brief.hazard_context.exposure_tier.startsWith("Very High") ? "badge badge-danger"
+                    : brief.hazard_context.exposure_tier.startsWith("High") ? "badge badge-warn"
+                    : brief.hazard_context.exposure_tier.startsWith("Moderate") ? "badge badge-info"
+                    : "badge badge-neutral"
+                }>
+                  {brief.hazard_context.exposure_tier}
+                </span>
+              )}
+              {brief.hazard_context.noah_portal_url && (
+                <a className="btn btn-sm" href={brief.hazard_context.noah_portal_url} target="_blank" rel="noreferrer">
+                  UP NOAH Studio <ArrowUpRight size={13} aria-hidden="true" />
+                </a>
+              )}
+            </div>
+          </div>
+          {brief.hazard_context.flood_100yr?.covered ? (
+            <>
+              <div
+                className="brief-ari-bar"
+                role="img"
+                aria-label={`NOAH 100-year flood exposure: ${formatPct(brief.hazard_context.flood_100yr.high_pct, 1)} high, ${formatPct(brief.hazard_context.flood_100yr.med_pct, 1)} medium, ${formatPct(brief.hazard_context.flood_100yr.low_pct, 1)} low`}
+              >
+                <span style={{ width: `${Math.max(0, Math.min(100, brief.hazard_context.flood_100yr.high_pct ?? 0))}%`, background: "#991b1b" }} />
+                <span style={{ width: `${Math.max(0, Math.min(100, brief.hazard_context.flood_100yr.med_pct ?? 0))}%`, background: "#ea580c" }} />
+                <span style={{ width: `${Math.max(0, Math.min(100, brief.hazard_context.flood_100yr.low_pct ?? 0))}%`, background: "#f59e0b" }} />
+              </div>
+              <dl className="brief-population-metrics">
+                <div>
+                  <dt>100-yr Flood (High + Med)</dt>
+                  <dd>{formatPct(brief.hazard_context.flood_100yr.high_med_pct, 2)} ({formatPct(brief.hazard_context.flood_100yr.high_pct, 2)} High)</dd>
+                </div>
+                <div>
+                  <dt>Any Flood Severity (Low–High)</dt>
+                  <dd>{formatPct(brief.hazard_context.flood_100yr.any_pct, 2)}{brief.hazard_context.lgu_area_km2 != null ? ` of ${number.format(brief.hazard_context.lgu_area_km2)} km²` : ""}</dd>
+                </div>
+                <div>
+                  <dt>Storm Surge Advisory 4 (&gt;5m)</dt>
+                  <dd>
+                    {brief.hazard_context.storm_surge_ssa4?.covered
+                      ? `${formatPct(brief.hazard_context.storm_surge_ssa4.any_pct, 2)} any severity`
+                      : "Inland / not mapped in SSA4"}
+                  </dd>
+                </div>
+              </dl>
+            </>
+          ) : (
+            <p style={{ marginTop: 8 }}>
+              <strong>{brief.hazard_context.value == null ? "Unavailable" : `${number.format(brief.hazard_context.value)} ${brief.hazard_context.unit ?? ""}`}</strong>
+              {" · "}{brief.hazard_context.note}
+            </p>
+          )}
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8, marginTop: 6 }}>
+            <span className="brief-rule" style={{ margin: 0 }}>{brief.hazard_context.note}</span>
+            {brief.hazard_context.source && (
+              <SourceCitationPill
+                label="Source: UP NOAH (ODC-ODbL)"
+                content={`${brief.hazard_context.source.label} — Modeled return-period scenario intersected against NAMRIA/PSA LGU polygons; contextual indicator only, not a real-time forecast or statutory certification.`}
+              />
+            )}
+          </div>
+        </section>
       )}
 
       {(() => {
@@ -916,7 +1088,7 @@ function CaseBrief({ id }: { id: string }) {
               )}
             </div>
 
-            <div className="surface brief-chart-card">
+            <div id="brief-hearing-prompt" className="surface brief-chart-card">
               <div className="brief-chart-head">
                 <h2>Hearing prompt &amp; checks</h2>
                 {flags.length > 0 && <span className="badge badge-warn">{formatCountLabel(flags.length, "flag")}</span>}
@@ -931,11 +1103,7 @@ function CaseBrief({ id }: { id: string }) {
               </div>
               <details className="brief-exact-question">
                 <summary>Statutory reconciliation notes &amp; full question</summary>
-                <ul className="brief-evidence-notes">
-                  {brief.notes.map((note) => <li key={note}>{note}</li>)}
-                  {brief.stf_reversion_note && <li>{brief.stf_reversion_note}</li>}
-                  <li>Confirm State of Calamity declaration before QRF drawdown (RA 10121 §21; COA Circ. 2012-002).</li>
-                </ul>
+                {statutoryNotes}
                 <p style={{ marginTop: 8 }}>{brief.question}</p>
               </details>
             </div>
@@ -945,14 +1113,20 @@ function CaseBrief({ id }: { id: string }) {
       <p className="brief-print-question"><strong>Hearing question.</strong> {brief.question}</p>
 
       <section className="brief-case-section">
-        <details className="brief-figures-collapse">
+        <details className="brief-figures-collapse brief-no-print">
           <summary>
-            <h2 id="brief-fiscal-figures" tabIndex={-1} style={{ display: "inline", margin: 0 }}>
+            <span id="brief-fiscal-figures" className="brief-figures-title" tabIndex={-1}>
               Detailed Fiscal Figures, Population &amp; ARI Tables
-            </h2>
+            </span>
           </summary>
           <div style={{ marginTop: 14 }}>
-            <DataTable rows={brief.figures} columns={fiscalColumns} label="Reported fiscal figures" highlightProgram />
+            <DataTable
+              rows={brief.figures}
+              columns={fiscalColumns}
+              label="Reported fiscal figures"
+              highlightProgram
+              allocationShare={allocationPct == null ? undefined : { year, pct: allocationPct }}
+            />
             <div className="brief-context-grid brief-no-print">
               <PopulationPanel population={population_context} year={year} />
               <FiscalCompositionPanel composition={brief.fiscal_composition} />
@@ -961,15 +1135,16 @@ function CaseBrief({ id }: { id: string }) {
         </details>
         <div className="brief-print-only">
           <DataTable rows={brief.figures} columns={fiscalColumns} label="Reported fiscal figures" highlightProgram />
+          {statutoryNotes}
           <div className="brief-sources">
             {brief.sources.map((source) => <p key={source}>{source}</p>)}
           </div>
         </div>
       </section>
 
-      <section className="brief-case-section brief-no-print">
+      <section id="brief-evidence-section" className="brief-case-section brief-no-print">
         <h2>Case Evidence &amp; Sources</h2>
-        <Tabs.Root defaultValue="history" className="brief-evidence-tabs">
+        <Tabs.Root value={evidenceTab} onValueChange={setEvidenceTab} className="brief-evidence-tabs">
           <Tabs.List aria-label="Case evidence and sources" className="brief-tab-list">
             <Tooltip content="Compare the LGU’s reported disaster fund budgets and spending across fiscal years.">
               <Tabs.Trigger value="history">Multi-Year History</Tabs.Trigger>
@@ -980,21 +1155,31 @@ function CaseBrief({ id }: { id: string }) {
             <Tooltip content="See budget milestones and any matched Annual Investment Program (AIP) activities.">
               <Tabs.Trigger value="timeline">Budget Calendar &amp; AIP</Tabs.Trigger>
             </Tooltip>
-            <Tooltip content="Trace the figures in this brief to their source records.">
-              <Tabs.Trigger value="sources">Source Provenance</Tabs.Trigger>
+            <Tooltip content="Follow a matched local project from its budget to its documented progress and payment records.">
+              <Tabs.Trigger value="projects">Project cross-check</Tabs.Trigger>
+            </Tooltip>
+            <Tooltip content="Trace the figures in this brief to their original BLGF, PSA, PhilGEPS, and NOAH records.">
+              <Tabs.Trigger value="sources">Original filings</Tabs.Trigger>
             </Tooltip>
           </Tabs.List>
           <Tabs.Content value="history"><FilingHistory series={brief.history_series} rows={brief.history} id={id} /></Tabs.Content>
           <Tabs.Content value="procurement"><ProcurementPanel context={brief.procurement_context} /></Tabs.Content>
           <Tabs.Content value="timeline"><BriefTimeline row={row} year={year} figures={brief.figures} /></Tabs.Content>
+          <Tabs.Content value="projects">
+            <BriefProjectCrossCheck
+              project={project}
+              filing={brief.figures.find((figure) => figure.FY === year && figure.Component === "70% LDRRMF")}
+              citation={sources.find((source) => source.startsWith(`FY${year} LDRRMF ·`))}
+            />
+          </Tabs.Content>
           <Tabs.Content value="sources"><SourceProvenance brief={brief} /></Tabs.Content>
         </Tabs.Root>
       </section>
 
       <section className="brief-case-section brief-no-print">
         <h2>Recommended records requested</h2>
-        {records.length > 0 && (
-          <ul className="brief-evidence-notes">{records.map(({ id: recordId, text }) => <li key={recordId}>{text}</li>)}</ul>
+        {filingRequests.length > 0 && (
+          <ul className="brief-evidence-notes">{filingRequests.map(({ id: recordId, text }) => <li key={recordId}>{text}</li>)}</ul>
         )}
         <p style={{ marginTop: 12 }}><a href={hearingAgendaHref()}>Customize in Hearing Agenda →</a></p>
       </section>

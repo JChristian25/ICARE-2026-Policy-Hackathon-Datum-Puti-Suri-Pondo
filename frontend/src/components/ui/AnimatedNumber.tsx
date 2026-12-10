@@ -17,107 +17,66 @@ export function AnimatedNumber({
   formatter,
   fallback,
   className,
-  duration = 0.24,
+  duration = 0.32,
 }: AnimatedNumberProps) {
-  const spanRef = useRef<HTMLSpanElement>(null);
+  const rootRef = useRef<HTMLSpanElement>(null);
+  const textRef = useRef<HTMLSpanElement>(null);
+  const next = value != null && Number.isFinite(value) ? value : null;
+  const formatted = next == null ? (fallback ?? formatter(value as number)) : formatter(next);
+  const initialText = useRef(formatted);
   const formatterRef = useRef(formatter);
   formatterRef.current = formatter;
-
-  const initializedRef = useRef(false);
-  const lastPropRef = useRef<number | null | undefined>(undefined);
-  const displayedRef = useRef<number | null>(null);
-  const tweenRef = useRef<gsap.core.Tween | null>(null);
-  const flashTimerRef = useRef<number | null>(null);
+  const displayed = useRef(next);
 
   useLayoutEffect(() => {
-    const el = spanRef.current;
-    if (!el) return;
+    const root = rootRef.current;
+    const text = textRef.current;
+    if (!root || !text) return;
 
-    const nextFinite =
-      value != null && Number.isFinite(Number(value)) ? Number(value) : null;
-    const formatCurrent = (n: number | null) =>
-      n === null ? (fallback ?? formatterRef.current(value as number)) : formatterRef.current(n);
-
-    if (!initializedRef.current) {
-      el.textContent = formatCurrent(nextFinite);
-      displayedRef.current = nextFinite;
-      lastPropRef.current = value;
-      initializedRef.current = true;
-      return;
-    }
-
-    if (Object.is(lastPropRef.current, value)) {
-      return;
-    }
-    lastPropRef.current = value;
-
-    const triggerFlash = () => {
-      el.classList.remove("is-flash");
-      void el.offsetWidth;
-      el.classList.add("is-flash");
-      if (flashTimerRef.current !== null) {
-        window.clearTimeout(flashTimerRef.current);
-      }
-      flashTimerRef.current = window.setTimeout(() => {
-        el.classList.remove("is-flash");
-        flashTimerRef.current = null;
-      }, 340);
+    const motion = window.matchMedia(REDUCED_MOTION_QUERY);
+    const previous = displayed.current;
+    const showFinal = () => {
+      displayed.current = next;
+      if (text.textContent !== formatted) text.textContent = formatted;
+      root.dataset.widthText = formatted;
     };
 
-    const reduced =
-      typeof window !== "undefined" &&
-      window.matchMedia(REDUCED_MOTION_QUERY).matches;
-    const prevFinite = displayedRef.current;
-
-    if (
-      prevFinite === null ||
-      nextFinite === null ||
-      prevFinite === nextFinite ||
-      reduced
-    ) {
-      tweenRef.current?.kill();
-      tweenRef.current = null;
-      el.textContent = formatCurrent(nextFinite);
-      displayedRef.current = nextFinite;
-      if (nextFinite !== null && prevFinite !== nextFinite) {
-        triggerFlash();
-      }
+    if (previous == null || next == null || previous === next || motion.matches || duration <= 0) {
+      showFinal();
       return;
     }
 
-    tweenRef.current?.kill();
-    const proxy = { v: prevFinite };
-    triggerFlash();
-
-    tweenRef.current = gsap.to(proxy, {
-      v: nextFinite,
+    const previousText = text.textContent ?? "";
+    root.dataset.widthText = previousText.length > formatted.length ? previousText : formatted;
+    const proxy = { value: previous };
+    const tween = gsap.to(proxy, {
+      value: next,
       duration,
       ease: "power2.out",
-      overwrite: "auto",
       onUpdate: () => {
-        displayedRef.current = proxy.v;
-        if (spanRef.current) {
-          spanRef.current.textContent = formatterRef.current(proxy.v);
-        }
+        displayed.current = proxy.value;
+        const frame = formatterRef.current(proxy.value);
+        if (text.textContent !== frame) text.textContent = frame;
       },
-      onComplete: () => {
-        displayedRef.current = nextFinite;
-        tweenRef.current = null;
-        if (spanRef.current) {
-          spanRef.current.textContent = formatterRef.current(nextFinite);
-        }
-      },
+      onComplete: showFinal,
     });
-  }, [value, fallback, duration]);
 
-  useLayoutEffect(() => {
-    return () => {
-      tweenRef.current?.kill();
-      if (flashTimerRef.current !== null) {
-        window.clearTimeout(flashTimerRef.current);
+    const updateMotion = () => {
+      if (motion.matches) {
+        tween.kill();
+        showFinal();
       }
     };
-  }, []);
+    motion.addEventListener("change", updateMotion);
+    return () => {
+      motion.removeEventListener("change", updateMotion);
+      tween.kill();
+    };
+  }, [next, formatted, duration]);
 
-  return <span ref={spanRef} className={cn("animated-num", className)} />;
+  return (
+    <span ref={rootRef} className={cn("animated-num", className)} data-width-text={initialText.current}>
+      <span ref={textRef}>{initialText.current}</span>
+    </span>
+  );
 }

@@ -17,7 +17,7 @@ import { UtilMeter } from "./components/ui/UtilMeter";
 import { agendaStore, useHearingAgenda } from "./lib/agendaStore";
 import { fetchJson, queryClient, queryKeys } from "./lib/api";
 import { formatCountLabel, formatInt, formatPct, formatPerResident, formatPhp, formatPopulation, plural } from "./lib/format";
-import { compareHref, consumeAgendaSelection, navigate, rememberAgenda, useLocationState } from "./lib/router";
+import { compareHref, consumeAgendaSelection, fiscalContextHref, navigate, rememberAgenda, useLocationState } from "./lib/router";
 import type { ExploreResponse, ExploreRow } from "./lib/types";
 import "./explore.css";
 
@@ -41,6 +41,11 @@ const basisOptions = [
     description: "Divides the reported gap by the 2024 PSA population to compare LGUs of different sizes.",
   },
 ] as const;
+const resultLabels: Record<string, string> = {
+  "Meets review rule": "Needs document review",
+  "Does not meet review rule": "Reached 50% cutoff",
+  Assessable: "All assessable",
+};
 const results = ["Meets review rule", "Fell below 50%", "Unable to assess", "Assessable", "Does not meet review rule", "All results"];
 const periods = [2019, 2020, 2021, 2022, 2023, 2024, 2025];
 const scopeFields = ["region", "province", "lgu_type"] as const;
@@ -48,10 +53,13 @@ const activeDecline = (value: string | null) => /^(1|true|yes|on|t|y)$/i.test(va
 const noRows: ExploreRow[] = [];
 const coreRows = getCoreRowModel<ExploreRow>();
 
-async function fetchAgenda(query: string, threshold: number, signal: AbortSignal) {
+async function fetchAgenda(query: string, threshold: number, yearsRequired: number, signal: AbortSignal) {
   const data = await fetchJson<ExploreResponse>("/api/agenda?" + query, signal);
   if (threshold !== 50 && (data.threshold !== threshold || !data.is_scenario)) {
     throw new Error("The agenda API does not provide results for this exploratory cutoff.");
+  }
+  if (yearsRequired === 1 && (data.years_required !== 1 || !data.is_scenario)) {
+    throw new Error("The agenda API does not provide single-year screening results.");
   }
   return data;
 }
@@ -82,10 +90,13 @@ export default function PriorityExplorer() {
   const basis = basisOptions.find((option) => option.sort === sortParam)
     ?? basisOptions.find((option) => option.id === basisParam || option.sort === basisParam)
     ?? basisOptions[0];
-  const sort = sortParam === "LGU name" ? sortParam : basis.sort;
+  const sort = sortParam === "LGU name" || sortParam === "Latest %" ? sortParam : basis.sort;
   const requestedThreshold = Number(locationParams.get("threshold") ?? 50);
   const threshold = Number.isInteger(requestedThreshold) && requestedThreshold >= 10 && requestedThreshold <= 90
     ? requestedThreshold : 50;
+  const singleYear = locationParams.get("years_required") === "1";
+  const yearsRequired = singleYear ? 1 : 2;
+  const isScenario = singleYear || threshold !== 50;
   const resultParam = locationParams.get("result");
   const result = activeDecline(locationParams.get("decline")) ? "Fell below 50%"
     : resultParam === "All" || resultParam === "" ? "All results" : resultParam ?? results[0];
@@ -97,6 +108,7 @@ export default function PriorityExplorer() {
     if (value && value !== "All") scope.set(field, value);
   }
   if (threshold !== 50) scope.set("threshold", String(threshold));
+  if (singleYear) scope.set("years_required", "1");
   const rowParams = new URLSearchParams(scope);
   if (result === "Fell below 50%") rowParams.set("decline", "1");
   else if (result !== results[0]) rowParams.set("result", result);
@@ -107,16 +119,11 @@ export default function PriorityExplorer() {
 
   const counts = useQuery({
     queryKey: queryKeys.explore(scope.toString()),
-    queryFn: ({ signal }) => fetchAgenda(scope.toString(), threshold, signal),
+    queryFn: ({ signal }) => fetchAgenda(scope.toString(), threshold, yearsRequired, signal),
   }, queryClient);
   const rows = useQuery({
     queryKey: queryKeys.explore(rowParams.toString()),
-    queryFn: ({ signal }) => fetchAgenda(rowParams.toString(), threshold, signal),
-  }, queryClient);
-  const baseline = useQuery({
-    queryKey: queryKeys.overview(2024, 50),
-    queryFn: ({ signal }) => fetchJson<{ baseline: number }>("/api/overview?year=2024&threshold=50", signal),
-    enabled: threshold !== 50,
+    queryFn: ({ signal }) => fetchAgenda(rowParams.toString(), threshold, yearsRequired, signal),
   }, queryClient);
   const { localCases, compareIds } = useHearingAgenda();
   const pendingAgenda = compareIds.filter((id) => !localCases.some((item) => item.caseId === id));
@@ -250,12 +257,16 @@ export default function PriorityExplorer() {
       header: "Evidence status",
       cell: ({ row: { original: item } }) => (
         <>
-          <ScreeningBadge result={item.Result} flags={item["Statutory flags"]} />
-          {threshold !== 50 && item.scenario_meets != null && (
+          <ScreeningBadge result={singleYear && item.scenario_meets != null
+            ? item.scenario_meets ? "Meets review rule" : "Does not meet review rule"
+            : item.Result} flags={item["Statutory flags"]} />
+          {isScenario && item.scenario_meets != null && (
             <small>{item.scenario_meets ? "Meets scenario rule" : "Outside scenario rule"}</small>
           )}
           {item["Statutory flags"]?.split("; ").filter(Boolean).map((flag) => <small key={flag}>{flag}</small>)}
-          {item.Result === "Unable to assess" && item.Reason && <small>{item.Reason}</small>}
+          {item.Result === "Unable to assess" && item.Reason && (
+            <small>{singleYear && item.scenario_meets != null ? "Two-year evidence · " : ""}{item.Reason}</small>
+          )}
         </>
       ),
     },
@@ -275,7 +286,7 @@ export default function PriorityExplorer() {
         />
       ),
     },
-  ], [basis.id, compareIds, rows.data?.page, rows.data?.page_size, threshold]);
+  ], [basis.id, compareIds, isScenario, rows.data?.page, rows.data?.page_size, singleYear, threshold]);
 
   const table = useLegacyTable({
     columns,
@@ -293,6 +304,7 @@ export default function PriorityExplorer() {
     ...(scope.get("province") ? [{ key: "province", label: `Province: ${scope.get("province")}`, clear: () => change({ province: null }) }] : []),
     ...(scope.get("lgu_type") ? [{ key: "lgu_type", label: `Type: ${scope.get("lgu_type")}`, clear: () => change({ lgu_type: null }) }] : []),
     ...(threshold !== 50 ? [{ key: "threshold", label: `Cutoff <${threshold}%`, clear: () => change({ threshold: null }) }] : []),
+    ...(singleYear ? [{ key: "years_required", label: "One fiscal year", clear: () => change({ years_required: null }) }] : []),
   ];
   const hasFilter = activeFilters.length > 0;
   const total = rows.data?.matched_rows ?? rows.data?.total ?? 0;
@@ -305,6 +317,9 @@ export default function PriorityExplorer() {
         title="Priority Explorer"
         authority={<AuthorityTag>Local LDRRMF</AuthorityTag>}
         subtitle="Rank jurisdictions for documentary review using reported program spending."
+        actions={<Button asChild variant="outline"><a href={fiscalContextHref({
+          ...Object.fromEntries(scope), layer: "ldrrmf", result, q: q.trim(),
+        })}>Geographic map</a></Button>}
       />
       <div className="explore-basis-bar brief-no-print">
         <SegmentedControl activeKey={sort} role="group" aria-label="Prioritization basis">
@@ -320,6 +335,7 @@ export default function PriorityExplorer() {
             </Tooltip>
           ))}
           {sort === "LGU name" && <button type="button" aria-pressed="true">LGU name</button>}
+          {sort === "Latest %" && <button type="button" aria-pressed="true">Highest utilization (%)</button>}
         </SegmentedControl>
       </div>
 
@@ -328,9 +344,9 @@ export default function PriorityExplorer() {
           2024 PSA population · {year === 2024 ? "Same-year" : "Cross-vintage"} comparison. The gap per resident shows scale and carries no per-person entitlement.
         </p>
       )}
-      {threshold !== 50 && (
+      {isScenario && (
         <p className="explore-scenario" role="status">
-          Exploratory scenario ({threshold}% cutoff) — published baseline remains 50%{baseline.data ? ` (${formatInt(baseline.data.baseline)} LGUs)` : ""}.
+          Exploratory scenario ({threshold}% cutoff{singleYear ? ` in FY${year}` : ""}). The published baseline remains 50% in both fiscal years{scoped?.baseline_counts ? ` (${formatInt(scoped.baseline_counts.meets)} LGUs)` : ""}.
         </p>
       )}
 
@@ -338,7 +354,7 @@ export default function PriorityExplorer() {
         <label className="field">
           Review period
           <select value={year} onChange={(event) => change({ year: event.target.value })}>
-            {(options?.years ?? periods).map((value) => <option key={value} value={value}>FY{value - 1}–FY{value}</option>)}
+            {(options?.years ?? periods).map((value) => <option key={value} value={value}>{singleYear ? `FY${value}` : `FY${value - 1}–FY${value}`}</option>)}
           </select>
         </label>
         <label className="field">
@@ -346,7 +362,8 @@ export default function PriorityExplorer() {
           <select value={result} onChange={(event) => change(event.target.value === "Fell below 50%"
             ? { decline: "1", result: null }
             : { decline: null, result: event.target.value })}>
-            {results.map((value) => <option key={value}>{value}</option>)}
+            {results.map((value) => <option key={value} value={value}>{value === "Does not meet review rule" && isScenario
+              ? `At/above ${threshold}% cutoff` : resultLabels[value] ?? value}</option>)}
           </select>
         </label>
         <SearchField value={q} onChange={(value) => change({ q: value || null }, true)} />
@@ -399,11 +416,11 @@ export default function PriorityExplorer() {
                   />
                 </label>
               </fieldset>
-              <Button variant="outline" onClick={() => change({ region: null, province: null, lgu_type: null, threshold: null, q: null, result: null, decline: null })}>Reset filters</Button>
+              <Button variant="outline" onClick={() => change({ region: null, province: null, lgu_type: null, threshold: null, years_required: null, q: null, result: null, decline: null })}>Reset filters</Button>
             </div>
           </PopoverContent>
         </Popover>
-        {threshold === 50 || scoped ? (
+        {!isScenario || scoped ? (
           <Button asChild variant="outline"><a href={"/api/agenda.csv?" + csvQuery}><Download aria-hidden="true" /> Export CSV</a></Button>
         ) : <Button variant="outline" disabled><Download aria-hidden="true" /> Export CSV</Button>}
       </div>
@@ -425,7 +442,7 @@ export default function PriorityExplorer() {
           <Button
             variant="ghost"
             size="xs"
-            onClick={() => change({ region: null, province: null, lgu_type: null, threshold: null, q: null, result: null, decline: null })}
+            onClick={() => change({ region: null, province: null, lgu_type: null, threshold: null, years_required: null, q: null, result: null, decline: null })}
           >
             Clear filters
           </Button>
@@ -435,8 +452,8 @@ export default function PriorityExplorer() {
       {scoped ? (
         <MetricStrip label="Population in the selected geography" metrics={[
           { label: "Population", value: formatInt(scoped.population), detail: "Observed LGU records" },
-          { label: "Assessable", value: formatInt(scoped.counts.assessable), detail: "Two usable years of filings" },
-          { label: "Meets rule", value: formatInt(scoped.counts.meets), detail: threshold === 50 ? "Published cutoff" : `${threshold}% scenario cutoff` },
+          { label: "Assessable", value: formatInt(scoped.counts.assessable), detail: singleYear ? `Usable FY${year} filing` : "Two usable years of filings" },
+          { label: "Needs review", value: formatInt(scoped.counts.meets), detail: isScenario ? `${threshold}% scenario cutoff` : "Published cutoff" },
           { label: "Unable to assess", value: formatInt(scoped.counts.unable), detail: "Outside the assessable denominator" },
         ]} />
       ) : counts.isError ? (
@@ -483,7 +500,20 @@ export default function PriorityExplorer() {
               <Button variant="outline" size="sm" disabled={currentPage >= pageCount} onClick={() => change({ page: String(currentPage + 1) })}>Next</Button>
             </nav>
           </>
-        ) : <EmptyState message="No jurisdictions match this cohort and filter combination." />)}
+        ) : (
+          <EmptyState
+            message="No jurisdictions match this cohort and filter combination."
+            action={
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => change({ region: null, province: null, lgu_type: null, threshold: null, years_required: null, q: null, result: null, decline: null })}
+              >
+                Clear filters
+              </Button>
+            }
+          />
+        ))}
       </section>
 
       {compareIds.length > 0 && (

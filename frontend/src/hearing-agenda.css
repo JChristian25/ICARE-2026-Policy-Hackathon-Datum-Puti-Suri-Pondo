@@ -28,7 +28,77 @@
   display: flex;
   border-bottom: 1px solid var(--border-default);
   gap: var(--space-4);
-  margin-bottom: var(--space-5);
+  margin-bottom: var(--space-3);
+}
+
+.hearing-stepper {
+  margin-bottom: var(--space-4);
+}
+
+.hearing-stepper-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hearing-step-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  color: var(--ink-secondary);
+  font: inherit;
+  font-size: var(--text-meta);
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+}
+
+.hearing-step-btn:disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+}
+
+.hearing-step-btn[data-active="true"] {
+  border-color: var(--accent);
+  background: var(--bg-subtle);
+  color: var(--ink-primary);
+}
+
+.hearing-step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-default);
+  background: var(--bg-subtle);
+  color: var(--ink-secondary);
+  font-size: var(--text-micro);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.hearing-step-btn[data-active="true"] .hearing-step-num,
+.hearing-step-btn[data-done="true"] .hearing-step-num {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+@media (max-width: 640px) {
+  .hearing-stepper-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .hearing-authorities button {
@@ -38,6 +108,7 @@
   border: 0;
   border-bottom: 2px solid transparent;
   min-height: 44px;
+  min-width: 0;
   padding: var(--space-2) var(--space-1);
   font: inherit;
   font-size: .875rem;
@@ -99,6 +170,21 @@
 
 .hearing-muted {
   color: var(--ink-secondary);
+}
+
+.hearing-budget-caveat {
+  max-width: 62ch;
+  margin-bottom: var(--space-4);
+  text-wrap: pretty;
+}
+
+.hearing-legacy-preview {
+  margin-bottom: var(--space-5);
+}
+
+.hearing-legacy-preview h2 {
+  margin: 0 0 var(--space-1);
+  font-size: 1rem;
 }
 
 .hearing-controls > .state-error,
@@ -174,6 +260,30 @@
 
 .hearing-picker .state-error {
   margin-top: var(--space-2);
+}
+
+.hearing-budget-options {
+  max-block-size: 22rem;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hearing-budget-options li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-2);
+  padding-block: var(--space-2);
+  border-top: 1px solid var(--border-subtle);
+  overflow-wrap: anywhere;
+  font-size: .875rem;
+}
+
+.hearing-budget-options small {
+  display: block;
+  color: var(--ink-secondary);
 }
 
 .hearing-filter {
@@ -612,6 +722,10 @@
 .hearing-formats button {
   justify-content: start;
   color: var(--ink-primary);
+  height: auto;
+  min-height: 36px;
+  text-align: start;
+  white-space: normal;
 }
 
 .hearing-print-only {
@@ -619,6 +733,7 @@
 }
 
 .hearing-document {
+  min-width: 0;
   background: var(--bg-surface);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-lg);
@@ -664,20 +779,27 @@
   padding-top: var(--space-5);
 }
 
-.hearing-document table {
+.hearing-document-facts {
   width: 100%;
   table-layout: fixed;
 }
 
-.hearing-document th,
-.hearing-document td {
+.hearing-document-facts :is(th, td) {
   white-space: normal;
   text-align: left;
   vertical-align: top;
 }
 
-.hearing-document th {
+.hearing-document-facts th {
   width: 32%;
+}
+
+.hearing-document .budget-evidence-table {
+  margin-top: var(--space-3);
+}
+
+.hearing-document :is(.print-url, .budget-evidence-table__source-link) {
+  overflow-wrap: anywhere;
 }
 
 .hearing-document h4 {
@@ -702,6 +824,10 @@
 
   .hearing-saved {
     margin-inline-start: 0;
+  }
+
+  .hearing-authorities {
+    gap: var(--space-2);
   }
 
   .hearing-workspace:has(.hearing-editor) {
@@ -853,6 +979,15 @@
     margin-top: var(--space-3);
   }
 
+  .hearing-document-case[data-budget-evidence="true"] {
+    break-inside: auto;
+  }
+
+  .hearing-document .budget-evidence-table {
+    contain: none;
+    overflow: visible;
+  }
+
   .hearing-document-case header,
   .hearing-document tr,
   .hearing-document li {
@@ -860,12 +995,11 @@
   }
 
   .hearing-document-case header,
-  .hearing-document h4 {
+  .hearing-document :is(h2, h3, h4, caption) {
     break-after: avoid;
   }
 
-  .hearing-document th,
-  .hearing-document td {
+  .hearing-document-facts :is(th, td) {
     padding: 3pt 5pt;
   }
 

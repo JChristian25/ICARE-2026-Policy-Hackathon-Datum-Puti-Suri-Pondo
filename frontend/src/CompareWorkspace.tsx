@@ -225,9 +225,21 @@ function ComparisonMatrix({ items, localIds }: { items: CompareItem[]; localIds:
         {context.summary && <small>{formatInt(context.summary.direct_count)} direct · {formatInt(context.summary.related_count)} related · {formatInt(context.summary.total_entity_awards)} entity awards</small>}
         <small>{context.coverage_note}</small>
       </> },
-      { label: "Hazard context", cell: ({ hazard_context: context }) => context.status === "available"
-        ? <>{context.indicator_label} {context.value} {context.unit}<small>{context.note}</small></>
-        : <>Unavailable — P2 deferred<small>{context.note}</small></> },
+      { label: "Hazard context", cell: ({ hazard_context: context }) => {
+        if (context.status !== "available") {
+          return <>Unavailable<small>{context.note}</small></>;
+        }
+        if (context.flood_100yr?.covered) {
+          return (
+            <>
+              {formatPct(context.flood_100yr.high_med_pct, 1)} High+Med flood
+              {context.storm_surge_ssa4?.covered && context.storm_surge_ssa4.any_pct != null && ` · ${formatPct(context.storm_surge_ssa4.any_pct, 1)} SSA4`}
+              <small>{context.exposure_tier ?? context.note}</small>
+            </>
+          );
+        }
+        return <>{context.indicator_label} {context.value} {context.unit}<small>{context.note}</small></>;
+      } },
       { label: "Case actions", cell: (item) => <div className="compare-case-actions">
         <a href={caseHref(item.case_id)} className="btn btn-sm">Open Case Workspace</a>
         <button type="button" className="btn btn-sm" disabled={localIds.includes(item.case_id)} onClick={() => addToAgendaWithToast(item)}>
@@ -336,13 +348,24 @@ export default function CompareWorkspace() {
       {ids.length >= 2 && comparison.isPending && <LoadingState label="Loading comparison…" />}
       {comparison.isError && <ErrorState message={comparison.error.message} onRetry={() => void comparison.refetch()} />}
       {data && <>
-        <section className="compare-disclosure" aria-labelledby="compare-disclosure-title">
-          <h2 id="compare-disclosure-title">Compatibility disclosure</h2>
-          <p>{data.year_span}{data.mixed_types && " · Mixed LGU types"}{data.mixed_years && " · Mixed fiscal periods"}</p>
-          {data.compatibility_notes.length > 0 && <ul>{data.compatibility_notes.map((note) => <li key={note}>{note}</li>)}</ul>}
-        </section>
         {data.items.length > 0 ? <>
           <RankShift items={data.items} />
+          <section className="compare-disclosure" aria-labelledby="compare-disclosure-title">
+            <div className="compare-disclosure-bar">
+              <h2 id="compare-disclosure-title">Compatibility disclosure</h2>
+              <div className="compare-disclosure-badges">
+                <span className="badge badge-info">{data.year_span}</span>
+                {data.mixed_types && <span className="badge badge-neutral">Mixed LGU types</span>}
+                {data.mixed_years && <span className="badge badge-neutral">Mixed fiscal periods</span>}
+              </div>
+            </div>
+            {data.compatibility_notes.length > 0 && (
+              <details className="compare-disclosure-details">
+                <summary>Ranking &amp; compatibility notes ({data.compatibility_notes.length})</summary>
+                <ul>{data.compatibility_notes.map((note) => <li key={note}>{note}</li>)}</ul>
+              </details>
+            )}
+          </section>
           <ComparisonMatrix items={data.items} localIds={localIds} />
           <div className="compare-toolbar">
             <button type="button" className="btn btn-primary" disabled={data.items.every((item) => localIds.includes(item.case_id))}
