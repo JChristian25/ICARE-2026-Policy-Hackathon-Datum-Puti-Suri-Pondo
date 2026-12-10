@@ -2,7 +2,11 @@
 
 ```mermaid
 flowchart LR
-    O[Decision Overview] --> E[Priority Explorer]
+    O[Decision Overview] --> B
+    O --> NB[National Budget]
+    O --> I
+    O --> W[Early Warnings]
+    O --> E[Priority Explorer]
     E --> L[LGU case]
     E --> C[Compare LGUs]
     C --> L
@@ -17,7 +21,7 @@ flowchart LR
 
 ## Local pre-budget review
 
-1. Open Decision Overview (`/`). Select an adjacent-year period and inspect baseline completeness, priority leads and cutoff sensitivity. The default view is FY2023–FY2024.
+1. Open Decision Overview (`/decision-overview`) and jump to **Local disaster funds**. Select an adjacent-year period and inspect baseline completeness, priority leads and cutoff sensitivity. The default local period is FY2023–FY2024.
 2. In Priority Explorer (`/explore`), filter by period, cohort, region, province and LGU type. Search and sort across matching records. The geographic view shows bundled polygons and counts unmapped records. Use the queue export to take the filtered screening records into a spreadsheet.
 3. Open `/case?id=…` for the two-year evidence, eight-year program history, revenue composition, citations, and suggested questions and requests. Use the source lookup or filing history to trace exact records. Population, award notices and the curated AIP cards provide context where available. The app includes Molave FY2024 and La Union FY2025 AIP references.
 4. Use `/compare` to inspect 2–4 cases and their rank positions, fiscal history and evidence side by side. Keep mixed fiscal years, source vintages and LGU types visible during interpretation.
