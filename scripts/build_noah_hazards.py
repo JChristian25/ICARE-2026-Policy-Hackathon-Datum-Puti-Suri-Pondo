@@ -532,6 +532,21 @@ def contract_hazard_levels(con: duckdb.DuckDBPyConnection, contracts_tbl: pa.Tab
     return contract_rows
 
 
+def archive_shapefile(directory: Path, archive_path: str) -> Path:
+    candidates = sorted(
+        shp for shp in directory.rglob("*.shp")
+        if not shp.name.startswith("._") and "__MACOSX" not in shp.relative_to(directory).parts
+    )
+    if len(candidates) == 1:
+        return candidates[0]
+    # Some bundles also contain neighboring provinces that have their own archives.
+    province = norm_name(Path(archive_path).stem)
+    matches = [shp for shp in candidates if norm_name(shp.stem).startswith(province)]
+    if len(matches) != 1:
+        raise ValueError(f"Could not identify the province shapefile in {archive_path}: {candidates}")
+    return matches[0]
+
+
 def process_archive(
     layer_kind: str,
     hf_item: dict[str, Any],
@@ -573,10 +588,7 @@ def process_archive(
                 }
             zf.extractall(tmp)
 
-        shp_candidates = sorted(tmp.rglob("*.shp"))
-        if not shp_candidates:
-            raise FileNotFoundError(f"No .shp found inside {rel_path}")
-        shp_path = shp_candidates[0]
+        shp_path = archive_shapefile(tmp, rel_path)
         prj_path = shp_path.with_suffix(".prj")
 
         con = duckdb.connect()
@@ -647,7 +659,10 @@ def classify_siting(
 def _cache_file(cache_dir: Path | None, layer_kind: str, hf_item: dict[str, Any]) -> Path | None:
     if cache_dir is None:
         return None
-    version = "union-v6" if (hf_item.get("size") or 0) >= PARTITION_ARCHIVE_BYTES else "union-v5"
+    if hf_item.get("path") == "Storm Surge/StormSurgeAdvisory4/Samar.zip":
+        version = "union-v7"  # Prior caches picked the neighboring Eastern Samar shapefile.
+    else:
+        version = "union-v6" if (hf_item.get("size") or 0) >= PARTITION_ARCHIVE_BYTES else "union-v5"
     key = hashlib.sha256(f"{version}:{layer_kind}:{hf_item.get('path')}:{hf_item.get('oid')}:{hf_item.get('size')}".encode()).hexdigest()[:20]
     return cache_dir / f"{layer_kind}_{norm_name(str(hf_item['path']).rsplit('/', 1)[-1][:-4])}_{key}.json"
 

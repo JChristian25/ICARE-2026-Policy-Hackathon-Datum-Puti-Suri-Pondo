@@ -1,15 +1,24 @@
 import json
+from pathlib import Path
 import shutil
+from tempfile import TemporaryDirectory
 import unittest
 
 import duckdb
 import pandas as pd
 
 from analysis.noah_hazard_insights import regional_comparison
-from scripts.build_noah_hazards import build_overlay_engine, lgu_hazard_areas
+from scripts.build_noah_hazards import archive_shapefile, build_overlay_engine, lgu_hazard_areas
 
 
 class NoahHazardTests(unittest.TestCase):
+    def test_samar_archive_uses_its_own_shapefile(self):
+        with TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            for name in ("Samar", "EasternSamar", "NorthernSamar"):
+                (directory / f"{name}_StormSurge_SSA4.shp").touch()
+            self.assertEqual(archive_shapefile(directory, "Samar.zip").stem, "Samar_StormSurge_SSA4")
+
     def test_overlay_unions_duplicates_and_assigns_cross_severity_overlap_to_highest(self):
         if not shutil.which("cargo"):
             self.skipTest("Cargo is required to test the NOAH archive builder")

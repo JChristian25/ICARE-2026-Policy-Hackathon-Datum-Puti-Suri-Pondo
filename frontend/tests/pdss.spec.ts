@@ -5,7 +5,7 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import type { CompareResponse, ExploreResponse, RegistryResponse } from "../src/lib/types";
+import type { CompareResponse, ExploreMapResponse, ExploreResponse, RegistryResponse } from "../src/lib/types";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const python = process.env.PYTHON || path.join(root, ".venv/bin/python");
@@ -160,7 +160,13 @@ test("single-year simulator sends the same cohort to Explorer and its map", asyn
 });
 
 test("NOAH map controls shade hazards, show coverage gaps, and preserve the selected layer", async ({ page, workspace }) => {
+  const mapResponse = page.waitForResponse((response) => new URL(response.url()).pathname === "/api/explore/map");
   await page.goto(workspace + "/fiscal-context?year=2024&layer=ldrrmf");
+  const map: ExploreMapResponse = await (await mapResponse).json();
+  const stormSurgePct = map.features.find(({ properties }) =>
+    properties.name === "Isabela" && properties.province === "Isabela" && properties.lgu_type === "Province"
+  )?.properties.hazard_storm_surge_pct;
+  expect(stormSurgePct).toEqual(expect.any(Number));
   const mode = page.getByRole("button", { name: "NOAH hazards" });
   const isabela = page.getByRole("button", { name: "Inspect Isabela, Isabela", exact: true });
   await expect(isabela).toHaveAttribute("fill", "#bd7620");
@@ -179,7 +185,7 @@ test("NOAH map controls shade hazards, show coverage gaps, and preserve the sele
   await expect(inspector.getByText("Gap per resident (PHP)", { exact: true })).toBeVisible();
 
   await page.getByLabel("Map shows").selectOption("hazard_storm_surge_pct");
-  await expect(inspector.getByText("0.39%", { exact: true })).toBeVisible();
+  await expect(inspector.getByText(`${stormSurgePct?.toFixed(2)}%`, { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Filters", exact: true }).click();
   await expect(page.getByLabel("Review period")).toHaveValue("2024");
   await expect(page.getByLabel("Result cohort")).toHaveValue("All results");
