@@ -1,0 +1,377 @@
+{
+  "01-queue": {
+    "route": "/",
+    "cues": {
+      "lead": {
+        "second": 0.209,
+        "bounds": [
+          269,
+          185.1,
+          1134,
+          61.5
+        ]
+      }
+    },
+    "end": "/"
+  },
+  "02-overview": {
+    "route": "/",
+    "cues": {
+      "baseline": {
+        "second": 0.203,
+        "bounds": [
+          268,
+          120,
+          1136,
+          147.3
+        ]
+      },
+      "explorerClick": {
+        "second": 2.923,
+        "bounds": [
+          1200,
+          51,
+          204,
+          36
+        ]
+      }
+    },
+    "end": "/explore?year=2024"
+  },
+  "03-ranking": {
+    "route": "/explore?year=2024",
+    "cues": {
+      "basis": {
+        "second": 0.212,
+        "bounds": [
+          724,
+          145.3,
+          197,
+          36
+        ]
+      },
+      "firstRow": {
+        "second": 0.228,
+        "bounds": [
+          269,
+          492.6,
+          1134,
+          115.8
+        ]
+      },
+      "residentClick": {
+        "second": 1.755,
+        "bounds": [
+          724,
+          145.3,
+          197,
+          36
+        ]
+      },
+      "cebuLink": {
+        "second": 3.755,
+        "bounds": [
+          1208.5,
+          326.6,
+          83,
+          28
+        ]
+      },
+      "caluya": {
+        "second": 3.77,
+        "bounds": [
+          269,
+          432.9,
+          1134,
+          115.8
+        ]
+      },
+      "caseClick": {
+        "second": 5.178,
+        "bounds": [
+          1208.5,
+          326.6,
+          83,
+          28
+        ]
+      }
+    },
+    "end": "/case?id=%5B2024%2C%20%22Region%20VII%22%2C%20%22Cebu%22%2C%20%22Cebu%20City%22%2C%20%22City%22%5D"
+  },
+  "04-case": {
+    "route": "/case?id=%5B2024%2C%20%22Region%20VII%22%2C%20%22Cebu%22%2C%20%22Cebu%20City%22%2C%20%22City%22%5D",
+    "cues": {
+      "glance": {
+        "second": 0.205,
+        "bounds": [
+          268,
+          314.7,
+          1136,
+          120.4
+        ]
+      },
+      "tab": {
+        "second": 4.148,
+        "bounds": [
+          802,
+          122.1,
+          149,
+          42
+        ]
+      },
+      "sourceClick": {
+        "second": 4.434,
+        "bounds": [
+          802,
+          122.1,
+          149,
+          42
+        ]
+      },
+      "filing": {
+        "second": 5.315,
+        "bounds": [
+          285,
+          367.9,
+          638,
+          19.5
+        ]
+      }
+    },
+    "end": "/case?id=%5B2024%2C%20%22Region%20VII%22%2C%20%22Cebu%22%2C%20%22Cebu%20City%22%2C%20%22City%22%5D"
+  },
+  "05-provenance": {
+    "route": "/case?id=%5B2024%2C%20%22Region%20VII%22%2C%20%22Cebu%22%2C%20%22Cebu%20City%22%2C%20%22City%22%5D",
+    "cues": {
+      "tab": {
+        "second": 0.204,
+        "bounds": [
+          797,
+          125.1,
+          155,
+          42
+        ]
+      },
+      "filing": {
+        "second": 0.22,
+        "bounds": [
+          285,
+          367.9,
+          638,
+          19.5
+        ]
+      },
+      "blgf": {
+        "second": 0.236,
+        "bounds": [
+          268,
+          184.1,
+          672,
+          285.8
+        ]
+      },
+      "detail": {
+        "second": 3.486,
+        "bounds": [
+          285,
+          367.9,
+          638,
+          19.5
+        ]
+      }
+    },
+    "end": "/case?id=%5B2024%2C%20%22Region%20VII%22%2C%20%22Cebu%22%2C%20%22Cebu%20City%22%2C%20%22City%22%5D"
+  },
+  "06-simulator": {
+    "route": "/simulator",
+    "cues": {
+      "metrics": {
+        "second": 0.228,
+        "bounds": [
+          268,
+          204,
+          1136,
+          108.3
+        ]
+      },
+      "capacityClick": {
+        "second": 2.833,
+        "bounds": [
+          441,
+          451,
+          71,
+          28
+        ]
+      },
+      "queue": {
+        "second": 7.222,
+        "bounds": [
+          624,
+          235.6,
+          780,
+          531.3
+        ]
+      }
+    },
+    "end": "/simulator"
+  },
+  "07-dpwh": {
+    "route": "/infrastructure?q=22GP0062",
+    "cues": {
+      "row": {
+        "second": 0.229,
+        "bounds": [
+          269,
+          336.5,
+          1134,
+          130.3
+        ]
+      },
+      "dossierClick": {
+        "second": 2.317,
+        "bounds": [
+          1276.9,
+          349,
+          99,
+          19.5
+        ]
+      },
+      "signals": {
+        "second": 4.009,
+        "bounds": [
+          268,
+          316.2,
+          1136,
+          120.1
+        ]
+      },
+      "evidence": {
+        "second": 7.126,
+        "bounds": [
+          268,
+          195.4,
+          1136,
+          21.8
+        ]
+      }
+    },
+    "end": "/infrastructure?contract=22GP0062"
+  },
+  "08-shortlist": {
+    "route": "/case?id=%5B2024%2C%20%22Region%20VII%22%2C%20%22Cebu%22%2C%20%22Cebu%20City%22%2C%20%22City%22%5D",
+    "cues": {
+      "shortlistClick": {
+        "second": 0.673,
+        "bounds": [
+          1009,
+          132.7,
+          187,
+          32
+        ]
+      },
+      "agendaClick": {
+        "second": 2.037,
+        "bounds": [
+          12,
+          335.8,
+          207,
+          39
+        ]
+      }
+    },
+    "end": "/hearing-agenda"
+  },
+  "09-followups": {
+    "route": "/hearing-agenda",
+    "cues": {
+      "expandClick": {
+        "second": 0.654,
+        "bounds": [
+          670.1,
+          479.1,
+          708.9,
+          44
+        ]
+      },
+      "questionClick": {
+        "second": 1.526,
+        "bounds": [
+          670.1,
+          602.3,
+          13,
+          13
+        ]
+      },
+      "requestClick": {
+        "second": 2.374,
+        "bounds": [
+          670.1,
+          788.8,
+          13,
+          13
+        ]
+      },
+      "packetClick": {
+        "second": 4.3,
+        "bounds": [
+          1255,
+          46.1,
+          149,
+          36
+        ]
+      }
+    },
+    "end": "/hearing-agenda"
+  },
+  "10-packet": {
+    "route": "/hearing-agenda",
+    "cues": {
+      "heading": {
+        "second": 0.204,
+        "bounds": [
+          372,
+          171.1,
+          288,
+          20.5
+        ]
+      },
+      "case": {
+        "second": 0.216,
+        "bounds": [
+          405,
+          505.6,
+          862,
+          51.5
+        ]
+      },
+      "source": {
+        "second": 2.998,
+        "bounds": [
+          405,
+          434.1,
+          862,
+          148
+        ]
+      },
+      "question": {
+        "second": 3.012,
+        "bounds": [
+          405,
+          594.1,
+          862,
+          52
+        ]
+      },
+      "request": {
+        "second": 3.026,
+        "bounds": [
+          405,
+          658.1,
+          862,
+          76
+        ]
+      }
+    },
+    "end": "/hearing-agenda"
+  }
+}
